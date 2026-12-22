@@ -36,6 +36,10 @@ const D: Record<MatId, Def> = {
   isikkirmizi: { c: 0x4a0503, m: 0, r: 0.35, e: 0xff1c10, ei: 3.2 },
   isikyesil: { c: 0x06391a, m: 0, r: 0.35, e: 0x19ff68, ei: 2 },
   isikbeyaz: { c: 0xffffff, m: 0, r: 0.35, e: 0xf2f7ff, ei: 3 },
+  sivi: { c: 0xe6ead8, m: 0, r: 0.12, op: 0.82, clear: 1 }, yagsari: { c: 0xc98a1c, m: 0, r: 0.15, op: 0.75, clear: 1 },
+  led: { c: 0xffffff, m: 0, r: 0.35 },
+  tusbeyaz: { c: 0xd8d9d4, m: 0, r: 0.45 }, tusturkuaz: { c: 0x1b93a6, m: 0, r: 0.45 }, tusgri: { c: 0x8f918f, m: 0, r: 0.5 },
+  tusmavi: { c: 0x6db4dc, m: 0, r: 0.4 }, tusyesil: { c: 0x1f9a34, m: 0, r: 0.4 }, tusbej: { c: 0xd3ab63, m: 0, r: 0.42 },
   zemin: { c: 0x3d5059, m: 0, r: 0.62 },
 };
 
@@ -77,6 +81,7 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${d.bump ? `{ vec3 q = vObj*${d.bump[1].toFixed(3)}; float f = 1. - smoothstep(.25, 1.2, length(fwidth(q)));
           if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)*.001); } }` : ''}`)
+      .replace('#include <emissivemap_fragment>', id === 'apex-led' ? 'totalEmissiveRadiance = diffuseColor.rgb * clamp(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - 1., 0., 1.) * .8;' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', /* glsl */`#include <opaque_fragment>
         if (uCap > .5 && !gl_FrontFacing) { float h = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y)/9.)); gl_FragColor.rgb = diffuse*.55 + mix(vec3(.24,.05,.02), vec3(.62,.15,.05), h); }
         if (aGhost > 0.) { float fr = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.); gl_FragColor.rgb = mix(vec3(.10,.17,.22), vec3(.45,.75,.9), fr); }`);

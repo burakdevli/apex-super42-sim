@@ -6,9 +6,9 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 
 | Milestone | Durum |
 |---|---|
-| M1 Denetim, repo, mimari | sürüyor |
-| M2 Parametrik 3D + Bölüm 1 | başlamadı |
-| M3 Panel + takım magazini | başlamadı |
+| M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
+| M2 Parametrik 3D + Bölüm 1 | CAD modeli tamam (1484 parça, 651 bağlantı elemanı). Söküm arayüzü yapılıyor |
+| M3 Panel + takım magazini | geometri ve kontrol kaydı (`src/spec/panel.ts`) hazır, işlevler yok |
 | M4 İşleme + sıkışma motoru | başlamadı |
 | M5 Eğitim merkezi | başlamadı |
 | M6 Cila, red-team, yayın | başlamadı |
@@ -34,6 +34,15 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 
 `docs/DENETIM.md` bölüm 8 (Ç1–Ç4) ve bölüm 9.
 
+## Kod haritası
+
+- `scripts/build-assets.ts`: `src/cad-assets/parts/*.ts` modüllerini paralel işçilerde OpenCascade ile derler, `public/assets/machine.apx` üretir. Önbellek `.cache/assets`. Dosya repoda değil; `npm run assets` ve CI üretir.
+- `src/spec/layout.ts`: yerleşim ve eksen referansları. `src/spec/stations.ts`: 17 yuva ve eksen sınırları. `src/spec/tools.ts`: takım kütüphanesi. `src/spec/panel.ts`: bütün pano kontrolleri.
+- Eksenler: dünya +X = torna Z, +Y = torna Y, −Z = torna X (Kule 1). Kule 2 X yönü +Z. Birim mm; sahne kökü 0,001 ölçekli.
+- Düğümler: `mil`, `cekme`, `t1z/t1x/t1y`, `t2z/t2x`, `ist1..17`, `kapi`, `yakala/yakalak`, `fitici`, `fkapak`, `ftabla`, `fv`, `n.*` (pano).
+- `src/scene/parts.ts`: toplu çizim, LOD, seçim. `src/scene/materials.ts`: malzemeler, hayalet ve kesit gölgelendiricisi.
+- `node scripts/shot.ts cikti.jpg "px,py,pz,tx,ty,tz;..." [js]`: dev sunucusundan ekran görüntüsü.
+
 ## Sıradaki adım
 
-Bağımlılıkları doğrula, `replicad` hattını Node'da dene, boş sahneyi GitHub Pages'e yayınla.
+Bölüm 1 arayüzü: `src/assembly-engine` (bağımlılık grafiği), HUD kabuğu, etiketler (`src/scene/labels.ts`). Sonra M3.

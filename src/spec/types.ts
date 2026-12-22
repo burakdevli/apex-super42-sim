@@ -6,7 +6,8 @@ export type Src = 'FOTO' | 'FOY' | 'YAZISMA' | 'RESIM' | 'URETICI' | 'VARSAYIM';
 export type MatId =
   | 'beyaz' | 'gri' | 'siyah' | 'siyahduz' | 'dokum' | 'celik' | 'taslanmis' | 'krom' | 'paslanmaz' | 'aluminyum'
   | 'pirinc' | 'bakir' | 'oksit' | 'cinko' | 'plastik' | 'kaucuk' | 'kirmizi' | 'turuncu' | 'sari' | 'yesil' | 'mavi'
-  | 'lacivert' | 'cam' | 'seffaf' | 'karbur' | 'pcb' | 'isikkirmizi' | 'isikyesil' | 'isikbeyaz' | 'zemin' | 'krem' | 'aggri';
+  | 'lacivert' | 'cam' | 'seffaf' | 'karbur' | 'pcb' | 'isikkirmizi' | 'isikyesil' | 'isikbeyaz' | 'zemin' | 'krem' | 'aggri'
+  | 'sivi' | 'yagsari' | 'led' | 'tusbeyaz' | 'tusturkuaz' | 'tusgri' | 'tusmavi' | 'tusyesil' | 'tusbej';
 
 export interface Fastener { std: string; size: string; tool: string; torque: number }
 

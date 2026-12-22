@@ -1,0 +1,182 @@
+// Cevre uniteleri: talas ve parca konveyoru, sogutma, hidrolik, yaglama, pnomatik, klima, mist, chiller, regulator, pano ici.
+import { AX } from '../../spec/layout.ts';
+import type { MatId, V3 } from '../../spec/types.ts';
+import { screwRing } from '../common.ts';
+import { hexBolt, shc } from '../hardware.ts';
+import { alongX, box, comp, cut, cyl, fuse, helix, hose, louvers, plate, poly, prism, rev, ring, rot, tr, type P2, type P3 } from '../kernel.ts';
+import { bolts, geo, group, node, part } from '../registry.ts';
+
+const n = 'makine', U: V3 = [0, 1, 0], F: V3 = [0, 0, 1], X: V3 = [1, 0, 0], B: V3 = [0, 0, -1], XL: V3 = [-1, 0, 0];
+const up = (s: any): any => rot(s, -90, [1, 0, 0]);
+const line = (id: string, g: string, name: string, mat: MatId, d: number, pts: P3[], o: any = {}): void => { part({ id, name, g, node: o.node ?? n, mat, pos: [0, 0, 0], dir: o.dir ?? U, dist: o.dist ?? 0, of: o.of, note: o.note, src: 'FOTO', geo: geo(id, () => hose(pts, d, o)) }); };
+
+export default (): void => {
+  // ---- Talas konveyoru
+  let g = 'talas';
+  group({ id: g, name: 'Talaş konveyörü ve soğutma tankı', dir: X, dist: 900, note: 'Talaşı arabaya, süzülen bor yağını tanka taşır.' });
+  const cw = 330, cz = 350;
+  part({ id: 'tk.govde', name: 'Talaş konveyörü gövdesi', g, node: n, mat: 'siyah', src: 'FOTO', pos: [0, 0, cz], dir: X, dist: 0, need: ['tk.muhafaza'], note: 'Paletli bant tipi. Paslanmaz ip talaş sararsa tork sınırlayıcı kayar.', geo: geo('tkgovde', () => {
+    const o: P2[] = [[-300, 150], [1080, 150], [1190, 190], [1540, 800], [1785, 800], [1785, 1010], [1440, 1010], [1400, 985], [1085, 420], [1000, 400], [-300, 400]], i: P2[] = [[-296, 156], [1078, 156], [1186, 194], [1534, 806], [1779, 806], [1779, 1004], [1442, 1004], [1404, 980], [1088, 414], [1002, 394], [-296, 394]];
+    let b = poly(o).sketchOnPlane('XY', -cw / 2).extrude(cw).fillet(4, (e: any) => e.inDirection('Z'));
+    b = cut(b, poly(i).sketchOnPlane('XY', -cw / 2 + 5).extrude(cw - 10), tr(box(1100, 60, cw - 40), 280, 400, 0), tr(box(180, 60, cw - 40), 1660, 800, 0));
+    return b;
+  }) });
+  part({ id: 'tk.bant', name: 'Paletli bant', g, node: n, mat: 'celik', src: 'VARSAYIM', pos: [0, 0, cz], dir: U, dist: 260, need: ['tk.govde'], geo: geo('tkbant', () => {
+    const P: P2[] = [[-240, 330], [1040, 330], [1130, 360], [1470, 930], [1700, 930]], S: any[] = [];
+    for (let k = 0; k < P.length - 1; k++) { const [a, b] = [P[k], P[k + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, m = Math.max(1, Math.round(L / 62)); for (let i = 0; i < m; i++) { const f = (i + 0.5) / m; S.push(tr(rot(fuse(box(L / m - 3, 4, cw - 40), ...(i % 5 ? [] : [tr(box(4, 34, cw - 50), 0, 16, 0)])), t, [0, 0, 1]), a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 0)); } }
+    return comp(S);
+  }) });
+  const gz = cz + cw / 2;
+  part({ id: 'tk.muhafaza', name: 'Zincir muhafazası', g, node: n, mat: 'siyah', src: 'FOTO', pos: [1650, 900, gz + 38], dir: F, dist: 260, note: 'Sarı etiketler: dönen parça ve sıkışma tehlikesi.', geo: geo('tkmuhafaza', () => { const o: P2[] = [[-150, -230], [90, -250], [130, -190], [120, 150], [60, 230], [-60, 235], [-120, 170], [-165, -170]]; return cut(prism(o, 76, { rv: 34, f: 5 }).translate([0, 0, -38]), prism(o.map(([x, y]) => [x * 0.96, y * 0.97] as P2), 76).translate([0, 0, -44])); }) });
+  screwRing({ for: 'tk.muhafaza', g, node: n, at: [1650, 900, gz + 76], w: 230, h: 400, pitch: 200, dir: F, inset: 22 });
+  part({ id: 'tk.disli1', name: 'Zincir dişlileri', g, node: n, mat: 'celik', src: 'VARSAYIM', pos: [1650, 900, gz + 30], dir: F, dist: 190, need: ['tk.muhafaza'], geo: geo('tkdisli', () => { const sp = (d: number, z: number): any => cut(cyl(d, 10, 1), ...ring(z, d).map(([x, y]) => tr(cyl(d * Math.PI / z * 0.55, 14), x, y, -2)), tr(cyl(24, 20), 0, 0, -4)); return comp([tr(sp(150, 26), 0, -110, 0), tr(sp(96, 17), 0, 120, 0)]); }) });
+  node({ id: 'tkmotor', parent: n, pos: [1640, 1100, cz - 10], kind: 'fix' });
+  part({ id: 'tk.motor', name: 'Redüktörlü konveyör motoru', g, node: n, mat: 'cinko', src: 'FOTO', pos: [1640, 1096, cz], dir: U, dist: 260, note: 'CHIP CW ileri, CHIP CCW geri çalıştırır. Geri yön yalnızca sıkışma açmak içindir.', geo: geo('tkmotor', () => { let b = fuse(cyl(150, 200, 4), tr(cyl(158, 46, 6), 0, 0, 200), tr(box(150, 130, 120, { rv: 14, f: 5 }), 0, -6, -58), tr(box(100, 60, 90, { f: 6 }), 0, 92, 90), tr(box(190, 14, 200, { f: 2 }), 0, -82, -10)); for (let i = 0; i < 28; i++) { const a = i * 360 / 28; if (a > 60 && a < 120) continue; b = cut(b, rot(tr(box(12, 5, 170), 75, 0, 108), a, [0, 0, 1])); } return tr(b, 0, 0, -20); }) });
+  const b10 = shc(10, 40);
+  bolts({ id: 'tk.motor.v', for: 'tk.motor', geo: b10.geo, fast: b10.fast, g, node: n, dir: U, at: [[-82, -100], [82, -100], [-82, 60], [82, 60]].map(([x, z]) => [1640 + x, 1021, cz + z] as V3) });
+  part({ id: 'tk.kutu', name: 'Konveyör kumanda kutusu', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [1470, 1062, gz - 60], dir: U, dist: 160, note: 'Yerel seçici şalter ve acil duruş.', geo: geo('tkkutu', () => tr(box(170, 74, 100, { rv: 6, f: 3 }), 0, -10, 0)) });
+  part({ id: 'tk.kutu.e', name: 'Konveyör acil duruşu', g, node: n, mat: 'kirmizi', pos: [1510, 1089, gz - 60], of: 'tk.kutu', geo: geo('tkestop', () => up(rev([[0, 0], [10, 0], [10, 10], [19, 14], [19, 21], [13, 26], [0, 27]]))) });
+  part({ id: 'tk.kutu.s', name: 'Konveyör seçici şalteri', g, node: n, mat: 'plastik', pos: [1430, 1089, gz - 60], of: 'tk.kutu', geo: geo('tksecici', () => up(fuse(cyl(28, 8, 1), tr(box(8, 26, 14, { f: 1 }), 0, 0, 12)))) });
+  // Talas arabasi
+  part({ id: 'talasarabasi', name: 'Tekerlekli talaş arabası', g, node: n, mat: 'siyah', src: 'FOTO', pos: [1760, 0, cz], dir: X, dist: 420, note: 'Pirinç ve paslanmaz talaşı ayrı toplanır; karışık hurdanın değeri düşer.', geo: geo('talasarabasi', () => { const o: P2[] = [[-170, 170], [170, 170], [330, 640], [-330, 640]], b = cut(prism(o, 560).translate([0, 0, -280]), prism(o.map(([x, y]) => [x * 0.975, y + 6] as P2), 548).translate([0, 0, -274])); return fuse(b, tr(box(420, 30, 520, { f: 3 }), 0, 152, 0), tr(rot(cyl(30, 560, 2), 0, [0, 0, 1]), 352, 690, -280), ...[-262, 262].map(z => tr(rot(box(26, 80, 26), -20, [0, 0, 1]), 338, 662, z))); }) });
+  for (const [i, [x, z]] of ([[-150, -200], [150, -200], [-150, 200], [150, 200]] as const).entries()) part({ id: `talasarabasi.t${i}`, name: 'Tekerlek', g, node: n, mat: 'kaucuk', pos: [1760 + x, 66, cz + z], of: 'talasarabasi', geo: geo('tkteker', () => tr(cyl(130, 38, 6), 0, 0, -19)) });
+  // Sogutma tanki
+  const tz = -110, tx = 1130;
+  part({ id: 'tank', name: 'Bor yağı tankı', g, node: n, mat: 'siyah', src: 'FOTO', pos: [tx, 180, tz], dir: X, dist: 300, need: ['tank.kapak'], note: 'Konsantrasyon paslanmazda %8–10 tutulur; refraktometre ile ölçülür.', geo: geo('tank', () => cut(box(390, 280, 580, { rv: 6, f: 3 }), tr(box(382, 280, 572, { rv: 4 }), 0, 6, 0))) });
+  part({ id: 'tank.sivi', name: 'Bor yağı', g, node: n, mat: 'sivi', pos: [tx, 250, tz], of: 'tank', geo: geo('tanksivi', () => box(380, 4, 570)) });
+  part({ id: 'tank.kapak', name: 'Tank kapağı', g, node: n, mat: 'siyah', src: 'FOTO', pos: [tx, 324, tz], dir: U, dist: 180, need: ['pompa'], geo: geo('tankkapak', () => cut(box(394, 8, 584, { rv: 6 }), tr(up(cyl(130, 40)), 0, -20, 60))) });
+  part({ id: 'pompa', name: 'Dikey daldırma pompa', g, node: n, mat: 'siyah', src: 'FOTO', pos: [tx, 328, tz + 60], dir: U, dist: 330, note: 'Emiş süzgeci tıkanırsa debi düşer; paslanmazda takım ömrü hemen kısalır.', geo: geo('pompa', () => { let b = fuse(cyl(170, 14, 2), tr(cyl(110, 40, 2), 0, 0, 12), tr(cyl(136, 180, 4), 0, 0, 50), tr(cyl(144, 40, 8), 0, 0, 228), tr(cyl(96, 230, 2), 0, 0, -228), tr(rot(cyl(46, 100, 2), 90, [0, 1, 0]), 20, 0, 30), tr(box(60, 70, 80, { f: 4 }), -76, 0, 150)); for (let i = 0; i < 24; i++) b = cut(b, rot(tr(box(8, 5, 160), 68, 0, 142), i * 15, [0, 0, 1])); return up(b); }) });
+  const h8 = hexBolt(8, 30);
+  bolts({ id: 'pompa.v', for: 'pompa', geo: h8.geo, fast: h8.fast, g, node: n, mat: 'cinko', dir: U, at: ring(4, 152, 45).map(([x, z]) => [tx + x, 342, tz + 60 + z] as V3) });
+  part({ id: 'vana', name: 'Küresel vana', g, node: n, mat: 'pirinc', src: 'FOTO', pos: [tx + 150, 358, tz + 60], dir: U, dist: 200, note: 'Bor yağı debisini ayarlar.', geo: geo('vana', () => fuse(alongX(tr(cyl(38, 74, 2), 0, 0, -37)), up(cyl(16, 34, 1)))) });
+  part({ id: 'vana.kol', name: 'Vana kolu', g, node: n, mat: 'kirmizi', pos: [tx + 150, 394, tz + 60], of: 'vana', geo: geo('vanakol', () => tr(box(96, 6, 18, { f: 2 }), 38, 0, 0)) });
+  part({ id: 'seviye', name: 'Seviye camı', g, node: n, mat: 'cam', src: 'FOTO', pos: [tx + 199, 190, tz + 180], dir: X, dist: 80, geo: geo('seviye', () => box(14, 150, 26, { f: 3 })) });
+  part({ id: 'seviye.g', name: 'Seviye camı çerçevesi', g, node: n, mat: 'aluminyum', pos: [tx + 198, 190, tz + 180], of: 'seviye', geo: geo('seviyeg', () => cut(box(10, 180, 34, { f: 2 }), box(20, 140, 18))) });
+  line('h.sog1', g, 'Bor yağı basma hortumu', 'seffaf', 34, [[tx + 190, 358, tz + 60], [tx + 290, 380, tz + 20], [tx + 210, 560, tz - 60], [tx + 40, 640, tz - 40], [980, 560, tz + 20], [820, 640, 40], [600, 940, 120]], { of: 'vana', sides: 14 });
+
+  // Memeler
+  part({ id: 'meme.blok', name: 'Soğutma dağıtım bloğu', g, node: n, mat: 'aluminyum', src: 'YAZISMA', pos: [-330, AX.y + 190, AX.z + 40], dir: U, dist: 180, note: 'Bor yağı ve hava aynı bloktan gelir; seçim M08 (yağ) ve M07 (hava) ile yapılır.', geo: geo('memeblok', () => box(60, 40, 190, { f: 3 })) });
+  const nozzle = (id: string, z: number, mat: MatId, name: string, end: P3): void => {
+    const a: P3 = [-306, AX.y + 190, AX.z + 40 + z], mid: P3 = [a[0] + 80, a[1] + 40, a[2]], pts: P3[] = [a, [a[0] + 40, a[1] + 26, a[2]], mid, [(mid[0] + end[0]) / 2 + 26, (mid[1] + end[1]) / 2 + 24, (mid[2] + end[2]) / 2], end];
+    line(id, g, name, mat, 20, pts, { of: 'meme.blok', rib: 2.6, ribPitch: 13 });
+  };
+  nozzle('meme1', -60, 'mavi', 'Bor yağı memesi 1', [-150, AX.y + 74, AX.z - 34]); nozzle('meme2', 0, 'mavi', 'Bor yağı memesi 2', [-120, AX.y + 84, AX.z + 18]); nozzle('meme3', 64, 'turuncu', 'Hava memesi', [-140, AX.y + 70, AX.z + 62]);
+
+  // ---- Parca yakalama
+  g = 'parca';
+  group({ id: g, name: 'Parça yakalayıcı ve parça konveyörü', dir: XL, dist: 420, note: 'Şartname: işlenmiş parça yüzeyi zarar görmeyecek. Yakalayıcı ve bant yumuşak yüzeylidir.' });
+  const pz = 748, py = 820, pl = 1240, pcx = -770;
+  part({ id: 'pk.govde', name: 'Parça konveyörü gövdesi', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [pcx, py, pz], dir: XL, dist: 420, note: 'Yavaş bant; parçalar üst üste binmeden tavaya iner.', geo: geo('pkgovde', () => cut(box(pl, 74, 142, { f: 2 }), tr(box(pl + 10, 74, 126), 0, 8, 0), box(pl - 80, 40, 200))) });
+  part({ id: 'pk.bant', name: 'Yeşil konveyör bandı', g, node: n, mat: 'yesil', src: 'FOTO', pos: [pcx, py + 6, pz], dir: U, dist: 200, geo: geo('pkbant', () => { const o: P2[] = [], i: P2[] = [], R = 26, h = pl / 2 - 40; for (const [s, a0] of [[1, -90], [-1, 90]] as const) for (let k = 0; k <= 8; k++) { const a = (a0 + k * 22.5) * Math.PI / 180; o.push([s * h + Math.cos(a) * R, Math.sin(a) * R]); i.push([s * h + Math.cos(a) * (R - 3), Math.sin(a) * (R - 3)]); } return cut(poly(o).sketchOnPlane('XY', -60).extrude(120), poly(i).sketchOnPlane('XY', -62).extrude(124)); }) });
+  for (const s of [-1, 1]) part({ id: `pk.tambur${s}`, name: 'Bant tamburu', g, node: n, mat: 'celik', pos: [pcx + s * (pl / 2 - 40), py + 6, pz], of: 'pk.bant', geo: geo('pktambur', () => tr(fuse(cyl(45, 118, 1), tr(cyl(14, 140), 0, 0, -11)), 0, 0, -59)) });
+  part({ id: 'pk.motor', name: 'Konveyör motor muhafazası', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-1290, py + 4, pz + 122], dir: F, dist: 200, geo: geo('pkmotor', () => box(150, 96, 104, { f: 3 })) });
+  part({ id: 'pk.rocker', name: 'Işıklı rocker şalter', g, node: n, mat: 'led', src: 'FOTO', pos: [-1290, py + 10, pz + 176], of: 'pk.motor', note: 'Parça konveyörünü elle açar.', geo: geo('pkrocker', () => box(20, 28, 8, { rv: 2, f: 2 })) });
+  part({ id: 'pk.tava', name: 'Paslanmaz parça tavası', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-1520, py - 110, pz + 40], dir: XL, dist: 260, note: 'İşlenen parçalar burada toplanır; 15 dakikada bir ölçü alınır.', geo: geo('pktava', () => cut(box(330, 70, 420, { rv: 6 }), tr(box(326, 70, 416, { rv: 4 }), 0, 3, 0))) });
+  part({ id: 'pk.tavaayak', name: 'Tava desteği', g, node: n, mat: 'paslanmaz', pos: [-1360, py - 100, pz], of: 'pk.tava', geo: geo('pktavaayak', () => box(40, 40, 120)) });
+  node({ id: 'yakala', parent: n, pos: [-88, AX.y - 74, AX.z + 236], axis: [0, 0, -1], kind: 'lin' });
+  node({ id: 'yakalak', parent: 'yakala', pos: [0, -20, 40], axis: [1, 0, 0], kind: 'rot' });
+  part({ id: 'yk.tepsi', name: 'Parça yakalayıcı tepsisi', g, node: 'yakalak', mat: 'paslanmaz', src: 'YAZISMA', pos: [0, 20, -40], dir: U, dist: 170, need: [], note: 'Kesme bitmeden önce parçanın altına girer, sonra bandın üstüne boşaltır.', geo: geo('yktepsi', () => { const p: P2[] = [[-52, 30], [-38, -14], [38, -14], [60, 34], [57, 35], [36, -11], [-36, -11], [-49, 31]]; return fuse(rot(prism(p, 150), 90, [0, 1, 0]).translate([-75, 0, 0]), ...[-75, 72].map(x => rot(prism([[-50, 30], [-37, -13], [37, -13], [57, 34]], 3), 90, [0, 1, 0]).translate([x, 0, 0]))); }) });
+  part({ id: 'yk.ped', name: 'Yumuşak poliüretan ped', g, node: 'yakalak', mat: 'yesil', src: 'YAZISMA', pos: [0, 20, -40], of: 'yk.tepsi', note: 'Yüzey çiziğini önler. Aşınınca değiştirilir.', geo: geo('ykped', () => box(142, 5, 70, { f: 1.5 }).translate([0, -8, 0])) });
+  part({ id: 'yk.kol', name: 'Yakalayıcı kolu', g, node: 'yakala', mat: 'aluminyum', src: 'VARSAYIM', pos: [0, -46, 120], dir: F, dist: 200, need: ['yk.tepsi'], geo: geo('ykkol', () => fuse(box(34, 24, 240, { f: 3 }), tr(box(90, 40, 26, { f: 3 }), 0, 16, -96))) });
+  part({ id: 'yk.piston', name: 'Yakalayıcı pnömatik kızağı', g, node: n, mat: 'aluminyum', src: 'VARSAYIM', pos: [-88, AX.y - 156, AX.z + 370], dir: U, dist: 200, need: ['yk.kol'], note: 'Hava basıncı düşerse yakalayıcı geç gelir, parça talaşa düşer.', geo: geo('ykpiston', () => cut(box(70, 50, 330, { f: 3 }), tr(box(36, 30, 340), 0, 20, 0))) });
+  // Kasalar
+  for (const [i, x, y, z] of [[1, -1560, 0, 820], [2, -1560, 290, 820], [3, -2050, 0, 1180]] as const) part({ id: `kasa${i}`, name: 'Plastik parça kasası', g, node: n, mat: i === 3 ? 'siyah' : 'lacivert', src: 'FOTO', pos: [x, y, z], dir: F, dist: 300, geo: geo('kasa', () => { let b = cut(tr(box(400, 280, 300, { rv: 14 }), 0, 141, 0), tr(box(388, 280, 288, { rv: 10 }), 0, 147, 0)); b = fuse(b, tr(cut(box(416, 18, 316, { rv: 14 }), box(388, 30, 288, { rv: 10 })), 0, 268, 0)); return cut(b, ...[-150, 150].map(z2 => tr(box(110, 34, 40, { rv: 0 }), 0, 226, z2))); }) });
+
+  // ---- Hidrolik
+  g = 'hidrolik';
+  group({ id: g, name: 'Hidrolik ünite', dir: XL, dist: 700, note: 'Pens silindirini besler. Gösterge değeri kolondaki regülatörden ayarlanır.' });
+  part({ id: 'hu.tank', name: 'Hidrolik tank', g, node: n, mat: 'gri', src: 'VARSAYIM', pos: [-680, 690, -700], dir: XL, dist: 0, note: '40 L, ISO VG 32. Yağ 55 °C üstünde incelir ve pens basıncı düşer.', geo: geo('hutank', () => box(420, 300, 340, { rv: 10, f: 4 })) });
+  part({ id: 'hu.motor', name: 'Hidrolik motor ve pompa', g, node: n, mat: 'siyah', src: 'VARSAYIM', pos: [-760, 852, -720], dir: U, dist: 260, geo: geo('humotor', () => { let b = fuse(up(cyl(170, 24, 3)), tr(up(cyl(150, 190, 5)), 0, 20, 0), tr(up(cyl(156, 44, 8)), 0, 206, 0), tr(box(80, 90, 60, { f: 4 }), 90, 110, 0)); for (let i = 0; i < 24; i++) b = cut(b, rot(tr(box(9, 170, 5), 75, 118, 0), i * 15, [0, 1, 0])); return b; }) });
+  part({ id: 'hu.valf', name: 'Pens yön valfi', g, node: n, mat: 'dokum', src: 'VARSAYIM', pos: [-570, 900, -700], dir: U, dist: 180, note: '4/2 solenoid valf. Bobin enerjisi kesilince pens kapalı kalır.', geo: geo('huvalf', () => fuse(box(110, 110, 90, { f: 3 }), tr(alongX(cyl(46, 80, 2)), 55, 24, 0), tr(alongX(cyl(46, 80, 2)), -135, 24, 0), tr(box(40, 40, 40, { f: 3 }), 95, 64, 0))) });
+  part({ id: 'hu.aku', name: 'Hidrolik akümülatör', g, node: n, mat: 'mavi', src: 'VARSAYIM', pos: [-560, 842, -600], dir: U, dist: 220, note: 'Enerji kesilince pens basıncını birkaç dakika korur.', geo: geo('huaku', () => up(rev([[0, 0], [20, 0], [24, 24], [48, 40], [55, 60], [55, 150], [44, 176], [0, 186]]))) });
+  line('h.hid1', g, 'Pens kapama hortumu', 'kaucuk', 22, [[-650, 930, -700], [-700, 1080, -560], [-900, 1200, -200], [-985, 1260, 160], [-984, 1240, 350]], { of: 'hu.valf' });
+  line('h.hid2', g, 'Pens açma hortumu', 'kaucuk', 22, [[-650, 910, -680], [-720, 1050, -520], [-930, 1180, -160], [-984, 1230, 220], [-984, 1200, 384], [-984, 1196, 384]], { of: 'hu.valf' });
+  for (const [i, dz2] of [[1, 0], [2, 34], [3, 68], [4, 102]] as const) line(`h.dem${i}`, g, 'Sağ yan hidrolik hortum demeti', i === 4 ? 'krem' : 'kaucuk', i === 4 ? 46 : 26, [[1022, 2216, -150 - dz2], [1040, 2150, -190 - dz2], [1034, 1900, -400 - dz2 * 0.3], [1032, 1400, -416 - dz2 * 0.3], [1034, 860, -410 - dz2 * 0.3], [1050, 560, -330 - dz2], [1090, 420, -260 - dz2 * 0.6]], { of: 'hu.tank', rib: i === 4 ? 3 : 0, ribPitch: 12 });
+
+  // ---- Yaglama
+  g = 'yag';
+  group({ id: g, name: 'Merkezi yağlama', dir: B, dist: 340, note: 'Kızak ve vidalı millere ölçülü yağ basar. Yağ bitince alarm verir, işleme bitince makine durur.' });
+  part({ id: 'yag.pompa', name: 'Yağlama pompası', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-820, 640, -1040], dir: B, dist: 160, note: 'ISO VG 68 kızak yağı.', geo: geo('yagpompa', () => fuse(box(190, 110, 96, { rv: 6, f: 4 }), tr(box(210, 16, 90, { f: 2 }), 0, 62, 6))) });
+  part({ id: 'yag.depo', name: 'Yağ haznesi', g, node: n, mat: 'seffaf', src: 'FOTO', pos: [-820, 520, -1042], of: 'yag.pompa', geo: geo('yagdepo', () => box(196, 140, 104, { rv: 14, f: 5 })) });
+  part({ id: 'yag.sivi', name: 'Kızak yağı', g, node: n, mat: 'yagsari', pos: [-820, 500, -1042], of: 'yag.pompa', geo: geo('yagsivi', () => box(188, 92, 96, { rv: 10 })) });
+  part({ id: 'yag.kapak', name: 'Kırmızı dolum kapağı', g, node: n, mat: 'kirmizi', src: 'FOTO', pos: [-760, 710, -1040], of: 'yag.pompa', geo: geo('yagkapak', () => up(cyl(44, 24, 3))) });
+  part({ id: 'yag.gosterge', name: 'Yağ basınç göstergesi', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-880, 726, -1040], rot: [0, 180, 0], of: 'yag.pompa', geo: geo('yaggosterge', () => fuse(cyl(44, 22, 3), tr(up(cyl(12, 40)), 0, -36, 10))) });
+  line('h.yag', g, 'Yağlama hattı', 'seffaf', 8, [[-820, 700, -1010], [-820, 760, -960], [-600, 700, -700], [-300, 690, -540], [-40, 720, -440], [30, 790, -340]], { of: 'yag.pompa', sides: 8 });
+  part({ id: 'yag.dagitici', name: 'Yağ dağıtıcı bloğu', g, node: 't1z', mat: 'pirinc', src: 'VARSAYIM', pos: [150, 800, -290], dir: X, dist: 120, note: 'Dozaj nipelleri tıkanırsa bir ray kuru kalır.', geo: geo('yagdagitici', () => fuse(box(20, 24, 120, { f: 2 }), ...[-44, -22, 0, 22, 44].map(z => tr(alongX(cyl(9, 20, 1)), 8, 0, z)))) });
+
+  // ---- Pnomatik
+  g = 'pnomatik';
+  group({ id: g, name: 'Pnömatik şartlandırma', dir: XL, dist: 320, note: 'Kapı, yakalayıcı, hava üfleme ve labirent keçe havası buradan geçer. Çalışma basıncı 6 bar.' });
+  const pn: V3 = [-1004, 1130, 640];
+  part({ id: 'pn.valf', name: 'Solenoid valf', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [pn[0] - 26, pn[1] + 20, pn[2]], dir: XL, dist: 140, geo: geo('pnvalf', () => fuse(box(44, 84, 40, { f: 2 }), tr(box(40, 46, 34, { f: 3 }), 0, 66, 0))) });
+  part({ id: 'pn.bobin', name: 'Valf bobini', g, node: n, mat: 'plastik', pos: [pn[0] - 28, pn[1] + 112, pn[2]], of: 'pn.valf', geo: geo('pnbobin', () => box(46, 40, 38, { f: 4 })) });
+  part({ id: 'pn.reg', name: 'Hava regülatörü ve filtre', g, node: n, mat: 'plastik', src: 'FOTO', pos: [pn[0] - 40, pn[1] - 6, pn[2] + 74], dir: XL, dist: 170, note: 'Haznedeki suyu her vardiyada boşaltın.', geo: geo('pnreg', () => fuse(up(tr(cyl(46, 60, 3), 0, 0, 30)), box(56, 60, 56, { f: 6 }), up(tr(cyl(42, 70, 6), 0, 0, -98)))) });
+  part({ id: 'pn.gosterge', name: 'Hava göstergesi', g, node: n, mat: 'krom', src: 'FOTO', pos: [pn[0] - 68, pn[1] - 6, pn[2] + 74], rot: [0, -90, 0], of: 'pn.reg', geo: geo('pngosterge', () => cyl(48, 22, 3)) });
+  for (const [i, y] of [[1, 1004], [2, 958], [3, 904]] as const) part({ id: `pn.rakor${i}`, name: 'Hızlı rakor', g, node: n, mat: 'mavi', src: 'FOTO', pos: [-1003, y, 690 + (i % 2) * 24], rot: [0, -90, 0], dir: XL, dist: 80, geo: geo('pnrakor', () => fuse(cyl(20, 20, 2), tr(cyl(13, 16, 1), 0, 0, 18))) });
+  line('h.hava1', g, 'Hava hortumu', 'mavi', 9, [[-1044, 1030, 714], [-1070, 960, 720], [-1050, 860, 640], [-1090, 700, 480], [-1100, 560, 460]], { of: 'pn.reg', sides: 9 });
+  part({ id: 'h.spiral', name: 'Spiral hava hortumu ve tabanca', g, node: n, mat: 'mavi', src: 'FOTO', pos: [-1180, 330, 960], dir: F, dist: 160, geo: geo('hspiral', () => hose(helix(76, 13, 26, 10).map(([x, y, z]) => [x, z, y] as P3), 9, { sides: 7, seg: 400 })) });
+
+  // ---- Klima, mist, isik kulesi
+  g = 'cevre';
+  group({ id: g, name: 'Klima, yağ buharı, chiller, regülatör', dir: U, dist: 500, note: 'Yardımcı üniteler 24 saat çalışmayı mümkün kılar.' });
+  part({ id: 'klima', name: 'Pano kliması', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [1130, 1770, -715], dir: X, dist: 300, note: 'Şartname: 24 saat çalışmada pano soğutması kesintisiz olmalı. Filtresi haftalık temizlenir.', geo: geo('klima', () => { let b = tr(box(250, 580, 330, { rv: 8, f: 4 }), 0, 0, 0); for (let i = 0; i < 13; i++) b = cut(b, tr(box(20, 9, 190), 125, 40 + i * 16, 10)); return cut(b, tr(box(10, 40, 90), 125, -30, 10)); }) });
+  part({ id: 'klima.t', name: 'Dijital termostat', g, node: n, mat: 'siyahduz', src: 'FOTO', pos: [1251, 1740, -705], of: 'klima', geo: geo('klimat', () => box(8, 38, 88, { f: 1 })) });
+  const b8 = shc(8, 25);
+  bolts({ id: 'klima.v', for: 'klima', geo: b8.geo, fast: b8.fast, g, node: n, dir: F, at: [[1024, 2020], [1024, 1520]].map(([x, y]) => [x, y, -548] as V3) });
+  part({ id: 'mist', name: 'Yağ buharı toplayıcı', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [330, 2436, 210], dir: U, dist: 420, need: ['mist.dirsek'], note: 'Kabin havasındaki yağ sisini süzer. Filtre dolunca emiş düşer, kapı açılınca buhar dışarı çıkar.', geo: geo('mist', () => fuse(box(560, 440, 400, { rv: 8, f: 5 }), tr(box(568, 14, 408, { rv: 8, f: 3 }), 0, 212, 0), ...[-240, 240].map(x => tr(box(40, 30, 380), x, -222, 0)))) });
+  for (const [i, x] of [[1, -200], [2, 200]] as const) part({ id: `mist.m${i}`, name: 'Kapak mandalı', g, node: n, mat: 'krom', pos: [330 + x, 2612, 414], of: 'mist', geo: geo('mistmandal', () => box(30, 60, 12, { rv: 4, f: 2 })) });
+  part({ id: 'mist.dirsek', name: 'Beyaz dirsek', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [0, 0, 0], dir: U, dist: 260, need: ['mist.filtre'], geo: geo('mistdirsek', () => hose([[600, 2420, 210], [680, 2424, 210], [760, 2470, 210], [780, 2560, 210], [780, 2700, 210]], 130, { sides: 28 })) });
+  part({ id: 'mist.filtre', name: 'Silindirik HEPA filtre', g, node: n, mat: 'cinko', src: 'FOTO', pos: [780, 2730, 210], dir: U, dist: 260, note: 'Son kademe filtre.', geo: geo('mistfiltre', () => up(cut(tr(cyl(300, 310, 2), 0, 0, 0), tr(cyl(200, 300), 0, 0, -10)))) });
+  part({ id: 'mist.filtre.a', name: 'Filtre kapakları', g, node: n, mat: 'beyaz', pos: [780, 2700, 210], of: 'mist.filtre', geo: geo('mistfiltrea', () => up(comp([rev([[60, 0], [100, 0], [156, 24], [156, 34], [60, 34]]), tr(cyl(308, 14, 3), 0, 0, 338)]))) });
+  part({ id: 'mist.hortum', name: 'Emiş hortumu', g, node: n, mat: 'seffaf', src: 'FOTO', pos: [0, 0, 0], dir: U, dist: 200, geo: geo('misthortum', () => hose([[56, 2440, 210], [-60, 2450, 230], [-230, 2430, 330], [-330, 2330, 470], [-350, 2216, 520]], 150, { sides: 26, rib: 7, ribPitch: 18 })) });
+  part({ id: 'mist.agiz', name: 'Emiş ağzı flanşı', g, node: n, mat: 'beyaz', pos: [-350, 2212, 520], of: 'mist.hortum', geo: geo('mistagiz', () => up(cut(cyl(210, 14, 2), tr(cyl(140, 40), 0, 0, -10)))) });
+  part({ id: 'kule.boru', name: 'Sinyal kulesi borusu', g, node: n, mat: 'krom', src: 'FOTO', pos: [742, 2000, 930], dir: U, dist: 200, geo: geo('kuleboru', () => up(fuse(cyl(60, 12, 2), cyl(20, 170, 1)))) });
+  part({ id: 'kule.isik', name: 'Sinyal kulesi', g, node: n, mat: 'led', src: 'FOTO', pos: [742, 2170, 930], of: 'kule.boru', note: 'Yeşil: çevrimde. Sarı: bekliyor. Kırmızı: alarm.', geo: geo('kuleisik', () => up(cyl(36, 220, 3))) });
+  part({ id: 'kule.tepe', name: 'Kule kapağı', g, node: n, mat: 'plastik', pos: [742, 2390, 930], of: 'kule.boru', geo: geo('kuletepe', () => up(cyl(38, 16, 4))) });
+  // Sag ust konnektor ve kablo
+  part({ id: 'konn', name: 'Konveyör enerji konnektörü', g, node: n, mat: 'siyah', src: 'FOTO', pos: [1006, 1830, 850], rot: [0, 90, 0], dir: X, dist: 120, geo: geo('konn', () => fuse(tr(box(90, 90, 12, { rv: 5, f: 2 }), 0, 0, 0), rot(tr(cyl(34, 60, 3), 0, 0, 0), 30, [1, 0, 0]))) });
+  line('h.konn', g, 'Konveyör kablosu', 'kaucuk', 16, [[1060, 1800, 850], [1090, 1700, 846], [1060, 1300, 830], [1050, 900, 800], [1090, 620, 740], [1200, 600, 640], [1330, 820, 560], [1420, 1010, 500], [1450, 1040, 470]], { of: 'konn', sides: 10 });
+
+  // Chiller
+  const ch: V3 = [700, 0, -1720], cp = { g, node: n };
+  part({ ...cp, id: 'chiller', name: 'Yağ soğutucu (chiller)', mat: 'beyaz', src: 'FOTO', pos: [ch[0], 420, ch[2]], dir: B, dist: 420, need: ['chiller.on'], note: 'Fener mili yağını sabit sıcaklıkta tutar; ısıl uzama azalır. Hava filtresi haftada bir temizlenir.', geo: geo('chiller', () => { let b = cut(box(420, 760, 520, { rv: 6, f: 4 }), tr(box(408, 748, 520), 0, 0, -8)); for (const h of louvers(0, 0, 9, 1, 30, 1, 12, 150)) b = cut(b, tr(box(h.w!, h.h!, 40, { rv: 5 }), h.x, 180, 250)); return b; }) });
+  part({ ...cp, id: 'chiller.on', name: 'Chiller ön sacı', mat: 'beyaz', src: 'FOTO', pos: [ch[0], 420, ch[2] - 262], rot: [0, 180, 0], dir: B, dist: 180, geo: geo('chilleron', () => cut(tr(box(418, 758, 10, { rv: 6, f: 2 }), 0, 0, 0), tr(box(340, 230, 40, { rv: 4 }), 0, 0, 0), tr(box(260, 120, 5, { rv: 8 }), -18, 250, 5))) });
+  screwRing({ for: 'chiller.on', g, node: n, at: [ch[0], 420, ch[2] - 267], rot: [0, 180, 0], w: 418, h: 758, pitch: 370, dir: B });
+  part({ ...cp, id: 'chiller.kond', name: 'Kondenser peteği ve filtresi', mat: 'siyahduz', src: 'FOTO', pos: [ch[0], 420, ch[2] - 250], of: 'chiller.on', geo: geo('chillerkond', () => comp([box(350, 240, 6), ...Array.from({ length: 22 }, (_, i) => tr(box(346, 2, 8), 0, -110 + i * 10.5, -3))])) });
+  part({ ...cp, id: 'chiller.ekran', name: 'Chiller kumanda paneli', mat: 'lacivert', src: 'FOTO', pos: [ch[0] + 18, 670, ch[2] - 266], rot: [0, 180, 0], of: 'chiller.on', note: 'SET, UP, DOWN, ON/OFF. Alarmlar: P1–P4 sensör, E01–E08 basınç ve akım, EH seviye, EL debi, LL ve HH sıcaklık.', geo: geo('chillerekran', () => box(256, 116, 6, { rv: 8, f: 1.5 })) });
+  part({ ...cp, id: 'chiller.e', name: 'Chiller acil duruşu', mat: 'kirmizi', src: 'FOTO', pos: [ch[0] + 120, 210, ch[2] - 267], rot: [0, 180, 0], of: 'chiller.on', geo: geo('chillere', () => rev([[0, 0], [12, 0], [12, 12], [21, 16], [21, 24], [15, 28], [0, 29]])) });
+  for (const [i, [x, z]] of ([[-170, -200], [170, -200], [-170, 200], [170, 200]] as const).entries()) part({ ...cp, id: `chiller.t${i}`, name: 'Tekerlek', mat: 'kaucuk', pos: [ch[0] + x, 22, ch[2] + z], of: 'chiller', geo: geo('kucukteker', () => tr(cyl(44, 22, 3), 0, 0, -11)) });
+  // Voltaj regulatoru
+  const vr: V3 = [0, 0, -1900];
+  part({ ...cp, id: 'regul', name: 'Servo voltaj regülatörü 50 kVA', mat: 'krem', src: 'FOTO', pos: [vr[0], 640, vr[2]], dir: B, dist: 420, need: ['regul.on'], note: 'Çıkış 380 V, 50 Hz. Faz gerilimi düşerse servo sürücüler DC bara alarmı verir.', geo: geo('regul', () => { let b = cut(box(600, 1200, 620, { rv: 6, f: 5 }), tr(box(590, 1190, 620), 0, 0, -8)); for (const sx of [-1, 1]) for (const z of [-120, 60]) for (let i = 0; i < 30; i++) b = cut(b, tr(box(20, 6, 70), sx * 300, -420 + i * 28, z)); return b; }) });
+  part({ ...cp, id: 'regul.on', name: 'Regülatör ön paneli', mat: 'krem', src: 'FOTO', pos: [vr[0], 640, vr[2] - 314], rot: [0, 180, 0], dir: B, dist: 200, geo: geo('regulon', () => fuse(tr(box(598, 1198, 8, { f: 2 }), 0, 0, 0), tr(box(560, 170, 20, { f: 6 }), 0, 470, 8))) });
+  screwRing({ for: 'regul.on', g, node: n, at: [vr[0], 640, vr[2] - 318], rot: [0, 180, 0], w: 598, h: 1198, pitch: 580, dir: B });
+  for (const [i, x] of [[1, 210], [2, 120], [3, 30]] as const) { part({ ...cp, id: `regul.g${i}`, name: `Faz göstergesi ${i}`, mat: 'siyahduz', src: 'FOTO', pos: [vr[0] + x, 1100, vr[2] - 332], rot: [0, 180, 0], of: 'regul.on', geo: geo('regulg', () => box(64, 64, 8, { f: 2 })) }); part({ ...cp, id: `regul.l${i}`, name: 'Faz lambası', mat: 'isikkirmizi', pos: [vr[0] + x, 1160, vr[2] - 332], rot: [0, 180, 0], of: 'regul.on', geo: geo('regull', () => cyl(16, 8, 2)) }); }
+  part({ ...cp, id: 'regul.s', name: 'Pako şalter 1-0-2', mat: 'yesil', src: 'FOTO', pos: [vr[0] - 200, 1110, vr[2] - 332], rot: [0, 180, 0], of: 'regul.on', note: '1 regülatör, 0 kapalı, 2 şebeke.', geo: geo('reguls', () => fuse(cyl(52, 12, 2), tr(rot(box(18, 60, 20, { f: 4 }), 40, [0, 0, 1]), 0, 0, 20))) });
+  for (const [i, [x, z]] of ([[-250, -250], [250, -250], [-250, 250], [250, 250]] as const).entries()) part({ ...cp, id: `regul.t${i}`, name: 'Tekerlek', mat: 'kaucuk', pos: [vr[0] + x, 22, vr[2] + z], of: 'regul', geo: geo('kucukteker', () => tr(cyl(44, 22, 3), 0, 0, -11)) });
+  line('h.enerji', g, 'Ana enerji kablosu', 'kaucuk', 32, [[vr[0] + 200, 180, vr[2] + 300], [240, 40, -1500], [500, 30, -1300], [760, 60, -1100], [790, 180, -960]], { of: 'regul', sides: 12 });
+  // Cubuk stoku (yerde pirinc cubuk demeti)
+  part({ ...cp, id: 'stok', name: 'Pirinç çubuk stoku', mat: 'pirinc', src: 'FOTO', pos: [-2350, 40, -1500], rot: [0, 12, 0], dir: U, dist: 200, note: 'Çubuk uçları pahlı olmalı; çapaklı uç kılavuz burçta takılır.', geo: geo('stok', () => { const S: any[] = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 16 - j; i++) S.push(alongX(cyl(20, 1500, 1)).translate([-750 + ((i * 37 + j * 53) % 60), 10 + j * 17.5, (i - 8 + j / 2) * 20.4])); return comp(S); }) });
+  for (const [i, x, z] of [[1, -550, -190], [2, 550, -190], [3, -550, 190], [4, 550, 190]] as const) part({ ...cp, id: `stok.d${i}`, name: 'Stok dikmesi', mat: 'gri', pos: [-2350 + x, 0, -1500 + z - x * 0.21], of: 'stok', geo: geo('stokd', () => fuse(tr(box(180, 14, 180), 0, 7, 0), up(cut(cyl(90, 300, 1), tr(cyl(80, 320), 0, 0, 10))), tr(box(20, 26, 420), 0, 26, i < 3 ? 0 : 0))) });
+
+  // ---- Pano ici
+  g = 'pano';
+  group({ id: g, name: 'Elektrik panosu içi', dir: B, dist: 0, note: 'Sürücüler, PLC, kontaktörler. Kapak açılmadan ana şalter kapatılır ve 10 dakika kondansatör boşalması beklenir.' });
+  const ez = -500, E = { g, node: n, rot: [0, 180, 0] as V3, dir: B };
+  part({ ...E, id: 'pi.plaka', name: 'Montaj plakası', mat: 'cinko', src: 'VARSAYIM', pos: [770, 1180, ez], dist: 0, geo: geo('piplaka', () => plate(410, 1900, 4)) });
+  const drive = (id: string, name: string, x: number, y: number, w: number, note: string): void => {
+    part({ ...E, id, name, mat: 'beyaz', src: 'FOY', pos: [x, y, ez - 100], dist: 260, note, geo: geo(`surucu${w}`, () => { let b = box(w, 300, 190, { rv: 4, f: 3 }); for (let i = 0; i < 9; i++) b = cut(b, tr(box(w - 16, 3, 120), 0, 148, -40 + i * 13).rotate(0, [0, 0, 0], [0, 0, 1])); return cut(b, tr(box(w - 18, 40, 10), 0, 96, 95)); }) });
+    part({ ...E, id: id + '.e', name: 'Sürücü ekranı', mat: 'led', pos: [x, y + 96, ez - 192], of: id, geo: geo(`surucuekran${w}`, () => box(w - 24, 24, 2)) });
+    part({ ...E, id: id + '.k', name: 'Sürücü klemensi', mat: 'yesil', pos: [x, y - 120, ez - 198], of: id, geo: geo(`surucuklemens${w}`, () => box(w - 16, 34, 14, { f: 1 })) });
+  };
+  drive('pi.sfm', 'Fener mili sürücüsü 7,5 kW', 660, 1880, 130, 'Fazlı frenleme direncine enerji basar; sık dur-kalkta ısınır.');
+  drive('pi.sct', 'Canlı takım sürücüsü', 780, 1880, 80, 'Kılavuz çevriminde ilerleme ile eşlenir.');
+  ([['pi.sx1', 'X1', 870, 1880], ['pi.sy1', 'Y1', 620, 1520], ['pi.sz1', 'Z1', 702, 1520], ['pi.sx2', 'X2', 784, 1520], ['pi.sz2', 'Z2', 866, 1520]] as const).forEach(([id, a, x, y]) => drive(id, `${a} ekseni servo sürücüsü`, x, y, 74, 'Aşırı yük, takip hatası ve enkoder alarmlarını üretir.'));
+  part({ ...E, id: 'pi.plc', name: 'PLC giriş/çıkış modülü', mat: 'plastik', src: 'VARSAYIM', pos: [700, 1240, ez - 40], dist: 200, note: 'Kapı, basınç, fotosel ve pens sinyalleri buraya gelir.', geo: geo('piplc', () => cut(box(230, 110, 70, { f: 3 }), tr(box(210, 14, 20), 0, 40, 32), tr(box(210, 14, 20), 0, -40, 32))) });
+  for (let i = 0; i < 6; i++) part({ ...E, id: `pi.k${i + 1}`, name: `Kontaktör K${i + 1}`, mat: 'plastik', src: 'VARSAYIM', pos: [600 + i * 56, 1040, ez - 48], dist: 170, geo: geo('pikontak', () => fuse(box(46, 86, 80, { f: 3 }), tr(box(30, 26, 14, { f: 2 }), 0, 0, 44))) });
+  for (let i = 0; i < 8; i++) part({ ...E, id: `pi.f${i + 1}`, name: `Otomatik sigorta F${i + 1}`, mat: 'beyaz', src: 'VARSAYIM', pos: [630 + i * 36, 860, ez - 40], dist: 150, geo: geo('pisigorta', () => fuse(box(18 * 1.9, 82, 62, { f: 2 }), tr(box(10, 20, 14, { f: 2 }), 0, 0, 34))) });
+  part({ ...E, id: 'pi.trafo', name: 'Kontrol trafosu', mat: 'dokum', src: 'VARSAYIM', pos: [680, 360, ez - 90], dist: 260, geo: geo('pitrafo', () => fuse(box(190, 170, 110, { f: 3 }), tr(up(cyl(120, 120, 8)), 0, -60, 0), tr(box(210, 14, 140), 0, -92, 0))) });
+  part({ ...E, id: 'pi.guc', name: '24 V DC güç kaynağı', mat: 'aluminyum', src: 'VARSAYIM', pos: [880, 380, ez - 70], dist: 220, geo: geo('piguc', () => { let b = box(110, 200, 130, { f: 2 }); for (let i = 0; i < 40; i++) b = cut(b, tr(cyl(6, 12), -40 + (i % 8) * 11.4, -30 + Math.floor(i / 8) * 14, 60)); return b; }) });
+  for (const [i, y] of [[1, 1700], [2, 1340], [3, 1140], [4, 950], [5, 770]] as const) part({ ...E, id: `pi.kanal${i}`, name: 'Kablo kanalı', mat: 'aggri', src: 'VARSAYIM', pos: [770, y, ez - 34], dist: 120, geo: geo('pikanal', () => { let b = cut(box(400, 44, 62, { f: 1 }), tr(box(396, 40, 62), 0, 0, -2)); for (let k = 0; k < 24; k++) b = cut(b, tr(box(8, 60, 40), -190 + k * 16.4, 0, -14)); return b; }) });
+
+};

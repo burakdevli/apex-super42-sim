@@ -21,12 +21,14 @@ if (!isMainThread) {
   const initOC = (await import('replicad-opencascadejs')).default as any;
   r.setOC(await initOC({ wasmBinary: readFileSync(fileURLToPath(import.meta.resolve('replicad-opencascadejs/wasm'))) }));
   const reg = await import('../src/cad-assets/registry.ts');
-  const run = async (m: string): Promise<ModOut> => {
+  const run = async (m: string, sh: number, of: number): Promise<ModOut> => {
     reg.reset();
     const mod = await import(`../src/cad-assets/parts/${m}.ts`);
     mod.default();
     const geos: Geo[] = [];
+    let gi = 0;
     for (const [key, g] of reg.geos) {
+      if (gi++ % of !== sh) continue;
       let s: any;
       try { s = g.make(); } catch (e) { throw new Error(`${m}/${key}: ${e instanceof Error ? e.message : String(e)}`); }
       if (s.positions) { geos.push({ key, pos: new Float32Array(s.positions), nor: new Float32Array(s.normals), idx: new Uint32Array(s.indices) }); continue; }
@@ -45,8 +47,8 @@ if (!isMainThread) {
     }
     return { parts: [...reg.parts], nodes: [...reg.nodes], groups: [...reg.groups], geos };
   };
-  parentPort!.on('message', async (m: string) => {
-    try { parentPort!.postMessage({ m, out: await run(m) }); }
+  parentPort!.on('message', async ({ m, sh, of }: { m: string; sh: number; of: number }) => {
+    try { parentPort!.postMessage({ m, out: await run(m, sh, of) }); }
     catch (e) { parentPort!.postMessage({ m, err: e instanceof Error ? e.stack : String(e) }); }
   });
   void workerData;
@@ -57,7 +59,7 @@ if (!isMainThread) {
   // Modul ozeti: modulun kendisi + ozyinelemeli yerel importlari
   const deps = (f: string, seen = new Set<string>()): Set<string> => {
     if (seen.has(f)) return seen; seen.add(f);
-    for (const m of read(f).toString().matchAll(/from '(\.[^']+)'/g)) deps(fileURLToPath(new URL(m[1], pathToFileURL(f))), seen);
+    for (const m of read(f).toString().replace(/import type [^;]+;/g, '').matchAll(/from '(\.[^']+)'/g)) deps(fileURLToPath(new URL(m[1], pathToFileURL(f))), seen);
     return seen;
   };
   const hashOf = (m: string): string => { const h = createHash('sha1'); for (const f of [...deps(dir + 'parts/' + m + '.ts')].sort()) h.update(read(f)); return h.digest('hex').slice(0, 16); };
@@ -68,19 +70,20 @@ if (!isMainThread) {
   for (const m of mods) { const c = cacheOf(m); if (existsSync(c)) res.set(m, deserialize(read(c))); else todo.push(m); }
   let failed = 0;
   if (todo.length) {
-    const n = Math.max(1, Math.min(todo.length, availableParallelism() - 2, Math.floor(freemem() / 700e6), 5));
-    const queue = [...todo];
+    // Buyuk moduller geometri bazinda bolunur; isciler dengeli yuklenir
+    const jobs = todo.flatMap(m => { const of = Math.max(1, Math.round(read(dir + 'parts/' + m + '.ts').length / 6000)); return Array.from({ length: of }, (_, sh) => ({ m, sh, of })); });
+    const n = Math.max(1, Math.min(jobs.length, availableParallelism() - 1, Math.floor(freemem() / 450e6), 6)), shards = new Map<string, ModOut[]>(todo.map(m => [m, []]));
     await Promise.all(Array.from({ length: n }, () => new Promise<void>(done => {
       const w = new Worker(fileURLToPath(import.meta.url));
-      const next = () => { const m = queue.shift(); if (m) w.postMessage(m); else { void w.terminate(); done(); } };
-      w.on('message', (r: { m: string; out?: ModOut; err?: string }) => {
-        if (r.err) { failed++; console.error(`HATA ${r.m}: ${r.err}`); }
-        else { res.set(r.m, r.out!); writeFileSync(cacheOf(r.m), serialize(r.out)); console.log(`  ${r.m}: ${r.out!.parts.length} parca, ${r.out!.geos.length} geometri`); }
-        next();
-      });
+      const next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else { void w.terminate(); done(); } };
+      w.on('message', (r: { m: string; out?: ModOut; err?: string }) => { if (r.err) { failed++; console.error(`HATA ${r.m}: ${r.err}`); } else shards.get(r.m)!.push(r.out!); next(); });
       w.on('error', e => { failed++; console.error('ISCI HATASI', e); done(); });
       next();
     })));
+    if (!failed) for (const [m, l] of shards) {
+      const o: ModOut = { ...l[0], geos: l.flatMap(x => x.geos).sort((a, b) => (a.key < b.key ? -1 : 1)) };
+      res.set(m, o); writeFileSync(cacheOf(m), serialize(o)); console.log(`  ${m}: ${o.parts.length} parca, ${o.geos.length} geometri`);
+    }
   }
   if (failed) process.exit(1);
 
