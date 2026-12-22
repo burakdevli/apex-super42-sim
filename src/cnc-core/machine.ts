@@ -11,6 +11,8 @@ export type AxName = 'x1' | 'y1' | 'z1' | 'x2' | 'z2' | 'c';
 export const AXES: AxName[] = ['x1', 'y1', 'z1', 'x2', 'z2', 'c'];
 export type Mode = 'AUTO' | 'MDI' | 'HOME' | 'JOG' | 'INCJOG' | 'MPG';
 export type NState = 'Not Ready' | 'Ready' | 'Busy' | 'FeedHold' | 'B-Stop';
+/** Fiziksel mudahaleler: kurtarma adimlari ve cevre uniteleri. */
+export type ActId = FixId | 'kapakAc' | 'kapakKapa' | 'yanacek' | 'klima' | 'panoisi' | 'yagdoldur' | 'bordoldur';
 export interface Alarm { code: string; text: string; t: number; fix: string; hard: boolean }
 export interface Offset { x: number; y: number; z: number; r: number; tip: number; wx: number; wz: number }
 export interface Part { id: number; stock: Stock; ok: boolean; name: string; mat: MatName }
@@ -36,7 +38,7 @@ export class Machine {
   homed: Record<AxName, boolean> = { x1: true, y1: true, z1: true, x2: true, z2: true, c: true }; homing = new Set<AxName>();
   jog: Partial<Record<AxName, number>> = {}; jogT: Partial<Record<AxName, number>> = {}; rapidKey = false; mpgAx: AxName = 'x1';
   sp = { cmd: 0, rpm: 0, dir: 0, ang: 0, max: 5000, load: 0, cax: false }; lv = { cmd: 0, rpm: 0, dir: 0, ang: 0, load: 0 };
-  clampCmd = true; clamp = 1; press = 30; sysPress = 32; airP = 6; catcher = 0; tilt = 0; cabTemp = 27; oil = 24; coolantLvl = 78; chipFill = 0.1; lube = 82;
+  clampCmd = true; clamp = 1; press = 30; sysPress = 32; airP = 6; catcher = 0; tilt = 0; cabTemp = 27; oil = 24; coolantLvl = 78; chipFill = 0.1; lube = 82; /** Pano klimasi calisiyor. */ ac = true;
   slots: Record<number, string | null> = { ...DEFAULT_SLOTS }; wear: Record<string, number> = {}; broken: Record<string, boolean> = {};
   offsets: Offset[] = []; wcs: { x: number; y: number; z: number }[] = Array.from({ length: 6 }, () => ({ x: 0, y: 0, z: 33 })); shift = { x: 0, z: 0 };
   ch = [new Channel(1), new Channel(2)] as const;
@@ -310,7 +312,9 @@ export class Machine {
     // Yardimcilar
     this.catcher = near(this.catcher, this.tg.catcher && live ? 1 : 0, dt / this.plc.yakala); this.tilt = near(this.tilt, this.caught && this.catcher < 0.02 ? 1 : 0, dt / 0.5);
     if (this.caught && this.tilt > 0.99) { const p = this.caught; this.caught = null; this.parts.push(p); if (this.parts.length > 24) this.parts.shift(); this.onPart(p); }
-    this.cabTemp += ((this.power ? (S.rpm > 100 ? 34 : 29) : 23) - this.cabTemp) * dt * 0.004; this.oil += ((S.rpm > 100 ? 27 : 23) - this.oil) * dt * 0.01;
+    // Pano: klima calisirken 29-34 C, dururken surucu isisiyla 50 C uzerine cikar (sureler simulator varsayimidir)
+    { const T = !this.power ? 23 : this.ac ? (S.rpm > 100 ? 34 : 29) : S.rpm > 100 ? 66 : 58; this.cabTemp += (T - this.cabTemp) * dt * (!this.ac ? 0.006 : this.cabTemp > 36 ? 0.02 : 0.004); }
+    if (this.tg.coolant && live) this.coolantLvl = Math.max(0, this.coolantLvl - dt * 5e-4); this.oil += ((S.rpm > 100 ? 27 : 23) - this.oil) * dt * 0.01;
     // Besleyici ve stok esitleme
     const f = this.feeder; f.tick(live ? dt : 0);
     if (f.bar !== this.lastBar) { this.lastBar = f.bar; this.stock = f.bar ? new Stock(f.bar.shape, Math.min(230, f.bar.len)) : null; this.z0 = f.front; this.lastFront = f.front; if (f.bar) this.dynMat = f.bar.mat; }
@@ -344,6 +348,11 @@ export class Machine {
     if (S.load > 165) { this.alarm('SPD-020', `Fener mili aşırı yük: %${Math.round(S.load)}`, 'Pasoyu veya ilerlemeyi düşürün, uç durumunu kontrol edin.'); S.load = 90; }
     this.chipFill = Math.min(1, this.chipFill + this.vol * 1.2e-7); if (this.tg.chip === 1) this.chipFill = Math.max(0.05, this.chipFill - dt * 2e-4);
     if (this.airP < 4 && live) this.alarm('MLC-120', 'Hava basıncı düşük', 'Hava hattını ve regülatörü kontrol edin.', false);
+    if (live) {
+      if (this.cabTemp > 50) this.alarm('MLC-131', `Pano sıcaklığı yüksek: ${Math.round(this.cabTemp)} °C`, 'Klimayı ve filtresini kontrol edin. Pano 45 °C altına inince RESET basın.', false);
+      if (this.lube < 10) this.alarm('MLC-132', 'Kızak yağı azaldı', 'Merkezi yağlama haznesini doldurun, sonra RESET basın.', false);
+      if (this.coolantLvl < 15) this.alarm('MLC-133', 'Bor yağı seviyesi düşük', 'Soğutma tankını doldurun, sonra RESET basın.', false);
+    }
   }
   vol = 0; private cSync = false; private cHome = false; setPress = 30; setSys = 32; pensOk = 1; coverCmd = 0;
   private replay(): void { const h = this.hist[Math.min(this.hp, this.hist.length - 1)]; if (h) AXES.forEach((a, i) => { this.ax[a] = h[i]; }); }
@@ -434,10 +443,12 @@ export class Machine {
   private lastCrash: number[] | null = null;
 
   // ---- Fiziksel mudahaleler (kurtarma adimlari)
-  act(id: FixId | 'kapakAc' | 'kapakKapa' | 'yanacek', v?: number): string | null {
+  act(id: ActId, v?: number): string | null {
     const f = this.feeder, F = f.phys;
     switch (id) {
       case 'yanacek': if (F.lock) return 'Ray kilidi kapalı. Önce kırmızı kilit kolunu açın.'; if (v === undefined ? !F.out : v > 0) { if (f.bar && f.front > GATE.boru.z - 4) return 'Çubuk fener milinin içinde. Önce MANUAL ve ◀◀ ile geri çekin.'; if (this.state === 'Busy' || this.state === 'FeedHold') return 'Çevrim sürerken besleyici çekilmez.'; F.out = true; } else F.out = false; break; // v: 1 cek, 0 it, yoksa degistir
+      case 'klima': this.ac = v === undefined ? !this.ac : v > 0; break; case 'panoisi': this.cabTemp = v ?? 29; break;
+      case 'yagdoldur': this.lube = v ?? 100; break; case 'bordoldur': this.coolantLvl = v ?? 95; break;
       case 'capayar': f.set.cap = v ?? f.bar?.shape.d ?? f.mag[0]?.shape.d ?? f.set.cap; break;
       case 'boyayar': f.set.boy = v ?? this.boyOk; break;
       case 'kilit': if (!F.lock && (F.out || F.slide > 0)) return 'Besleyici yana çekili. Önce yerine itin.'; F.lock = v === undefined ? !F.lock : v > 0; if (F.lock && !this.diag) F.dz = 0; break; // ariza yoksa kilit pimi govdeyi eksene oturtur; acikken kayma surme sirasinda olusur (Feeder.advance)
@@ -458,7 +469,7 @@ export class Machine {
   newBars(n: number): Bar[] { return Array.from({ length: n }, () => ({ shape: { ...this.barDef.shape }, len: 750, mat: this.barDef.mat, burr: 0, bend: 0.2 })); }
   /** Cubuk stogunu ve besleyici ayarini ise gore hazirlar. */
   setupBar(shape: Shape, mat: MatName, boy: number, fed: number | null): void {
-    this.barDef = { shape, mat }; const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0, slide: 0, out: false }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
+    this.barDef = { shape, mat }; this.ac = true; this.cabTemp = Math.min(this.cabTemp, 34); const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0, slide: 0, out: false }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
     if (fed !== null) { f.bar = f.mag.shift()!; f.front = f.base = fed; f.push = f.back; f.st = 'takip'; }
   }
   /** Kurtarma adimi yapildi mi (durumdan okunur). */

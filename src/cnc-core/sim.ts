@@ -1,17 +1,16 @@
 // Simulasyon kabugu: makine + 22TB ekrani + is ve dosya yonetimi. Web Worker ve testler ayni sinifi kullanir.
-import type { FixId } from '../fault-engine/feeder.ts';
 import { inspect, type Reading } from '../machining-csg/gauge.ts';
 import { meshStock, type MeshData } from '../machining-csg/mesh.ts';
 import type { Shape } from '../machining-csg/stock.ts';
 import { CTL, FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
 import { DEFAULT_SLOTS } from '../spec/tools.ts';
 import { Hmi, type Host, type Op } from './hmi.ts';
-import { AXES, Machine } from './machine.ts';
+import { AXES, Machine, type ActId } from './machine.ts';
 import { JOB, JOBS, type Job } from './programs.ts';
 
 export type Cmd =
   | { k: 'key'; id: string; on: boolean } | { k: 'type'; s: string } | { k: 'knob'; id: 'feed' | 'spin' | 'rap'; i: number } | { k: 'wheel'; n: number } | { k: 'fkey'; id: string; on: boolean } | { k: 'fset'; id: 'cap' | 'boy' | 'tork'; v: number }
-  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: FixId | 'yanacek'; v?: number } | { k: 'mount'; slot: number; tool: string | null }
+  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: ActId; v?: number } | { k: 'mount'; slot: number; tool: string | null }
   | { k: 'door' } | { k: 'speed'; v: number } | { k: 'prog'; name: string; text: string } | { k: 'open'; name: string } | { k: 'stock'; shape: Shape; mat: 'inox303' | 'inox304' | 'pirinc' } | { k: 'wear'; no: number; x: number; z: number } | { k: 'fast'; line: number } | { k: 'air'; v: number };
 export interface PartMsg { id: number; name: string; job: string; mat: string; ok: boolean; r: Reading[]; len: number }
 /** Kesilme aninda gorunen govde. */
@@ -90,7 +89,7 @@ export class Sim implements Host {
   snap() {
     const m = this.m, f = m.feeder;
     return {
-      t: m.time, ax: AXES.map(a => m.ax[a]), homed: AXES.every(a => m.homed[a]), sA: m.sp.ang, lA: m.lv.ang, rpm: m.sp.rpm, lrpm: m.lv.rpm, dir: m.sp.dir, cax: m.sp.cax, load: m.sp.load, lload: m.lv.load, door: m.door, doorCmd: m.doorCmd, cover: m.cover, clamp: m.clamp, catcher: m.catcher, tilt: m.tilt, press: m.press, sys: m.sysPress, setPress: m.setPress, setSys: m.setSys, air: m.airP, oil: m.oil, cab: m.cabTemp, lube: m.lube, lubeOn: m.lubeOn, chipFill: m.chipFill, state: m.state, mode: m.mode, power: m.power, estop: m.estop, keySw: m.key, path: m.path, spSel: m.spSel, tg: { ...m.tg }, knob: { ...m.knob },
+      t: m.time, ax: AXES.map(a => m.ax[a]), homed: AXES.every(a => m.homed[a]), sA: m.sp.ang, lA: m.lv.ang, rpm: m.sp.rpm, lrpm: m.lv.rpm, dir: m.sp.dir, cax: m.sp.cax, load: m.sp.load, lload: m.lv.load, door: m.door, doorCmd: m.doorCmd, cover: m.cover, clamp: m.clamp, catcher: m.catcher, tilt: m.tilt, press: m.press, sys: m.sysPress, setPress: m.setPress, setSys: m.setSys, air: m.airP, oil: Math.round(m.oil), cab: Math.round(m.cabTemp), ac: m.ac, bor: Math.round(m.coolantLvl), lube: Math.round(m.lube), lubeOn: m.lubeOn, chipFill: m.chipFill, state: m.state, mode: m.mode, power: m.power, estop: m.estop, keySw: m.key, path: m.path, spSel: m.spSel, tg: { ...m.tg }, knob: { ...m.knob },
       alarms: m.alarms.map(a => ({ ...a })), note: m.notes[0] && m.time - m.notes[0].t < 5 ? m.notes[0].s : '', ch: m.ch.map(c => ({ tool: c.tool, off: c.off, line: c.line, st: c.st, tower: c.tower, g: c.g })), prog: m.progName, job: this.job.id, z0: m.z0, cut: m.cut.map(c => ({ ...c })), vol: m.vol, mat: m.dynMat,
       feeder: { front: f.front, push: f.push, st: f.st, torque: f.torque, set: { ...f.set }, auto: f.auto, lid: f.lid, power: f.power, estop: f.estop, eob: f.eob, mag: f.mag.length, magD: f.mag[0]?.shape.d ?? 0, bar: f.bar ? { len: f.bar.len, d: f.bar.shape.d, kind: f.bar.shape.kind, mat: f.bar.mat, bend: f.bar.bend, burr: f.bar.burr } : null, phys: { ...f.phys }, err: f.err, fed: f.fed },
       diag: m.diag, dstep: m.dstep, partNo: { ...m.partNo }, cyc: { ...m.cyc }, leds: this.leds(), slots: { ...m.slots }, broken: { ...m.broken }, wearP: { ...m.wear }, tapped: m.tapped, missing: this.missing(), page: this.hmi.page, eff: this.eff, speed: this.speed, offs: m.offsets.slice(0, 17).map(o => [o.x, o.y, o.z, o.wx, o.wz]), g54: m.wcs[0].z,

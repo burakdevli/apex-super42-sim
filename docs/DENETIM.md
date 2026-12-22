@@ -1,6 +1,6 @@
 # APEX SUPER42 — Birleşik Mühendislik Denetimi
 
-Kaynak: çalışma klasöründeki 20 fotoğraf ve 1 PDF. Fotoğraflar repoda yer almaz (ticari yazışma, seri numarası ve müşteri antedi içerir).
+Kaynak: çalışma klasöründeki fotoğraflar, repo listesi PDF'i ve Syntec torna kullanım kılavuzu PDF'i. Fotoğraflar repoda yer almaz (ticari yazışma, seri numarası ve müşteri antedi içerir).
 
 Her bilginin kaynağı etiketlidir:
 
@@ -54,8 +54,8 @@ Föyde strok satırlarının ikinci grubu da "Kule 1" yazıyor. Y ekseni "-" old
 | Y2 | ER25 pens takımı | Canlı takım yuvalarında ER25 pens seçimi |
 | Y3 | Takım tutucular | 20 mm kater ve Ø25 delik tutucuları |
 | Y4 | Canlı takım rulman, dişli, mil için en az 5'er yedek | Bakım dolabı ve yedek parça değişim görevi |
-| Y5 | Etkin kabin içi soğutma | Kabin soğutma devresi |
-| Y6 | 24 saat çalışmaya uygun elektrik panosu soğutması | Pano kliması ve pano sıcaklığı modeli |
+| Y5 | Etkin kabin içi soğutma | Bor yağı ve hava soğutma, fener mili yağı chiller'ı, yağ buharı emişi |
+| Y6 | 24 saat çalışmaya uygun elektrik panosu soğutması | Çalışan pano kliması, canlı termostat, 50 °C üstünde MLC-131 alarmı ve rehberli görev |
 | Y7 | Parça yüzeyine zarar vermeyen konveyörlü parça yakalama | Yumuşak yüzeyli yakalayıcı ve yeşil bantlı parça konveyörü |
 | Y8 | Bor yağı ve hava ile soğutma, ikisi de | Soğutma seçimi: bor yağı / hava |
 | Y9 | Test parçaları: 1 pirinç, 1 adet 304 veya 316 paslanmaz | Rehberli işleme görevleri |
@@ -173,6 +173,8 @@ Fotoğraf anında yanan LED'ler: `CW`, `BFC`, `AUTO`, `CHIP CW`, `CLAMP`.
 - Açık gri kapak, iki gazlı amortisör, tutamak, siyah iç kapak, sinyal lambası.
 - Arkada iki amortisörlü yükleme tablası, ayırıcı saclar, kaldırma kolları.
 - Dokunmatik ekran, E-stop, kırmızı-sarı ana şalter, zemin rayı ve kırmızı kilit kolu.
+- Zemin rayları gövdeye **enine** durur. Üretici verisindeki "ray üzerinde 500 mm" hareketi yana çekmedir; eksen boyunca değildir. Simülatörde bu hareket ve kilidi çalışır.
+- Gazlı amortisörlerin gövdesi kapakta, mili alttadır.
 - Kumanda LED'leri: `ALARM`, `CHUCK`, `END OF BAR`, `MANUAL`, `AUTO`.
 - Kumanda tuşları: mavi/mor, yeşil (dairesel ok), `▲`, `◀◀`, `▶▶`, `▼`.
 
@@ -183,14 +185,14 @@ Mavi tuş = MANUAL ve yeşil tuş = AUTO kabul edildi (**VARSAYIM**: LED adları
 | Ünite | Ayrıntı |
 |---|---|
 | Parça konveyörü | Yeşil bant, paslanmaz tava, ışıklı rocker şalter |
-| Pnömatik | Solenoid valf, regülatör, gösterge, hızlı rakorlar, spiral hava hortumu |
+| Pnömatik | 5/2 solenoid valf ve bobin fişi, manometreli regülatör, beyaz dirsek rakor, pirinç geçiş rakorları, Y rakor, siyah çabuk bağlantılar, spiral hava hortumu |
 | Talaş konveyörü | Redüktörlü motor, zincir muhafazası, kutu üstünde seçici ve E-stop, tekerlekli talaş arabası |
 | Soğutma tankı | Dikey daldırma pompa, küresel vana, hidrolik hortumlar, seviye camı |
 | Yağ buharı toplayıcı | "Oil mist purifier collector", esnek hortum, silindirik filtre |
 | Pano kliması | Dijital termostat, pano yan yüzünde |
 | Yağ soğutucu (chiller) | SET/UP/DOWN/ON-OFF; LED: MODE, COMP, PUMP, ALARM; 5#–10# mil yağı |
-| Voltaj regülatörü | 50 kVA servo, çıkış 380 V, 50 Hz, 3 gösterge, 1-0-2 şalter 100 A |
-| Yağlama ünitesi | Merkezi kızak yağlama pompası, gösterge, kırmızı dolum kapağı |
+| Voltaj regülatörü | 50 kVA servo, çıkış 380 V, 50 Hz, 1-0-2 şalter 100 A. Üç göstergede okunan: giriş 220 / 209 / 210 V, çıkış 226 / 226 / 225 V |
+| Yağlama ünitesi | Merkezi kızak yağlama pompası, gösterge, kırmızı dolum kapağı, yeşil başlıklı "Merkezi yağlama yağı kullanımı" etiketi (alt satırlar okunmuyor) |
 | Sinyal kulesi | Tek kolon, yeşil yandığı görüldü |
 
 **Chiller alarm kodları:** P1 sıvı sensörü kopuk · P2 sıvı sensörü kısa devre · P3 ortam sensörü kopuk · P4 ortam sensörü kısa devre · E01 yağ/alçak basınç · E02 kompresör yüksek basınç · E03 kompresör aşırı yük · E04 faz hatası · EH sıvı seviyesi düşük · EL debi yetersiz · LL sıvı çok soğuk · HH sıvı çok sıcak · E05 kompresör akımı düşük · E06 kompresör akımı yüksek · E07 pompa akımı düşük · E08 pompa akımı yüksek.
@@ -240,4 +242,24 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 - Robust ana sayfası üretici görselinden alındı; alt sayfaları bilinmiyor.
 - Syntec'in resmi *Lathe Programing* ve *CNC Alarm Manual* belgeleri syntecamerica.com/download adresinde iletişim formu arkasında. İndirilmedi.
 - `A`, `B`, `F1–F5`, `APF`, `T.H.*` tuşlarının makineye özel PLC anlamları.
-- Uyarı etiketlerinin küçük yazıları okunmuyor. Metin uydurulmadı.
+- Uyarı etiketlerinin küçük yazıları okunmuyor. Metin uydurulmadı; yerine satır çizgisi basıldı. Tek istisna sol yan sacdaki levhadır: "Tehlike yaratmaması için iş mili yüksek devirde çalışırken iş milinden uzun çubuk bağlamayın."
+- Talaş ve parça konveyörü dışındaki çevre ünitelerinin alarm sınırları.
+
+## 10. Simülatör varsayımları
+
+| Konu | Varsayım |
+|---|---|
+| Göstergeler | Üst gösterge ve regülatör pens basıncı, alt gösterge sistem basıncı |
+| `A` / `B` | Kanal 1 / kanal 2 seçimi |
+| `F1`–`F5` | Mil seçimi, parça yakalayıcı, hava üfleme, yağ buharı emişi, parça konveyörü |
+| `T.H.IN` / `INC` / `OUT` | Seçili kuleyi içeri alma, adım, güvenli konum |
+| `APF`, `BFC` | Enerji kesilmesinde takım geri çekme, çubuk sürücü bağlantısı |
+| Magazin `CW` | Sıradaki takımı seçme |
+| M kodları | Makineye özel PLC listesi yok; liste simülatöre özeldir |
+| G kodları | Fanuc tarzı A tipi torna düzeni. Syntec programlama kılavuzuyla karşılaştırılmadı |
+| Alarmlar | `MLC-…` numaraları ve sinyal adresleri simülatöre özeldir |
+| Çubuk | Boy 750 mm; numune için Ø18 AISI 303 |
+| Pano sıcaklığı | Klima açıkken 29–34 °C, kapalıyken 58–66 °C'ye gider; alarm 50 °C |
+| Besleyici kayması | Ray kilidi açıkken en çok 7,5 mm |
+| Toleransı yazılmamış ölçüler | ±0,10 mm |
+| Kesme verileri, bakım süreleri | Genel atölye değerleri |

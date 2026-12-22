@@ -3,7 +3,7 @@ import { AX, BODY } from '../../spec/layout.ts';
 import { CON } from '../../spec/panel.ts';
 import type { MatId, V3 } from '../../spec/types.ts';
 import { hinge, recessHandle, screwRing } from '../common.ts';
-import { alongX, box, cut, cyl, fuse, louvers, plate, poly, prism, rr, rot, tr, type Hole, type P2 } from '../kernel.ts';
+import { alongX, box, cut, cyl, fuse, hose, louvers, plate, poly, prism, rr, rot, tr, type Hole, type P2 } from '../kernel.ts';
 import { bolts, geo, group, node, part } from '../registry.ts';
 import { shc } from '../hardware.ts';
 
@@ -71,10 +71,15 @@ export default (): void => {
   }) });
   part({ id: 'kapi.cam', name: 'Lamine emniyet camı', g, node: 'kapi', mat: 'cam', src: 'FOTO', pos: [kx - 20, ky + 40, 1006], dir: [0, 0, -1], dist: 160, note: 'Polikarbon katmanlı cam. Bor yağı zamanla matlaştırır ve dayanımını düşürür.', geo: geo('kapicam', () => plate(366, 556, 10, { r: 78 })) });
   part({ id: 'kapi.fitil', name: 'Cam fitili', g, node: 'kapi', mat: 'kaucuk', pos: [kx - 20, ky + 40, 1004], of: 'kapi.cam', geo: geo('kapifitil', () => cut(plate(376, 566, 14, { r: 82 }), tr(plate(346, 536, 40, { r: 68 }), 0, 0, -10))) });
-  part({ id: 'kapi.kulp', name: 'Kapı kulpu', g, node: 'kapi', mat: 'krom', src: 'FOTO', pos: [kx + 212, ky + 10, 1024], dir: [0, 0, 1], dist: 170, geo: geo('kapikulp', () => tr(rot(cyl(26, 400, 2), -90, [1, 0, 0]), 0, -200, 62)) });
-  for (const s of [-1, 1]) part({ id: `kapi.kulp.u${s}`, name: 'Kulp ucu', g, node: 'kapi', mat: 'turuncu', pos: [kx + 212, ky + 10 + s * 200, 1024], of: 'kapi.kulp', geo: geo(`kulpuc${s}`, () => fuse(tr(rot(cyl(32, 52, 8), -90, [1, 0, 0]), 0, s > 0 ? -12 : -40, 62), tr(box(30, 30, 62, { rv: 8 }), 0, s * 18, 31))) });
+  // Tutamak: firca celik cubuk, uclarda kivrik siyah dirsek ve turuncu dis kabuk (toplam 400 mm)
+  const hy = ky - 17;
+  part({ id: 'kapi.kulp', name: 'Kapı kulpu', g, node: 'kapi', mat: 'aluminyum', src: 'FOTO', pos: [kx + 212, hy, 1024], dir: [0, 0, 1], dist: 170, geo: geo('kapikulp', () => tr(rot(cyl(30, 292, 1), -90, [1, 0, 0]), 0, -146, 66)) });
+  for (const s of [-1, 1]) {
+    part({ id: `kapi.kulp.u${s}`, name: 'Kulp dirseği', g, node: 'kapi', mat: 'plastik', pos: [kx + 212, hy, 1024], of: 'kapi.kulp', geo: geo(`kulpuc${s}`, () => fuse(tr(rot(cyl(35, 26, 3), -90, [1, 0, 0]), 0, s > 0 ? 130 : -156, 66), tr(cyl(44, 14, 3), 0, s * 178, 0), tr(cyl(36, 20, 1), 0, s * 178, 8))) });
+    part({ id: `kapi.kulp.t${s}`, name: 'Turuncu dirsek kabuğu', g, node: 'kapi', mat: 'turuncu', pos: [kx + 212, hy, 1024], of: 'kapi.kulp', geo: geo(`kulpkabuk${s}`, () => hose([[0, s * 146, 66], ...[0, 22.5, 45, 67.5, 90].map(a => [0, s * (152 + 26 * Math.sin(a * Math.PI / 180)), 40 + 26 * Math.cos(a * Math.PI / 180)] as V3), [0, s * 178, 26]], 40, { sides: 24, seg: 4 })) });
+  }
   const b8 = shc(8, 25);
-  bolts({ id: 'kapi.kulp.v', for: 'kapi.kulp', geo: b8.geo, fast: b8.fast, g, node: 'kapi', dir: [0, 0, -1], at: [-218, 218].map(y => [kx + 212, ky + 10 + y, 1018] as V3) });
+  bolts({ id: 'kapi.kulp.v', for: 'kapi.kulp', geo: b8.geo, fast: b8.fast, g, node: 'kapi', dir: [0, 0, -1], at: [-178, 178].map(y => [kx + 212, hy + y, 1018] as V3) });
   part({ id: 'kapiray', name: 'Kapı üst rayı', g, node: n, mat: 'aluminyum', src: 'VARSAYIM', pos: [-380, S - 32, 1000], dir: [0, 1, 0], dist: 160, need: ['kapi'], geo: geo('kapiray', () => tr(alongX(cut(tr(box(26, 34, 1040), 0, 0, 520), tr(box(18, 18, 1080), 0, -4, 520))), -520, 0, 0)) });
   part({ id: 'kapisalter', name: 'Kapı emniyet şalteri', g, node: n, mat: 'sari', src: 'VARSAYIM', pos: [130, S - 80, 985], dir: [0, 0, 1], dist: 200, need: ['kapi'], note: 'Kapı kapalı bilgisini PLC girişine verir. Köprülenmesi iş güvenliği ihlalidir.', geo: geo('kapisalter', () => fuse(box(34, 90, 34, { f: 3 }), tr(cyl(20, 14), 0, -20, 16))) });
   sheet({ id: 'ustalin', name: 'Üst alın sacı', f: 'on', w: 1060, h: 60, pos: [-370, S - 30, zf + 4], screws: 500, note: 'Kapı rayını örter.' });
@@ -100,10 +105,14 @@ export default (): void => {
 
   // Arka panjurlu saclar
   ([[-745, 508], [-233, 512], [281, 512]] as const).forEach(([x, w], i) => sheet({ id: `arka${i + 1}`, name: `Arka panjurlu sac ${i + 1}`, f: 'arka', w, h: T - 122, pos: [x, (T + 122) / 2, -990], mat: 'siyah', screws: 520, holes: louvers(0, 330, 6, 22, 58, 28, 40, 11), note: 'Motor ve hidrolik ünitesi ısısını atan panjur. Tozla kapanırsa kabin ısınır.' }));
+  // Panjur arkasi toz elegi: fotografta yariklar koyu gorunur
+  const elek = (id: string, of: string, f: Face, pos: V3, w: number, h: number): void => { part({ id, name: 'Panjur toz eleği', g, node: n, mat: 'siyahduz', src: 'VARSAYIM', pos, rot: ROT[f], dir: DIR[f], of, geo: geo(`elek${w}x${h}`, () => plate(w, h, 2)) }); };
+  ([-745, -233, 281] as const).forEach((x, i) => elek(`arka${i + 1}.elek`, `arka${i + 1}`, 'arka', [x, (T + 122) / 2 + 330, -984], 380, 640));
 
   // Sol yan
   const xL = -1000, solW = 1980;
   sheet({ id: 'solust', name: 'Sol üst sac', f: 'sol', w: solW, h: T - 1640, pos: [xL, (T + 1640) / 2, 0], out: [[-988, -284], [988, -284], [988, S - 1640 - 285], [678, S - 1640 - 285], [678, 284], [-988, 284]], holes: [...louvers(-190, 40, 5, 14, 62, 30, 44, 12), ...louvers(280, 40, 4, 14, 62, 30, 44, 12)], note: 'Fener mili ve hidrolik bölümünün hava çıkışı.' });
+  elek('solust.elek', 'solust', 'sol', [xL + 6, (T + 1640) / 2 + 40, 45], 880, 440);
   sheet({ id: 'solarka', name: 'Sol arka sac', f: 'sol', w: 318, h: 1300, pos: [xL, 990, -830], screws: 620 });
   sheet({ id: 'solkapi1', name: 'Sol bakım kapısı', f: 'sol', w: 640, h: 1090, pos: [xL - 2, 1092, -348], r: 3, need: ['solkapi1.m1', 'solkapi1.m2'], note: 'Fener mili kayışı ve motoruna erişim.' });
   for (const [m, y] of [['m1', 1500], ['m2', 690]] as const) hinge({ id: `solkapi1.${m}`, for: 'solkapi1', g, at: [xL - 3, y, -664], rot: [0, -90, 0], dir: [-1, 0, 0] });

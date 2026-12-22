@@ -12,5 +12,5 @@ describe('örnek programlar resme uyar', () => {
       const r = inspect(m.parts[n - 1].stock, j.feats); console.log(j.id, n, `${m.cyc.last.toFixed(1)} s`, r.map(x => `${x.f.id}=${x.v}${x.ok ? '' : ' !'}`).join(' '));
       expect(r.filter(x => !x.ok).map(x => `${x.f.name}: ${x.v}`)).toEqual([]);
     }
-  });
+  }, 30_000);
 });

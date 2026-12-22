@@ -2,6 +2,12 @@
 
 APEX SUPER42 torna, Syntec 22TB + ST4022T kumanda paneli ve Robust 80 çubuk sürücünün tarayıcıda çalışan, cıvatasına kadar sökülebilen 3D eğitim simülatörü. Arayüz ve eğitim içeriği Türkçedir.
 
+**Canlı:** https://burakdevli.github.io/apex-super42-sim/
+
+1. **Söküm:** 1500'den fazla parça, iş emirleri, serbest söküm, patlatma, kesit, röntgen.
+2. **Çalıştırma:** işleyen 22TB ve ST4022T pano, Robust kumandası, takım yuvaları, 6 örnek iş, ölçü raporu, 12 arıza ve kök neden görünümü.
+3. **Eğitim:** 8 modül, sınavlar ve 3D görevler.
+
 Bütün geometri kodla üretilir: `src/cad-assets` altındaki parametrik modeller derleme anında OpenCascade ile katı modele, oradan da tek bir ikili dosyaya dönüşür. Depoda hazır 3D dosya veya fotoğraf yoktur.
 
 ## Çalıştırma
@@ -29,5 +35,11 @@ npm run build && npm run e2e
 | `src/scene` | Çizim motoru |
 
 Mühendislik verisi ve kaynakları: [docs/DENETIM.md](docs/DENETIM.md). Kullanılan açık kaynak projeler: [docs/REPOLAR.md](docs/REPOLAR.md).
+
+## Sınırlar
+
+- Kabin içi yerleşim, takım yuvası sırası ve bazı pano tuşlarının PLC görevi fotoğrafta yoktur; bunlar varsayımdır ve denetim dosyasında işaretlidir.
+- G kodları Fanuc tarzı A tipi torna düzenindedir; Syntec programlama kılavuzuyla karşılaştırılmadı. Alarm numaralarının bir kısmı simülatöre özeldir.
+- Kesme verileri ve bakım süreleri genel atölye değeridir.
 
 Bu proje bağımsız bir eğitim çalışmasıdır; Syntec firmasının ürünü değildir. Makine başında daima üretici kılavuzu geçerlidir.

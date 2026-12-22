@@ -1,5 +1,5 @@
 // Benzetim goruntusunu sahneye uygular: eksenler, lambalar, cubuk, stok, talas, sogutma, temas oklari.
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PointLight, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
 import type { StockMsg } from '../cnc-core/client.ts';
 import type { CutMsg, PartMsg, Snap } from '../cnc-core/sim.ts';
 import type { MeshData } from '../machining-csg/mesh.ts';
@@ -32,15 +32,17 @@ export class MachineView {
     this.store = store; this.lab = lab; const g = this.group;
     this.stockMat = follow(new MeshStandardMaterial({ color: METAL.inox303, metalness: 1, roughness: 0.24 })); patch(this.stockMat, { brush: 0.16 }, 'apex-stok'); const pre = this.stockMat.onBeforeCompile, hu = this.hu;
     this.stockMat.onBeforeCompile = (s, r) => { pre.call(this.stockMat, s, r); s.uniforms.uHole = hu; s.fragmentShader = s.fragmentShader.replace('uniform float uCap;', 'uniform float uCap; uniform vec4 uHole[8];').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 8; i++) { vec4 h = uHole[i]; if (h.z > 0. && -vObj.x < h.w && distance(vObj.yz, h.xy) < h.z) discard; }'); };
-    this.stock = new Mesh(new BufferGeometry(), this.stockMat); this.stock.matrixAutoUpdate = false; this.stock.castShadow = true; this.stock.frustumCulled = false; this.stock.visible = false; g.add(this.stock);
+    // Bos geometriyle derlenen golgelendirici ilk parcada yeniden derlenir ve ~130 ms takilir; normalli kucuk ag bunu onler
+    const bos = (): BufferGeometry => { const q = new PlaneGeometry(1e-6, 1e-6); q.deleteAttribute('uv'); return q; };
+    this.stock = new Mesh(bos(), this.stockMat); this.stock.matrixAutoUpdate = false; this.stock.castShadow = true; this.stock.frustumCulled = false; this.stock.visible = false; g.add(this.stock);
     this.barMat = follow(new MeshStandardMaterial({ color: METAL.inox303, metalness: 1, roughness: 0.3 })); patch(this.barMat, { brush: 0.1 }, 'apex-cubuk');
     const cyl = new CylinderGeometry(1, 1, 1, 40); cyl.rotateZ(-Math.PI / 2); cyl.translate(-0.5, 0, 0); const hx = new CylinderGeometry(1, 1, 1, 6).toNonIndexed(); hx.computeVertexNormals(); hx.rotateX(Math.PI / 2 * 0); hx.rotateZ(-Math.PI / 2); hx.rotateX(Math.PI / 2); hx.translate(-0.5, 0, 0);
     this.bar = new Mesh(cyl, this.barMat); this.hex = new Mesh(hx, this.barMat); for (const m of [this.bar, this.hex]) { m.matrixAutoUpdate = false; m.castShadow = true; m.frustumCulled = false; g.add(m); }
-    this.sleeve = new Mesh(new BufferGeometry(), follow(new MeshStandardMaterial({ color: 0xa3a9ad, metalness: 0.55, roughness: 0.42 }))); this.sleeve.matrixAutoUpdate = false; this.sleeve.visible = false; g.add(this.sleeve);
+    this.sleeve = new Mesh(bos(), follow(new MeshStandardMaterial({ color: 0xa3a9ad, metalness: 0.55, roughness: 0.42 }))); this.sleeve.matrixAutoUpdate = false; this.sleeve.visible = false; g.add(this.sleeve);
     this.mags = new InstancedMesh(cyl, this.barMat, 12); this.mags.frustumCulled = false; this.mags.count = 0; g.add(this.mags);
     // Talas: kivrik serit
     const cv = new CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => { const a = i * 0.75, r = 1.7 + i * 0.06; return new Vector3(Math.cos(a) * r, i * 0.42, Math.sin(a) * r); })), cg = new TubeGeometry(cv, 22, 0.42, 4, false); cg.scale(1, 1, 1);
-    this.chips = new InstancedMesh(cg, new MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.32, side: DoubleSide }), 130); this.chips.frustumCulled = false; this.chips.count = 130; this.chips.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 130; i++) this.chips.setMatrixAt(i, HID); g.add(this.chips);
+    this.chips = new InstancedMesh(cg, new MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.32, side: DoubleSide }), 130); this.chips.frustumCulled = false; this.chips.count = 130; this.chips.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 130; i++) { this.chips.setMatrixAt(i, HID); this.chips.setColorAt(i, new Color(0xffffff)); } g.add(this.chips);
     this.drops = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshPhysicalMaterial({ color: 0xe7ecd6, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }), 170); this.drops.frustumCulled = false; this.drops.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 170; i++) this.drops.setMatrixAt(i, HID); this.drops.visible = false; g.add(this.drops);
     const jm = new MeshStandardMaterial({ color: 0xe9eed8, roughness: 0.15, transparent: true, opacity: 0.7, depthWrite: false }); jm.onBeforeCompile = s => { s.uniforms.uT = this.jetU; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; transformed.xz *= 1. + .28*sin(position.y*26. - uT*46.) * (.3 + position.y + .5);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <opaque_fragment>', 'diffuseColor.a *= .55 + .35*sin(vP.y*40. - uT*60. + vP.x*3.);\n#include <opaque_fragment>'); };
     for (let i = 0; i < 2; i++) { const j = new Mesh(new CylinderGeometry(3.4, 2.6, 1, 10, 12), jm); j.matrixAutoUpdate = false; j.visible = false; j.frustumCulled = false; g.add(j); this.jets.push(j); }
@@ -53,7 +55,7 @@ export class MachineView {
   private sig = '';
   /** Yeni anlik goruntu. Gorunen bir sey degistiyse true: bos makinede kare cizilmez. */
   apply(s: Snap): boolean {
-    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots)].join('|');
+    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.cab, s.ac, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots)].join('|');
     if (k === this.sig) return false; this.sig = k; this.live = 3; return true;
   }
   private hasStock = false;
@@ -102,7 +104,7 @@ export class MachineView {
     this.n('n.fsalter', F.power ? 0 : Math.PI / 2); this.n('n.fkilit', F.phys.lock ? 0 : 1.1);
     this.n('n.wheel', this.wheel); this.n('n.feed', FEED_POS[s.knob.feed].a * D2R); this.n('n.spin', SPIN_POS[s.knob.spin].a * D2R); this.n('n.rap', RAP_POS[s.knob.rap].a * D2R); this.n('n.key', s.keySw ? Math.PI / 2 : 0); this.n('n.cover', s.cover * 2.5); this.n('n.estop', s.estop ? -4 : 0);
     const G = (p: number): number => (-135 + (Math.max(0, Math.min(72, p)) / 70) * 270) * D2R; this.n('n.ibre1', G(s.press)); this.n('n.ibre2', G(s.sys)); this.n('n.reg1', (s.setPress / 70) * 9); this.n('n.reg2', (s.setSys / 70) * 9);
-    this.lights(s, now); this.tools(s); this.material(s); this.parts(s, dt); this.contacts(s, now);
+    this.lab.drawKlima(s.cab, s.ac); this.lights(s, now); this.tools(s); this.material(s); this.parts(s, dt); this.contacts(s, now);
     this.n('fray', F.phys.slide - F.phys.dz);
     // Ekran dokulari: yakinda saniyede ~10, okunamayacak uzaklikta ~1,5 yenileme
     if (this.screenOn && now - this.scrAt > (this.far ? 700 : 90)) { const h = this.lab.screen; this.scrAt = now; if (h.dirty) { h.dirty = false; this.lab.drawScreen(h.ops, s.power); } this.robust(s); }
@@ -111,8 +113,8 @@ export class MachineView {
   private sleeveGhost = false; private scrAt = 0; /** Kamera ekranlardan uzak. */ far = false;
   private moving(s: Snap): boolean { return s.rpm > 0.5 || s.lrpm > 0.5 || this.loose.some(l => l.st !== 'tava') || s.alarms.length > 0 || !!s.diag || s.state === 'Busy' || s.feeder.st === 'yukleniyor' || Math.abs(this.lid - (s.feeder.lid ? 1 : 0)) > 1e-3; }
   private hood(a: number): void {
-    this.n('fkapak', a); const y0 = AX.y, z0 = AX.z, P = [y0 + 14, z0 + 176], H = [y0 + 4, z0 - 200], w = [372, 150], c = Math.cos(a), si = Math.sin(a), hy = H[0] + w[1] * c - w[0] * si, hz = H[1] + w[1] * si + w[0] * c, dy = hy - P[0], dz = hz - P[1], L = Math.hypot(dy, dz), r = Math.atan2(dz, dy);
-    for (const i of [1, 2]) { this.n(`famor${i}`, r); this.n(`famorm${i}`, Math.max(-20, L - 192)); }
+    this.n('fkapak', a); const y0 = AX.y, z0 = AX.z, P = [y0 + 14, z0 + 176], H = [y0 + 4, z0 - 200], w = [150, 150], c = Math.cos(a), si = Math.sin(a), hy = H[0] + w[1] * c - w[0] * si, hz = H[1] + w[1] * si + w[0] * c, dy = hy - P[0], dz = hz - P[1], L = Math.hypot(dy, dz), r = Math.atan2(dz, dy);
+    for (const i of [1, 2]) { this.n(`famor${i}`, r); this.n(`famorm${i}`, L - 266); }
   }
   robustState(s: Snap): Parameters<typeof drawRobust>[1] { const F = s.feeder; return { front: F.front, torque: F.torque, st: F.st, set: F.set, bar: F.bar, mag: F.mag, auto: F.auto, power: F.power && !F.estop, eob: F.eob && !F.bar, alarm: F.st === 'ariza' && s.diag ? s.diag.code : '', home: FEED.x1 - 170 - FACE_X }; }
   private robust(s: Snap): void { const F = s.feeder; this.lab.drawHmi([F.power, F.estop, F.auto, F.st, F.eob, F.mag, F.set.boy, F.set.cap, F.set.tork, Math.round(F.torque / 4), Math.round(F.front / 4), F.bar?.len.toFixed(0), s.diag?.code].join('|'), g => drawRobust(g, this.robustState(s))); }
@@ -120,7 +122,7 @@ export class MachineView {
   private lights(s: Snap, now: number): void {
     const on = new Set(s.leds), bl = Math.floor(now / 400) % 2 === 0, al = s.alarms.length > 0;
     for (const c of CTLS) if (c.led) on.has(c.id) ? this.light(`c.${c.id}.led`, 0xff8a2a, 5) : this.light(`c.${c.id}.led`, 0x3a2416, 1);
-    on.has('start') ? this.light('c.start', 0xb8ffc8, 2.6) : this.light('c.start', 0xd4d6d0, 1); s.power ? this.light('c.pon', 0xffeeaa, 2.4) : this.light('c.pon', 0x8f8c78, 1); s.power ? this.light('tabela.harf', 0xff2a18, 5) : this.light('tabela.harf', 0x3a0c08, 1);
+    on.has('start') ? this.light('c.start', 0xb8ffc8, 2.6) : this.light('c.start', 0xd4d6d0, 1); s.power ? this.light('c.pon', 0xffeeaa, 2.4) : this.light('c.pon', 0x8f8c78, 1); s.power ? this.light('tabela.harf', 0xff0c18, 3.6) : this.light('tabela.harf', 0xa81414, 1);
     const li = s.power && s.tg.light; li ? this.light('lamba.isik', 0xf4f8ff, 5) : this.light('lamba.isik', 0x9aa0a3, 1); this.lamp.intensity = li ? 2.2 : 0;
     if (!s.power) this.light('kule.isik', 0x8b9094, 1); else if (al || s.estop) this.light('kule.isik', 0xff2a1a, bl ? 5 : 1.02); else if (s.state === 'Busy') this.light('kule.isik', 0x2aff6a, 4); else this.light('kule.isik', 0xffb020, 4);
     const F = s.feeder, fp = F.power && !F.estop, L = (id: string, v: unknown, c: number): void => { v && fp ? this.light(id, c, 5) : this.light(id, 0x2b2f33, 1); }; L('pl.alarm', F.st === 'ariza', 0xff2a1a); L('pl.chuck', s.clamp > 0.95, 0x2aff6a); L('pl.eob', F.eob && !F.bar, 0xff2a1a); L('pl.manual', !F.auto, 0x3ab0ff); L('pl.auto', F.auto, 0x2aff6a);

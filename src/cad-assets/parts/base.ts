@@ -29,10 +29,10 @@ export default (): void => {
   let k = 0;
   for (const x of [-860, 0, 860]) for (const z of [-820, 780]) {
     const id = `ayak${++k}`;
-    part({ id, name: `Terazi ayağı ${k}`, g, node: n, mat: 'cinko', geo: pad, pos: [x, 0, z], dir: [0, -1, 0], dist: 90, src: 'FOTO', note: 'Ayar cıvatası ile makine terazilenir. Hedef: iki yönde 0,02 mm/m.' });
+    part({ id, name: `Terazi ayağı ${k}`, g, node: n, mat: 'oksit', geo: pad, pos: [x, 0, z], dir: [0, -1, 0], dist: 90, src: 'FOTO', note: 'Ayar cıvatası ile makine terazilenir. Hedef: iki yönde 0,02 mm/m.' });
     part({ id: id + '.kulak', name: 'Ayak kulağı', g, node: n, mat: 'dokum', geo: lug, pos: [x, 110, z], of: 'taban' });
-    bolts({ id: id + '.c', for: id, geo: hb.geo, fast: hb.fast, g, node: n, mat: 'cinko', dir: [0, 1, 0], at: [[x, 148, z]], dist: 180, src: 'FOTO' });
-    part({ id: id + '.somun', name: 'Ayak kontra somunu M24', g, node: n, mat: 'cinko', geo: nt.geo, pos: [x, 130, z], rot: [-90, 0, 0], of: `${id}.c.1` });
+    bolts({ id: id + '.c', for: id, geo: hb.geo, fast: hb.fast, g, node: n, mat: 'oksit', dir: [0, 1, 0], at: [[x, 148, z]], dist: 180, src: 'FOTO' });
+    part({ id: id + '.somun', name: 'Ayak kontra somunu M24', g, node: n, mat: 'oksit', geo: nt.geo, pos: [x, 130, z], rot: [-90, 0, 0], of: `${id}.c.1` });
   }
 
   // Ust yataklar

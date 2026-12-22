@@ -38,7 +38,7 @@ export class Stage {
   private host: HTMLElement;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    this.host = host;
+    this.host = host; host.style.overflow = 'hidden'; canvas.getBoundingClientRect = () => host.getBoundingClientRect(); // tuval CSS ile buyutulurken secim ve OrbitControls gercek alani gorsun
     const r = this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
     r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.shadowMap.autoUpdate = false; r.localClippingEnabled = true;
@@ -71,7 +71,7 @@ export class Stage {
   }
   private resize(): void {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, cap = this.tier === 'yuksek' ? 2 : this.tier === 'orta' ? 1.5 : 1;
-    this.pr = Math.min(devicePixelRatio, cap); this.renderer.setPixelRatio(this.pr * this.cur); this.renderer.setSize(w, h, false);
+    this.pr = Math.min(devicePixelRatio, cap); this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false); this.fit();
     this.camera.aspect = w / h; this.camera.fov = w / h < 1 ? 46 : 34; this.camera.updateProjectionMatrix(); this.dirty(2);
   }
   private floor(): void {
@@ -112,7 +112,12 @@ export class Stage {
   private readonly tq: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
   /** Olculen GPU suresi (ms) ve o anki cozunurluk orani. */
   get gpuMs(): number { return this.ema; } get scale(): number { return this.cur; }
-  private setScale(v: number): void { if (v === this.cur) return; this.cur = v; this.renderer.setPixelRatio(this.pr * v); this.skip = 3; }
+  private setScale(v: number): void { if (v === this.cur) return; this.cur = v; this.fit(); this.skip = 3; }
+  /** Tuval bellegi sabit kalir (yeniden ayirmak 200-300 ms takilma yapar): sahne sol alt kosedeki kucuk alana cizilir, CSS onu buyutur. */
+  private fit(): void {
+    const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1, k = this.cur, c = this.renderer.domElement.style;
+    this.renderer.setViewport(0, 0, w * k, h * k); c.transformOrigin = '0 100%'; c.transform = k < 1 ? `scale(${1 / k})` : '';
+  }
   private settle = (): void => { if (this.raf || this.cur >= 1) return; this.setScale(1); this.renderer.render(this.scene, this.camera); };
   private draw(now: number): void {
     clearTimeout(this.rest); this.setScale(this.q); const gl = this.renderer.getContext() as WebGL2RenderingContext, x = this.tq;

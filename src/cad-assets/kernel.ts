@@ -124,7 +124,7 @@ export const hose = (pts: P3[], d: number, o: { seg?: number; sides?: number; ri
     }
     if (i) for (let s = 0; s < sides; s++) {
       const a = (i - 1) * sides + s, b = (i - 1) * sides + ((s + 1) % sides), c = i * sides + s, e = i * sides + ((s + 1) % sides);
-      m.indices.push(a, c, b, b, c, e);
+      m.indices.push(a, b, c, b, e, c);
     }
   });
   for (const [k, sgn] of [[0, -1], [P.length - 1, 1]] as const) {

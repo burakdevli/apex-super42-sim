@@ -3,7 +3,7 @@ import { AX, FEED } from '../../spec/layout.ts';
 import type { V3 } from '../../spec/types.ts';
 import { hinge, screwRing, servo } from '../common.ts';
 import { hexBolt, shc } from '../hardware.ts';
-import { alongX, box, comp, cut, cyl, fuse, plate, poly, prism, rev, ring, rot, tr, type P2 } from '../kernel.ts';
+import { alongX, box, comp, cut, cyl, fuse, hose, plate, poly, prism, rev, ring, rot, tr, type P2 } from '../kernel.ts';
 import { bolts, geo, group, node, part } from '../registry.ts';
 
 export default (): void => {
@@ -71,12 +71,16 @@ export default (): void => {
     const e = (x: number): any => rot(prism([...hood], 4), -90, [0, 1, 0]).translate([x, 0, 0]);
     return fuse(shell, e(L / 2), e(-L / 2 + 4));
   }) });
-  part({ id: 'f.kapak.kulp', name: 'Kapak tutamağı', g, node: 'fkapak', mat: 'siyah', src: 'FOTO', pos: [0, 176, 372], of: 'f.kapak', geo: geo('fkulp', () => fuse(alongX(tr(cyl(26, 420, 3), 0, 0, -210)).translate([0, 34, 34]), ...[-200, 200].map(x => tr(rot(cyl(24, 60), 45, [1, 0, 0]), x, -8, 0)))) });
+  part({ id: 'f.kapak.kulp', name: 'Kapak tutamağı', g, node: 'fkapak', mat: 'siyah', src: 'FOTO', pos: [L / 2 - 430, 114, 385], of: 'f.kapak', geo: geo('fkulp', () => { const c = 0.427, n = 0.904; return hose(([[-190, -8], [-190, 34], [-182, 48], [-166, 56], [-120, 58], [0, 58], [120, 58], [166, 56], [182, 48], [190, 34], [190, -8]] as const).map(([x, h]) => [x, h * c, h * n] as [number, number, number]), 24, { sides: 16, seg: 5 }); }) });
+  // Gazli amortisor: mil alttaki kirise, govde kapagin yan sacina baglidir. Kapali boy 266, acik boy 481 mm.
   for (const [i, x] of [[1, -L / 2 + 40], [2, L / 2 - 40]] as const) {
+    const sx = i === 1 ? -1 : 1, eye = (y: number): any => tr(rot(cyl(18, 10, 1), 90, [0, 1, 0]), -5, y, 0);
     node({ id: `famor${i}`, parent: N, pos: [X0 + x, y0 + 14, z0 + 176], axis: [1, 0, 0], kind: 'rot' });
-    part({ id: `f.amor${i}`, name: `Gazlı amortisör ${i}`, g, node: `famor${i}`, mat: 'siyah', src: 'FOTO', pos: [0, 0, 0], dir: [i === 1 ? 1 : -1, 0, 0], dist: 90, note: 'Kapağı taşır. Gazı biten amortisör kapağı düşürür: ezilme tehlikesi.', geo: geo('famor', () => rot(fuse(tr(cyl(22, 150, 2), 0, 0, 20), tr(cyl(14, 24), 0, 0, 0), tr(rot(cyl(16, 14), 90, [0, 1, 0]), -7, 0, 4)), -90, [1, 0, 0])) });
+    part({ id: `f.amor${i}.m`, name: 'Amortisör mili', g, node: `famor${i}`, mat: 'oksit', src: 'FOTO', pos: [0, 0, 0], of: `f.amor${i}`, geo: geo('famormil', () => fuse(eye(0), rot(cyl(10, 244), -90, [1, 0, 0]).translate([0, 8, 0]))) });
     node({ id: `famorm${i}`, parent: `famor${i}`, pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' });
-    part({ id: `f.amor${i}.m`, name: 'Amortisör mili', g, node: `famorm${i}`, mat: 'krom', pos: [0, 0, 0], of: `f.amor${i}`, geo: geo('famormil', () => rot(fuse(tr(cyl(9, 150), 0, 0, 30), tr(cyl(13, 14), 0, 0, 178)), -90, [1, 0, 0])) });
+    part({ id: `f.amor${i}`, name: `Gazlı amortisör ${i}`, g, node: `famorm${i}`, mat: 'siyah', src: 'FOTO', pos: [0, 0, 0], dir: [sx, 0, 0], dist: 90, note: 'Kapağı taşır. Gövde üstte, mil altta durur: keçe yağlı kalır. Gazı biten amortisör kapağı düşürür: ezilme tehlikesi.', geo: geo('famor', () => fuse(rot(cyl(23, 230, 2), -90, [1, 0, 0]).translate([0, 24, 0]), eye(266))) });
+    part({ id: `f.amor${i}.a`, name: 'Amortisör alt mafsalı', g, node: N, mat: 'cinko', pos: [X0 + x, y0 + 14, z0 + 176], of: `f.amor${i}`, geo: geo(`famoralt${i}`, () => fuse(tr(rot(cyl(8, 26, 0.5), 90, [0, 1, 0]), sx < 0 ? -9 : -17, 0, 0), tr(box(5, 44, 36, { rv: 3 }), -sx * 15, -8, 0))) });
+    part({ id: `f.amor${i}.u`, name: 'Amortisör üst mafsalı', g, node: 'fkapak', mat: 'cinko', pos: [x, 150, 150], of: `f.amor${i}`, geo: geo(`famorust${i}`, () => fuse(tr(rot(cyl(8, 40, 0.5), 90, [0, 1, 0]), sx < 0 ? -34 : -6, 0, 0), tr(box(4, 40, 40, { rv: 3 }), sx * 34, 0, 0))) });
   }
 
   // Arka yukleme magazini
@@ -98,7 +102,7 @@ export default (): void => {
   part({ id: 'f.salter', name: 'Ana şalter kolu', g, node: 'n.fsalter', mat: 'kirmizi', pos: [0, 0, 0], of: 'f.salter.g', note: 'Besleyici ana enerjisi.', geo: geo('fsalter', () => fuse(tr(cyl(44, 12, 2), 0, 0, 3), tr(box(16, 46, 22, { rv: 4, f: 3 }), 0, 0, 18))) });
 
   // El kumandasi: on kirisin ucundaki kancada
-  const px = FEED.x1 + 30, py = y0 - 60, pz = z0 + 236;
+  const px = FEED.x1 - 46, py = y0 - 60, pz = z0 + 236;
   node({ id: 'n.pend', parent: N, pos: [px, py, pz], kind: 'fix' });
   part({ id: 'f.kumanda', name: 'Robust el kumandası', g, node: 'n.pend', mat: 'plastik', src: 'FOTO', pos: [0, 0, 0], dir: F, dist: 180, note: 'MANUAL modda ileri, geri ve yükleme; AUTO modda çevrim.', geo: geo('fkumanda', () => { const p: P2[] = [[-40, -112], [40, -112], [46, -60], [44, 10], [56, 40], [56, 104], [44, 116], [-44, 116], [-56, 104], [-56, 40], [-44, 10], [-46, -60]]; return tr(prism(p, 34, { f: 6, rv: 8 }), 0, 0, -34); }) });
   part({ id: 'f.kumanda.serit', name: 'Kırmızı kenar şeridi', g, node: 'n.pend', mat: 'kirmizi', pos: [0, 0, 0], of: 'f.kumanda', geo: geo('fkumserit', () => tr(cut(prism([[-57.500, 40], [57.5, 40], [57.5, 105], [45, 117.5], [-45, 117.5], [-57.5, 105]], 5), prism([[-55, 36], [55, 36], [55, 103], [43, 115], [-43, 115], [-55, 103]], 9).translate([0, 0, -2])), 0, 0, -20)) });
