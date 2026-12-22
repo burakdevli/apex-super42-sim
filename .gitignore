@@ -1,0 +1,21 @@
+# --- Kaynak referanslar: yalnizca yerel, salt okunur. Public repoya GIRMEZ. ---
+# (ticari yazisma, seri no ve musteri antedi iceriyor)
+/*.jpg
+/*.jpeg
+/*.png
+/*.pdf
+/CLAUDE.md
+/.claude/
+/ref-local/
+
+node_modules/
+dist/
+.cache/
+.vite/
+*.local
+*.log
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+/public/assets/machine.apx

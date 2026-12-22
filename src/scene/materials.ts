@@ -1,0 +1,110 @@
+// Endustriyel PBR malzemeleri. Doku dosyasi yok: yuzey detayi nesne uzayinda hesaplanir.
+import { Color, DoubleSide, FrontSide, MeshPhysicalMaterial, MeshStandardMaterial, Plane, type Material } from 'three';
+import type { MatId } from '../spec/types.ts';
+
+interface Def { c: number; m: number; r: number; /** Kabartma genligi, olcegi (1/mm). */ bump?: [number, number]; /** Firca izi siddeti. */ brush?: number; /** Leke/asinma. */ wear?: number; e?: number; ei?: number; op?: number; clear?: number; tr?: number }
+
+const D: Record<MatId, Def> = {
+  beyaz: { c: 0xd9dcd6, m: 0, r: 0.42, bump: [0.05, 0.55], wear: 0.04 },
+  krem: { c: 0xd2d0c2, m: 0, r: 0.5, bump: [0.05, 0.5], wear: 0.08 },
+  gri: { c: 0x8f959a, m: 0.05, r: 0.5, bump: [0.05, 0.4], wear: 0.1 },
+  aggri: { c: 0xb3b2a4, m: 0, r: 0.48, bump: [0.06, 0.5], wear: 0.05 },
+  siyah: { c: 0x17181a, m: 0.05, r: 0.46, bump: [0.08, 0.6], wear: 0.06 },
+  siyahduz: { c: 0x0a0b0c, m: 0, r: 0.6 },
+  dokum: { c: 0x1e2022, m: 0.12, r: 0.62, bump: [0.07, 0.16], wear: 0.14 },
+  celik: { c: 0x8a8e93, m: 1, r: 0.36, brush: 0.12, wear: 0.06 },
+  taslanmis: { c: 0xc3c7cb, m: 1, r: 0.2, brush: 0.1 },
+  krom: { c: 0xe4e6e8, m: 1, r: 0.07 },
+  paslanmaz: { c: 0xb4b7b8, m: 1, r: 0.33, brush: 0.2, wear: 0.08 },
+  aluminyum: { c: 0xb9bdc2, m: 1, r: 0.42, brush: 0.14 },
+  pirinc: { c: 0xd0a548, m: 1, r: 0.25, brush: 0.12 },
+  bakir: { c: 0xc4764a, m: 1, r: 0.3 },
+  oksit: { c: 0x1b1c1f, m: 0.85, r: 0.44 },
+  cinko: { c: 0xb0b5b3, m: 1, r: 0.34, wear: 0.05 },
+  plastik: { c: 0x141517, m: 0, r: 0.4 },
+  kaucuk: { c: 0x101011, m: 0, r: 0.82, bump: [0.05, 0.8] },
+  kirmizi: { c: 0xb3140f, m: 0, r: 0.35, clear: 0.4 },
+  turuncu: { c: 0xe8471b, m: 0, r: 0.4 },
+  sari: { c: 0xe9b911, m: 0, r: 0.42 },
+  yesil: { c: 0x0b7a4a, m: 0, r: 0.6, bump: [0.05, 0.9] },
+  mavi: { c: 0x1560b8, m: 0, r: 0.38 },
+  lacivert: { c: 0x142a63, m: 0, r: 0.55 },
+  cam: { c: 0x9fb4b4, m: 0, r: 0.05, op: 0.24, clear: 1 },
+  seffaf: { c: 0xe8ecec, m: 0, r: 0.22, op: 0.42 },
+  karbur: { c: 0xc89a2c, m: 0.9, r: 0.28 },
+  pcb: { c: 0x0c4a2b, m: 0.1, r: 0.5 },
+  isikkirmizi: { c: 0x4a0503, m: 0, r: 0.35, e: 0xff1c10, ei: 3.2 },
+  isikyesil: { c: 0x06391a, m: 0, r: 0.35, e: 0x19ff68, ei: 2 },
+  isikbeyaz: { c: 0xffffff, m: 0, r: 0.35, e: 0xf2f7ff, ei: 3 },
+  zemin: { c: 0x3a5a66, m: 0, r: 0.5, bump: [0.4, 0.02], wear: 0.5 },
+};
+
+const NOISE = /* glsl */`
+float aH(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float aN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+
+export const section = new Plane();
+/** Paylasilan tekbicimler. */
+export const U = { uCap: { value: 0 }, uTime: { value: 0 } };
+
+/** Ornek rengi kodlamasi: r >= 8 ise hayalet (rontgen) parca; r - 10 = opaklik. */
+export const GHOST = 10;
+
+export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): void => {
+  m.onBeforeCompile = s => {
+    s.uniforms.uCap = U.uCap;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vObjN = normal;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vObj; varying vec3 vObjN; uniform float uCap; uniform mat3 normalMatrix;\nfloat aGhost = 0.;\n${NOISE}`)
+      .replace('#include <color_fragment>', /* glsl */`
+        #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
+          vec3 aTint = vColor.rgb;
+          if (aTint.r >= 8.) {
+            aGhost = aTint.r - ${GHOST.toFixed(1)};
+            float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+            if (d > aGhost) discard;
+            aTint = vec3(1.);
+          }
+          diffuseColor.rgb *= aTint;
+        #endif
+        ${d.wear ? `{ float w = aN(vObj*.011)*.6 + aN(vObj*.047)*.3 + aN(vObj*.21)*.1; diffuseColor.rgb *= 1. + ${(d.wear * 1.6).toFixed(3)}*(w-.5); }` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        ${d.wear ? `roughnessFactor = clamp(roughnessFactor + ${(d.wear * 0.9).toFixed(3)}*(aN(vObj*.03)-.5), .04, 1.);` : ''}
+        ${d.brush ? `{ vec3 a = abs(vObjN); vec3 q = a.y > .6 ? vObj.xzy : (a.x > .6 ? vObj.zyx : vObj); float f = 1. - smoothstep(.4, 2.5, length(fwidth(vObj)) ); roughnessFactor = clamp(roughnessFactor + f*${d.brush.toFixed(3)}*(aN(vec3(q.x*.05, q.y*4., q.z*4.))-.5)*2., .05, 1.); }` : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${d.bump ? `{ vec3 q = vObj*${d.bump[1].toFixed(3)}; float f = 1. - smoothstep(.25, 1.2, length(fwidth(q)));
+          if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)); } }` : ''}`)
+      .replace('#include <opaque_fragment>', /* glsl */`#include <opaque_fragment>
+        if (uCap > .5 && !gl_FrontFacing) { float h = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y)/9.)); gl_FragColor.rgb = diffuse*.55 + mix(vec3(.24,.05,.02), vec3(.62,.15,.05), h); }
+        if (aGhost > 0.) { float fr = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.); gl_FragColor.rgb = mix(vec3(.10,.17,.22), vec3(.45,.75,.9), fr); }`);
+  };
+  m.customProgramCacheKey = () => id;
+};
+
+const cache = new Map<string, MeshStandardMaterial>();
+export const mat = (id: MatId): MeshStandardMaterial => {
+  let m = cache.get(id);
+  if (m) return m;
+  const d = D[id];
+  const base = { color: d.c, metalness: d.m, roughness: d.r, side: FrontSide };
+  m = d.clear || d.op ? new MeshPhysicalMaterial({ ...base, clearcoat: d.clear ?? 0, clearcoatRoughness: 0.12 }) : new MeshStandardMaterial(base);
+  if (d.e) { m.emissive = new Color(d.e); m.emissiveIntensity = d.ei ?? 1; }
+  if (d.op) { m.transparent = true; m.opacity = d.op; m.depthWrite = false; m.side = DoubleSide; }
+  patch(m, d, `apex-${id}`);
+  cache.set(id, m);
+  return m;
+};
+export const matDef = (id: MatId): Def => D[id];
+
+/** Kesit duzlemi acik/kapali. */
+export const setSection = (on: boolean): void => {
+  U.uCap.value = on ? 1 : 0;
+  for (const [id, m] of cache) {
+    const tr = !!D[id as MatId].op, side = on || tr ? DoubleSide : FrontSide, cp = on ? [section] : null;
+    if (m.side !== side || !!m.clippingPlanes !== !!cp) { m.side = side; m.clippingPlanes = cp; m.needsUpdate = true; }
+  }
+};
+export const eachMat = (f: (m: Material) => void): void => cache.forEach(f);
