@@ -20,6 +20,17 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `npm run e2e` önizleme sunucusunu 30 saniyede açamazsa testler hiç koşmaz. Önce `npx vite preview --port 4173 --strictPort --host 127.0.0.1` başlatıp `URL=http://127.0.0.1:4173/` ile çalıştırın.
 - `URL=http://127.0.0.1:5173/ npx playwright test <dosya> -g "<ad>"` dev sunucusunda çalıştırır. Parçalara bölerek çalıştırın.
 
+### Son ölçümler (`6cb5d63`)
+
+- Birim 33/33, işlevsel tarayıcı testi 55/55. Yayındaki adreste kontrol, eğitim ve tablet paketi 15/15.
+- Intel HD 630, 1440×900: 57,5–58,1 kare/s, p95 18–20 ms. Hareket sırasında çözünürlük oranı 0,60–0,65'e iner, durunca 1 olur.
+
+### Bilinen ve uygulamadan gelmeyen takılma
+
+- Sahne birkaç saniye durduktan sonra başlayan sürüklemede bazen tek bir 130–460 ms'lik boşluk olur. İzde süre `DXGISwapChainImageBacking::Present` içinde geçiyor.
+- Görünür Chrome penceresinde 12 sürüklemede 1 kez (302 ms), headless'ta 10 sürüklemede 5 kez ölçüldü. Çözünürlük sabit 1'e kilitlenince de sürüyor (10'da 4).
+- Uygulamadan hiçbir kod içermeyen boş bir WebGL sayfası aynı ritimde aynı boşluğu verdi (10'da 3; 269–344 ms). Kaynak bu bilgisayardaki Chrome/Intel sürücüsüdür; başka bilgisayarda ölçülmedi.
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.
