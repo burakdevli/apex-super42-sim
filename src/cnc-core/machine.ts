@@ -18,7 +18,7 @@ const RAPID = 25000 / 60, ACC = 5000, HOME: Record<AxName, number> = { x1: LIM.x
 const KC: Record<MatName, number> = { inox303: 2100, inox304: 2450, pirinc: 850 };
 const near = (a: number, to: number, d: number): number => (Math.abs(to - a) <= d ? to : a + Math.sign(to - a) * d);
 
-interface Motion { L: number; s: number; v: number; cap: () => number; at: (u: number) => void; rapid: boolean; line: number; comp: boolean; thread?: number; live?: boolean; exact?: boolean }
+interface Motion { end: Partial<Record<AxName, number>>; L: number; s: number; v: number; cap: () => number; at: (u: number) => void; rapid: boolean; line: number; comp: boolean; thread?: number; live?: boolean; exact?: boolean }
 export class Channel {
   readonly id: 1 | 2; tower: 1 | 2; tool = 0; off = 0; wcs = 0; css = false; s = 0; f = 0; perRev = true;
   gen: Generator<Step, unknown, void> | null = null; mo: Motion | null = null; q: (() => Motion | null)[] = []; line = -1; st: 'bos' | 'calis' | 'bekle' | 'dur' | 'bitti' = 'bos'; wait = 0; passed = 0; dwell = 0; /** Son T kodunda yuklenen ofset; asinma sonraki T'de gecerli olur. */ o: Offset | null = null; pend: (() => boolean) | null = null; g = 0;
@@ -33,15 +33,17 @@ export class Machine {
   tg = { mpgsim: false, sbk: false, optskip: false, optstop: false, apf: true, bfc: true, cont: false, catcher: false, air: false, mist: true, belt: true, chip: 0, coolant: false, light: true };
   knob = { feed: 10, spin: 5, rap: 3 };
   ax: Record<AxName, number> = { ...HOME }; vel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
-  homed: Record<AxName, boolean> = { x1: true, y1: true, z1: true, x2: true, z2: true, c: true }; private homing = new Set<AxName>();
-  private jog: Partial<Record<AxName, number>> = {}; private jogT: Partial<Record<AxName, number>> = {}; rapidKey = false; mpgAx: AxName = 'x1';
+  homed: Record<AxName, boolean> = { x1: true, y1: true, z1: true, x2: true, z2: true, c: true }; homing = new Set<AxName>();
+  jog: Partial<Record<AxName, number>> = {}; jogT: Partial<Record<AxName, number>> = {}; rapidKey = false; mpgAx: AxName = 'x1';
   sp = { cmd: 0, rpm: 0, dir: 0, ang: 0, max: 5000, load: 0, cax: false }; lv = { cmd: 0, rpm: 0, dir: 0, ang: 0, load: 0 };
   clampCmd = true; clamp = 1; press = 30; sysPress = 32; airP = 6; catcher = 0; tilt = 0; cabTemp = 27; oil = 24; coolantLvl = 78; chipFill = 0.1; lube = 82;
   slots: Record<number, string | null> = { ...DEFAULT_SLOTS }; wear: Record<string, number> = {}; broken: Record<string, boolean> = {};
   offsets: Offset[] = []; wcs: { x: number; y: number; z: number }[] = Array.from({ length: 6 }, () => ({ x: 0, y: 0, z: 33 })); shift = { x: 0, z: 0 };
   ch = [new Channel(1), new Channel(2)] as const;
   state: NState = 'Ready';
-  prog = ''; progName = 'O1000'; subs = new Map<string, string>(); mdiText = ''; partNo = { made: 0, want: 0, total: 0 }; cyc = { t: 0, last: 0 };
+  prog = ''; progName = 'O1000'; subs = new Map<string, string>(); mdiText = ''; partNo = { made: 0, want: 0, total: 0 }; cyc = { t: 0, last: 0, sum: 0 }; use = { power: 0, cycle: 0, cut: 0, spindle: 0 };
+  /** PLC parametreleri: bakim ekranindan degisir, hareketlere dogrudan etki eder. */
+  plc = { pens: 0.35, kapi: 1.1, yakala: 0.6, jog: 2000, yagla: 10, yagsure: 4 }; lubeOn = 0; private lubeT = 0; rel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
   feeder = new Feeder(); stock: Stock | null = null; z0 = -9999; private lastBar: Bar | null = null; private lastFront = 0;
   parts: Part[] = []; onPart: (p: Part) => void = () => {}; caught: Part | null = null;
   cut = [{ on: 0, x: 0, y: 0, z: 0 }, { on: 0, x: 0, y: 0, z: 0 }]; peak = 0;
@@ -53,6 +55,8 @@ export class Machine {
     f.env = () => ({ open: this.clamp < 0.05, press: this.press, clamped: this.clamp > 0.95, toolZ: this.blockZ(), partAttached: !!this.broken.kesme, g54: this.wcs[0].z });
     f.onAlarm = d => { this.diag = d; this.dstep = 0; this.pulled = false; this.alarm(d.code, d.title, d.why, false); };
   }
+  /** Butun eksenleri referansa alir (yeni is kurulumu). */
+  nudgeHome(): void { for (const a of AXES) { this.ax[a] = HOME[a]; this.homed[a] = true; } }
   // ---- Takim geometrisi
   station(n: number): Station | undefined { return STATIONS.find(s => s.no === n); }
   toolAt(n: number): ToolDef | null { const id = this.slots[n]; return id ? TOOL.get(id)! : null; }
@@ -90,7 +94,12 @@ export class Machine {
   /** Kurtarma adimlarinin sirasi. */
   dstep = 0; boyOk = 24.8; private pressDrop = false; private pulled = false;
   setEstop(on: boolean): void { this.estop = on; if (on) { this.alarms = this.alarms.filter(a => a.code !== 'OP-001'); this.alarm('OP-001', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.'); this.clampCmd = true; } }
-  setPower(on: boolean): void { if (on === this.power) return; this.power = on; if (!on) { this.stopAll(); this.state = 'Not Ready'; for (const a of AXES) this.homed[a] = false; this.alarms = []; for (const c of this.ch) { c.gen = null; c.st = 'bos'; } this.tg.coolant = false; this.tg.chip = 0; } else { this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.setEstop(true); } }
+  setPower(on: boolean): void {
+    if (on === this.power) return; this.power = on;
+    // Kesme sirasinda enerji kesilirse: APF aciksa kuleler 5 mm uzaklasir, kapaliysa parcaya dalan uc kirilir
+    if (!on && this.state === 'Busy') { if (this.tg.apf) { this.ax.x1 = Math.min(LIM.x1[1], this.ax.x1 + 5); this.ax.z2 = Math.min(LIM.z2[1], this.ax.z2 + 5); this.note('APF: takım parçadan uzaklaştırıldı.'); } else for (const t of [1, 2] as const) if (this.cut[t - 1].on > 0) for (const n of this.aligned(t)) this.broken[this.slots[n]!] = true; }
+    if (!on) { this.stopAll(); this.state = 'Not Ready'; for (const a of AXES) this.homed[a] = false; this.alarms = []; for (const c of this.ch) { c.gen = null; c.st = 'bos'; } this.tg.coolant = false; this.tg.chip = 0; } else { this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.setEstop(true); }
+  }
 
   get feedOv(): number { return FEED_POS[this.knob.feed].v / 100; }
   get spinOv(): number { return SPIN_POS[this.knob.spin].v / 100; }
@@ -143,7 +152,7 @@ export class Machine {
     }
     return null;
   }
-  private manMacro: Channel | null = null;
+  manMacro: Channel | null = null;
   private towerJog(d: number, on: boolean): string | null {
     // Kule 2 delik takimi tasir: guvenli yon +Z, Kule 1'de +X
     const a: AxName = this.path === 1 ? 'x1' : 'z2'; if (!on) { delete this.jogT[a]; return null; }
@@ -200,7 +209,7 @@ export class Machine {
     for (const k of K) if (k !== 'c') { const [lo, hi] = LIM[k]; if (to[k]! < lo - 1e-6 || to[k]! > hi + 1e-6) throw new GErr(x.line, 'MOT-021', `${k.toUpperCase()} strok dışı: ${to[k]!.toFixed(3)} mm (sınır ${lo}…${hi})`); }
     const fr = K.map(k => this.ax[k]), d = K.map((k, i) => to[k]! - fr[i]); let L = 0;
     if (x.rapid) L = Math.max(...d.map((v, i) => Math.abs(v) / (K[i] === 'c' ? 4 : 1))); else { let s = 0; d.forEach((v, i) => { s += (K[i] === 'c' ? (v * Math.PI / 180) * Math.max(1, Math.abs(this.ax.x1 + this.offsets[0].x)) * 0.5 : v) ** 2; }); L = Math.sqrt(s); }
-    return { s: 0, v: 0, L: Math.max(L, 1e-6), cap: () => (this.rapOv ? RAPID * this.rapOv : 400 / 60), at: u => K.forEach((k, i) => { this.ax[k] = u >= 1 ? to[k]! : fr[i] + d[i] * u; }), comp: false, ...x };
+    return { end: to, s: 0, v: 0, L: Math.max(L, 1e-6), cap: () => (this.rapOv ? RAPID * this.rapOv : 400 / 60), at: u => K.forEach((k, i) => { this.ax[k] = u >= 1 ? to[k]! : fr[i] + d[i] * u; }), comp: false, ...x };
   }
   private toolMacro(c: Channel, n: number, auto = true): void {
     const s = this.station(n)!, line = c.line, go = (to: Partial<Record<AxName, number>>): void => { c.q.push(() => this.motion(to, { rapid: true, line })); };
@@ -242,7 +251,7 @@ export class Machine {
     if (s.arc) {
       const A = s.arc, t = c.tower, xk = `x${t}` as AxName, zk = `z${t}` as AxName, L = Math.abs(A.a1 - A.a0) * A.r, end = to;
       for (const k of [xk, zk]) if (end[k] !== undefined && k !== 'c') { const [lo, hi] = LIM[k as Exclude<AxName, 'c'>]; if (end[k]! < lo || end[k]! > hi) throw new GErr(s.line, 'MOT-021', `${k.toUpperCase()} strok dışı`); }
-      c.mo = { L, s: 0, v: 0, rapid: false, line: s.line, comp: s.comp, cap: fcap, at: u => { const a = A.a0 + (A.a1 - A.a0) * u, n = this.node(c, { x: 2 * (A.cx + A.r * Math.cos(a)), z: A.cz + A.r * Math.sin(a) }); this.ax[xk] = n[xk]!; this.ax[zk] = n[zk]!; } };
+      c.mo = { end: to, L, s: 0, v: 0, rapid: false, line: s.line, comp: s.comp, cap: fcap, at: u => { const a = A.a0 + (A.a1 - A.a0) * u, n = this.node(c, { x: 2 * (A.cx + A.r * Math.cos(a)), z: A.cz + A.r * Math.sin(a) }); this.ax[xk] = n[xk]!; this.ax[zk] = n[zk]!; } };
       return;
     }
     const m = this.motion(to, { rapid: s.rapid, line: s.line, comp: s.comp, thread: s.thread ? s.sync : undefined, live: s.live }); if (!m) return;
@@ -287,17 +296,18 @@ export class Machine {
   // ---- Zaman adimi
   tick(dt: number): void {
     this.time += dt; const S = this.sp, L = this.lv, live = this.power && !this.estop;
-    this.door = near(this.door, this.doorCmd, dt / 1.1); this.cover = near(this.cover, this.coverCmd, dt * 4);
+    this.door = near(this.door, this.doorCmd, dt / this.plc.kapi);
+    if (live) { this.use.power += dt; if (this.state === 'Busy') { this.use.cycle += dt; this.cyc.sum += dt; } if (S.rpm > 5) this.use.spindle += dt; this.lubeT += dt; if (this.lubeT > this.plc.yagla * 60) this.lubeT = 0; this.lubeOn = this.lubeT < this.plc.yagsure ? 1 : 0; if (this.lubeOn) this.lube = Math.max(0, this.lube - dt * 0.01); } this.cover = near(this.cover, this.coverCmd, dt * 4);
     // Hidrolik ve pens
     const pt = live ? this.setPress : this.press; this.press += (pt - this.press) * Math.min(1, dt * 3); this.sysPress += ((live ? this.setSys : 0) - this.sysPress) * Math.min(1, dt * 1.2);
-    const cl = this.clampCmd ? 1 : this.press < 18 ? 0.55 : 0; this.clamp = near(this.clamp, cl, dt / 0.35); this.pensOk = this.clamp;
+    const cl = this.clampCmd ? 1 : this.press < 18 ? 0.55 : 0; this.clamp = near(this.clamp, cl, dt / this.plc.pens); this.pensOk = this.clamp;
     // Miller
     const c0 = this.ch.find(c => c.css && c.st === 'calis'); if (c0 && S.cmd && !S.cax) { const d = Math.max(0.5, Math.abs(this.work(c0).x)); S.cmd = Math.min(S.max, (1000 * c0.s) / (Math.PI * d)); }
     const hold = !live || S.cax; S.rpm = near(S.rpm, hold ? 0 : S.cmd * this.spinOv, dt * (S.cmd > S.rpm ? 1900 : 2600)); L.rpm = near(L.rpm, live ? L.cmd * this.spinOv : 0, dt * 4500);
     if (S.cax && S.rpm < 1) { const a = ((S.ang * 180) / Math.PI) % 360; if (!this.cSync) { this.ax.c = a > 180 ? a - 360 : a; this.cSync = true; this.cHome = true; } if (this.cHome) { this.ax.c = near(this.ax.c, 0, dt * 360); if (this.ax.c === 0) this.cHome = false; } S.ang = (this.ax.c * Math.PI) / 180; } else { this.cSync = false; S.ang = (S.ang + (S.dir * S.rpm * Math.PI * 2 * dt) / 60) % (Math.PI * 200); }
     L.ang = (L.ang + (L.dir * L.rpm * Math.PI * 2 * dt) / 60) % (Math.PI * 200);
     // Yardimcilar
-    this.catcher = near(this.catcher, this.tg.catcher && live ? 1 : 0, dt / 0.6); this.tilt = near(this.tilt, this.caught && this.catcher < 0.02 ? 1 : 0, dt / 0.5);
+    this.catcher = near(this.catcher, this.tg.catcher && live ? 1 : 0, dt / this.plc.yakala); this.tilt = near(this.tilt, this.caught && this.catcher < 0.02 ? 1 : 0, dt / 0.5);
     if (this.caught && this.tilt > 0.99) { const p = this.caught; this.caught = null; this.parts.push(p); if (this.parts.length > 24) this.parts.shift(); this.onPart(p); }
     this.cabTemp += ((this.power ? (S.rpm > 100 ? 34 : 29) : 23) - this.cabTemp) * dt * 0.004; this.oil += ((S.rpm > 100 ? 27 : 23) - this.oil) * dt * 0.01;
     // Besleyici ve stok esitleme
@@ -309,7 +319,7 @@ export class Machine {
     this.cut[0].on = this.cut[1].on = 0; this.loadAcc = [0, 0];
     // Elle hareket
     if (this.power && !this.estop) {
-      const jv = this.rapidKey ? RAPID * Math.max(0.05, this.rapOv) : (2000 / 60) * this.feedOv;
+      const jv = this.rapidKey ? RAPID * Math.max(0.05, this.rapOv) : (this.plc.jog / 60) * this.feedOv;
       if (this.state === 'Ready') for (const a of Object.keys(this.jog) as AxName[]) this.goAx(a, this.ax[a] + this.jog[a]! * (a === 'c' ? jv * 3 : jv) * dt);
       for (const a of Object.keys(this.jogT) as AxName[]) { const [lo, hi] = LIM[a as 'x1']; this.ax[a] = Math.max(Math.max(lo, a === 'x1' ? 30 : 60), Math.min(hi, this.ax[a] + this.jogT[a]! * RAPID * 0.35 * dt)); }
       for (const a of [...this.homing]) { const h = HOME[a]; this.ax[a] = near(this.ax[a], h, (a === 'c' ? 180 : RAPID * 0.4) * dt); if (this.ax[a] === h) { this.homing.delete(a); this.homed[a] = true; } }
@@ -381,7 +391,7 @@ export class Machine {
       else { if (sp <= 0) return; const a = S.ang, wy = y, wz = -x; if (Math.hypot(wy, wz) - tl.d / 2 > R) return; v = k.axial(tl, wy * Math.cos(a) + wz * Math.sin(a), -wy * Math.sin(a) + wz * Math.cos(a), sp); }
       if (v > 1e-4) { if (L.rpm < 30) return this.crashAlarm(`T${n} canlı takım dönmeden parçaya girdi (M13 eksik)`, tl.id); if (S.rpm > 60) return this.crashAlarm(`T${n} fener mili dönerken daldı`, tl.id); }
     }
-    if (v <= 0) return;
+    if (v <= 0) return; this.use.cut += dt;
     if (rapid && v > 0.4) return this.crashAlarm(`T${n} hızlı harekette (G00) malzemeye girdi`, tl.id);
     if (tl.type === 'torna' && this.z0 - k.front() > this.wcs[0].z + 3 && this.feeder.bar) return this.crashAlarm(`Alın payı ${(this.z0 - k.front() - this.wcs[0].z).toFixed(1).replace('.', ',')} mm: T${n} çubuğa bindi`, tl.id);
     if (this.pressDrop) { this.setPress = 13; }
