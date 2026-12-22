@@ -26,3 +26,14 @@ test('serbest sokum: secim, engel uyarisi, zincir, geri al, patlat, kesit, rontg
 test('her parca tek tek sokulebilir (motor duzeyi, arayuz icinde)', async ({ page }) => {
   await ac(page, '#sokum'); const r = await page.evaluate(() => { const A = (window as any).apex.lab.asm, bad: string[] = []; for (const d of A.def.values()) { const c = A.chain(d.id); if (!c.length || c[c.length - 1] !== d.id) bad.push(d.id); } return { n: A.def.size, bad }; }); expect(r.n).toBeGreaterThan(900); expect(r.bad).toEqual([]);
 });
+
+test('etiketler ust uste binmez, her ana parcanin notu var', async ({ page }) => {
+  await ac(page, '#sokum'); await page.click('#s1-etiket');
+  for (const k of ['genel', 'arka', 'besleyici']) {
+    await page.evaluate(v => (window as any).apex.app.go(v), k); await page.waitForTimeout(1500);
+    const cak = await page.evaluate(() => { const R = [...document.querySelectorAll<HTMLElement>('#capa .cagri:not([hidden]) span')].map(e => ({ t: e.textContent, r: e.getBoundingClientRect() })), C: string[] = []; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i].r, b = R[j].r; if (a.left < b.right && b.left < a.right && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) C.push(`${R[i].t} / ${R[j].t}`); } return { n: R.length, C }; });
+    expect(cak.C, k).toEqual([]); expect(cak.n, k).toBeGreaterThan(3);
+  }
+  expect(await page.evaluate(() => [...(window as any).apex.lab.asm.def.values()].filter((d: any) => !d.fast && !d.note).map((d: any) => d.id))).toEqual([]);
+  temiz(page);
+});

@@ -19,7 +19,7 @@ export class Dock {
   private idle(): void { this.tip.textContent = 'Tuşun görevini görmek için üstüne gelin. El çarkı ve seçiciler tekerlekle döner.'; }
   private make(unit: Unit): { cv: HTMLCanvasElement; r: R; box: HTMLElement; key: string; at: number } {
     const cv = h('canvas', { tabindex: '0', role: 'application', 'aria-label': unit === 'tb' ? 'Syntec 22TB kontrol ünitesi' : 'Syntec ST4022T makine panosu', id: `pano-${unit}` }), o = { cv, r: REG[unit][0][1], box: h('div', { class: 'birim' }), key: '', at: 0 };
-    const chips = h('div', { class: 'bolge', role: 'group', 'aria-label': 'Yakınlaştırma bölgesi' }); const dr = (): void => { chips.replaceChildren(...REG[unit].map(([t, r]) => h('button', { type: 'button', 'aria-pressed': String(o.r === r), onclick: () => { o.r = r; dr(); this.size(unit); this.draw(true); } }, t))); }; dr();
+    const chips = h('div', { class: 'bolge', role: 'group', 'aria-label': 'Yakınlaştırma bölgesi' }); const dr = (): void => { chips.replaceChildren(...REG[unit].map(([t, r]) => h('button', { type: 'button', 'aria-pressed': String(o.r === r), onclick: () => { o.r = r; dr(); this.size(unit); this.draw(true); o.box.scrollIntoView({ block: 'nearest' }); } }, t))); }; dr();
     o.box.append(h('div', { class: 'birimbas' }, h('b', null, unit === 'tb' ? 'SYNTEC 22TB' : 'ST4022T'), chips), cv);
     const at = (e: PointerEvent | WheelEvent): [number, number] => { const b = cv.getBoundingClientRect(); return [o.r[0] + ((e.clientX - b.left) / b.width) * o.r[2], o.r[1] + ((e.clientY - b.top) / b.height) * o.r[3]]; };
     let drag: { id: string; a: number; acc: number } | null = null; const W = CTL.get('wheel')!;
@@ -39,8 +39,8 @@ export class Dock {
     if (unit === 'op') return; const m: Record<string, string> = { Enter: 'enter', Backspace: 'back', PageUp: 'pgup', PageDown: 'pgdn', Home: 'homeend', Escape: 'sk_geri' };
     if (/^F[1-8]$/.test(e.key)) { e.preventDefault(); this.ctl.tap(`sk_${e.key}`); } else if (m[e.key]) { e.preventDefault(); this.ctl.tap(m[e.key]); } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); void this.app.sim.cmd({ k: 'type', s: e.key }); }
   }
-  private size(unit: Unit): void { const o = this.u[unit]; o.cv.style.aspectRatio = `${o.r[2]} / ${o.r[3]}`; }
-  setShow(s: 'iki' | Unit): void { this.show = s; for (const k of ['tb', 'op'] as const) this.u[k].box.hidden = s !== 'iki' && s !== k; this.draw(true); }
+  private size(unit: Unit): void { const o = this.u[unit]; o.cv.style.aspectRatio = `${o.r[2]} / ${o.r[3]}`; o.cv.style.maxWidth = `min(100%, calc(var(--ph) * ${(o.r[2] / o.r[3]).toFixed(3)}))`; }
+  setShow(s: 'iki' | Unit): void { this.show = s; this.el.dataset.show = s; for (const k of ['tb', 'op'] as const) this.u[k].box.hidden = s !== 'iki' && s !== k; this.draw(true); }
   /** Rehberin gosterdigi tusu cerceveler. */
   hint: string | null = null;
   draw(force = false, now = performance.now()): void {

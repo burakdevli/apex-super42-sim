@@ -3,17 +3,22 @@ import { Vector3 } from 'three';
 import { section, setSection } from '../scene/materials.ts';
 import type { Part, PartStore } from '../scene/parts.ts';
 import type { GroupDef } from '../spec/types.ts';
+import { noteOf } from './notes.ts';
 import { Assembly, type Step } from './graph.ts';
 
 interface Anim { p: Part; to: 0 | 1; t: number; d: number; wait: number; from: number }
 export type CutAxis = 'x' | 'y' | 'z';
 const SEL = 0xffb347, HOV = 0xffe3b8, BAD = 0xff5a44, NEXT = 0xffc861;
+const V = new Vector3();
+/** Patlatma: grubun parca aciklik katsayisi ve kizak zincirinin eklenen otelemesi (mm). */
+const SPREAD: Record<string, number> = { kabin: 2.3, kule1: 1.1, kule2: 1.1, fener: 1.1 };
+const NODE: Record<string, [number, number, number]> = { t1z: [0, 260, 0], t1x: [0, 330, 0], t1y: [0, 0, 330], t2z: [0, 200, 60], t2x: [0, 260, 120], fener: [-120, 240, 0] };
 export class Lab {
   readonly asm: Assembly; readonly groups: Map<string, GroupDef>; sel: Part | null = null; hov: Part | null = null; explode = 0; keep = false; iso: Set<string> | null = null; hist: string[] = [];
   /** Vurgulanan siradaki parcalar (is emri). */
   mark = new Set<string>(); private bad = new Map<string, number>(); private anims = new Map<Part, Anim>(); private store: PartStore; cut: { ax: CutAxis; k: number; flip: boolean } | null = null;
   onChange: () => void = () => {}; onSound: (k: 'bolt' | 'put') => void = () => {};
-  constructor(store: PartStore, groups: GroupDef[]) { this.store = store; this.asm = new Assembly(store.parts.map(p => p.def)); this.groups = new Map(groups.map(g => [g.id, g])); }
+  constructor(store: PartStore, groups: GroupDef[]) { this.store = store; for (const p of store.parts) if (!p.def.fast && !p.def.of) p.def.note ??= noteOf(p.def.id); this.asm = new Assembly(store.parts.map(p => p.def)); this.groups = new Map(groups.map(g => [g.id, g])); }
   part(id: string): Part { return this.store.byId.get(id)!; }
   get busy(): boolean { return this.anims.size > 0; }
 
@@ -43,9 +48,14 @@ export class Lab {
   setKeep(v: boolean): void { this.keep = v; for (const id of this.asm.off) this.paint(this.part(id)); }
   setIso(ids: Iterable<string> | null): void { this.iso = ids ? new Set(ids) : null; this.repaint(); this.onChange(); }
 
-  /** Patlatilmis gorunus: 0..1. */
+  /** Patlatilmis gorunus: 0..1. Grup otesi + dugum zinciri otesi + parcanin kendi sokum yonu. */
   setExplode(k: number): void {
-    this.explode = k; const v = new Vector3(); for (const id of this.asm.def.keys()) { const p = this.part(id), d = p.def, g = this.groups.get(d.g); v.set(0, 0, 0); if (d.dir) v.set(...d.dir).multiplyScalar((d.dist ?? 120) * (d.fast ? 1.5 : 0.85) * k); if (d.fast) { const o = this.owner(id); if (o?.def.dir) v.addScaledVector(new Vector3(...o.def.dir), (o.def.dist ?? 120) * 0.85 * k); } if (g) v.addScaledVector(new Vector3(...g.dir), g.dist * k); p.ex.copy(v); this.store.touch(p); }
+    this.explode = k; const v = new Vector3(); for (const id of this.asm.def.keys()) {
+      const p = this.part(id), d = p.def, g = this.groups.get(d.g), o = d.fast ? this.owner(id) : null, m = SPREAD[d.g] ?? 0.85; v.set(0, 0, 0);
+      if (o?.def.dir) v.addScaledVector(V.set(...o.def.dir), (o.def.dist ?? 120) * m * k); if (d.dir) v.addScaledVector(V.set(...d.dir), (d.dist ?? 120) * (d.fast ? 1.5 : m) * k);
+      if (g) v.addScaledVector(V.set(...g.dir), g.dist * (d.g === 'konsol' ? 2.6 : 1.25) * k); for (let n: typeof p.node | null = p.node; n; n = n.parent) { const e = NODE[n.def.id]; if (e) v.addScaledVector(V.set(...e), k); } const e = d.g === 'fener' ? NODE.fener : null; if (e) v.addScaledVector(V.set(...e), k);
+      p.ex.copy(v); this.store.touch(p);
+    }
   }
   private own = new Map<string, Part | null>();
   /** Vidanin bagladigi parca. */

@@ -6,7 +6,7 @@ const N = { feed: FEED_POS.length, spin: SPIN_POS.length, rap: RAP_POS.length };
 export class Controls {
   readonly down = new Set<string>(); private app: App; focus: string | null = null; onDraw: () => void = () => {}; /** Rehber icin son basilan kontrol. */ last = ''; onUse: (id: string) => void = () => {};
   constructor(app: App) { this.app = app; }
-  private used(id: string): void { this.last = id; this.onUse(id); }
+  used(id: string): void { this.last = id; this.onUse(id); }
   private async say(p: Promise<string | null>): Promise<void> { const m = await p; if (m) this.app.toast(m, 'uyari'); }
   press(id: string, side = 1): void {
     const c = CTL.get(id); if (!c || this.down.has(id)) return; const { sim, sound, view } = this.app;

@@ -99,6 +99,23 @@ if (!isMainThread) {
       if (!e) geoMap.set(g.key, g);
     }
   }
+  // Ag sadelestirme: ince surum gozle ayirt edilmeyen hatayla, kaba surum uzak gorunum icin
+  const { MeshoptSimplifier: MS } = await import('meshoptimizer'); await MS.ready; let u0 = 0, u1 = 0, l0 = 0, l1 = 0;
+  const simp = (pos: Float32Array, nor: Float32Array, idx: Uint32Array, ratio: number, err: number, w: number): [Float32Array, Float32Array, Uint32Array] => {
+    const [q] = MS.simplifyWithAttributes(idx, pos, 3, nor, 3, [w, w, w], null, Math.floor((idx.length * ratio) / 3) * 3, err, ['ErrorAbsolute']); if (!q.length) return [pos, nor, idx];
+    const use = new Uint8Array(pos.length / 3); for (const v of q) use[v] = 1; const map = new Uint32Array(use.length); let n = 0; for (let v = 0; v < use.length; v++) if (use[v]) map[v] = n++; // ozgun sira korunur: fark kodlamasi daha iyi sikisir
+    const I = q.map(v => map[v]) as Uint32Array, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let v = 0; v < use.length; v++) if (use[v]) for (let c = 0; c < 3; c++) { P[map[v] * 3 + c] = pos[v * 3 + c]; N[map[v] * 3 + c] = nor[v * 3 + c]; }
+    return [P, N, I];
+  };
+  for (const g of geoMap.values()) {
+    const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < g.pos.length; i++) { const k = i % 3; a[k] = Math.min(a[k], g.pos[i]); b[k] = Math.max(b[k], g.pos[i]); }
+    const size = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), src: [Float32Array, Float32Array, Uint32Array] = g.lodIdx ? [g.lodPos!, g.lodNor!, g.lodIdx] : [g.pos, g.nor, g.idx]; u0 += g.idx.length / 3; l0 += src[2].length / 3;
+    if (src[2].length > 240) [g.lodPos, g.lodNor, g.lodIdx] = simp(...src, 0.12, size * 0.012, size * 0.004);
+    if (g.idx.length > 900) [g.pos, g.nor, g.idx] = simp(g.pos, g.nor, g.idx, 0.3, Math.min(0.05, Math.max(0.008, size * 0.00025)), Math.min(0.12, size * 0.0012));
+    if (g.lodIdx && g.lodIdx.length >= g.idx.length * 0.85) { g.lodPos = g.lodNor = undefined; g.lodIdx = undefined; } u1 += g.idx.length / 3; l1 += (g.lodIdx ?? g.idx).length / 3;
+  }
+  console.log(`Sadelestirme: ince ${Math.round(u0 / 1000)}k -> ${Math.round(u1 / 1000)}k, kaba ${Math.round(l0 / 1000)}k -> ${Math.round(l1 / 1000)}k ucgen (tekil geometri)`);
+
   const ids = new Set<string>(), nodeIds = new Set(man.nodes.map(n => n.id)), groupIds = new Set(man.groups.map(g => g.id));
   const errs: string[] = [];
   for (const p of man.parts) { if (ids.has(p.id)) errs.push(`yinelenen id ${p.id}`); ids.add(p.id); }

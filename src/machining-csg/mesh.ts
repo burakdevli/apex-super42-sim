@@ -21,7 +21,7 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
     const dx = -(s1 - s0), dr = r1 - r0, L = Math.hypot(dx, dr) || 1; const f: [number, number] = [(dr / L) * sg, (-dx / L) * sg];
     const A = na ?? f, B = nb ?? f, b = P.length / 3;
     for (let i = 0; i <= seg; i++) { v(-s0, cos[i] * r0, sin[i] * r0, A[0], cos[i] * A[1], sin[i] * A[1]); v(-s1, cos[i] * r1, sin[i] * r1, B[0], cos[i] * B[1], sin[i] * B[1]); }
-    for (let i = 0; i < seg; i++) { const q = b + i * 2; if (sg > 0) I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); else I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+    for (let i = 0; i < seg; i++) { const q = b + i * 2; if (sg > 0) I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); else I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   };
   /** Halka (alin) yuzeyi. */
   const ringf = (s: number, r0: number, r1: number, sg: number): void => { if (r1 - r0 < 1e-3) return; const b = P.length / 3; for (let i = 0; i <= seg; i++) { v(-s, cos[i] * r0, sin[i] * r0, sg, 0, 0); v(-s, cos[i] * r1, sin[i] * r1, sg, 0, 0); } for (let i = 0; i < seg; i++) { const q = b + i * 2; if (sg > 0) I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); else I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } };
@@ -70,7 +70,7 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
     } });
     for (let y = 0; y < rows.length - 1; y++) for (let t = 0; t < W; t++) {
       const q = Math.min(n - 1, Math.round(rows[y])), bb = k.b[q] + 1e-3; if (R[y][t] <= bb && R[y + 1][t] <= bb && R[y][(t + 1) % W] <= bb) continue;
-      const d = base + y * (W + 1) + t; I.push(d, d + 1, d + W + 1, d + W + 1, d + 1, d + W + 2);
+      const d = base + y * (W + 1) + t; I.push(d, d + W + 1, d + 1, d + W + 1, d + W + 2, d + 1);
     }
   }
   // Eksen disi delik duvarlari
@@ -78,8 +78,8 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
     const f = k.front(), sg = 28, R = h.d / 2, tip = h.tip < 180 ? R / Math.tan((h.tip / 2) * (Math.PI / 180)) : 0, e = h.depth - tip, b = P.length / 3; H.set([h.x, h.y, (h.d / 2) * (h.thread ? 0.89 : 0.995), e], q * 4);
     const rough = h.thread > 0 ? 40 : 1;
     for (let y = 0; y <= rough; y++) { const s = f + ((e - f) * y) / rough, rr = h.thread > 0 && y % 2 && s < h.thread ? R * 0.9 : R; for (let t = 0; t <= sg; t++) { const a = (t / sg) * TAU; v(-s, h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.thread ? (y % 2 ? 0.4 : -0.4) : 0, -Math.cos(a), -Math.sin(a)); } }
-    for (let y = 0; y < rough; y++) for (let t = 0; t < sg; t++) { const d = b + y * (sg + 1) + t; I.push(d, d + sg + 1, d + 1, d + sg + 1, d + sg + 2, d + 1); }
-    const c = v(-h.depth, h.x, h.y, 1, 0, 0), b2 = b + rough * (sg + 1); for (let t = 0; t < sg; t++) I.push(b2 + t, c, b2 + t + 1);
+    for (let y = 0; y < rough; y++) for (let t = 0; t < sg; t++) { const d = b + y * (sg + 1) + t; I.push(d, d + 1, d + sg + 1, d + sg + 1, d + 1, d + sg + 2); }
+    const c = v(-h.depth, h.x, h.y, 1, 0, 0), b2 = b + rough * (sg + 1); for (let t = 0; t < sg; t++) I.push(b2 + t, b2 + t + 1, c);
   });
   return { pos: new Float32Array(P), nor: new Float32Array(N), idx: new Uint32Array(I), holes: H };
 };

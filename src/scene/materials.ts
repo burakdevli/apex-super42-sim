@@ -70,7 +70,7 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
             aGhost = aTint.r - ${GHOST.toFixed(1)};
             float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
             vec3 gn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float gf = 1. - abs(dot(gn, normalize(vViewPosition)));
-            if (d > mix(aGhost * .4, .6, gf * gf * gf) * smoothstep(.35, 1.9, length(vViewPosition))) discard;
+            if (d > mix(aGhost * .4, .6, gf * gf * gf) * mix(smoothstep(.35, 1.9, length(vViewPosition)), 1., step(.25, aGhost))) discard;
             gl_FragColor = vec4(mix(vec3(.30,.40,.46), vec3(.62,.80,.90), gf), 1.); return;
             aTint = vec3(1.);
           }

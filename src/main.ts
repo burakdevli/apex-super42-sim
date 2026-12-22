@@ -18,11 +18,13 @@ const boot = async (): Promise<void> => {
   const a = await loadAssets('./assets/machine.apx', f => { $('#yuk i').style.transform = `scaleX(${f})`; }); await fonts;
   const store = new PartStore(a); stage.root.add(store.root);
   const labels = new Labels(store); stage.root.add(labels.group);
-  const view = new MachineView(store, labels), lab = new Lab(store, a.man.groups); stage.root.add(view.group); view.onXray = on => { stage.sun.shadow.intensity = on ? 0.35 : 1; };
+  const view = new MachineView(store, labels), lab = new Lab(store, a.man.groups); stage.root.add(view.group); view.onXray = m => { stage.sun.shadow.intensity = m === 'yok' ? 1 : m === 'kabin' ? 0.35 : 0; }; // saydam parcalar golge dusurmesin
   await sim.ready; const app = new App({ stage, store, labels, view, sim, sound, lab }), shell = new Shell(app);
   sim.on.snap.push(s => { if (view.apply(s)) stage.dirty(); shell.update(s); }); sim.on.stock.push(d => { view.setStock(d); stage.dirty(); }); sim.on.cut.push(c => view.onCut(c)); sim.on.part.push(p => { view.onPart(p); stage.dirty(); }); sim.on.screen.push(o => { labels.screen.ops = o; labels.screen.dirty = true; view.wake(); stage.dirty(); });
   let sh = 0;
   stage.ticks.push((dt, now) => {
+    const sh0 = view.xray === 'yok' && (sim.s?.door ?? 0) < 0.02 && !lab.asm.off.size && !lab.explode && !lab.cut && !lab.iso; if (sh0 !== store.shut) { store.shut = sh0; store.lodDirty = true; }
+    const cp = stage.camera.position; view.far = Math.hypot(cp.x - 0.4, cp.y - 1.4, cp.z - 1.06) > 2.4 && Math.hypot(cp.x + 1.35, cp.y - 1.0, cp.z - 0.6) > 1.8;
     if (app.run) sim.frame(dt); const b = view.tick(dt, now), l = lab.tick(dt), c = store.update(stage.camera, stage.renderer.domElement.clientHeight); labels.update(); app.place(); shell.frame(dt, now); if (sim.s) sound.update(sim.s, stage.camera);
     const ic = app.sec === 1 || view.xray !== 'yok' || (sim.s?.door ?? 0) > 0.02; /* kabin kapaliyken icerideki hareketin golgesi gorunmez */
     if (store.shadowDirty && now - sh > (l ? 140 : b ? (ic ? 260 : 2500) : 0)) { sh = now; store.shadowDirty = false; stage.renderer.shadowMap.needsUpdate = true; } return b || c || l;

@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Machine } from '../../src/cnc-core/machine.ts';
-import { JOBS, type Job } from '../../src/cnc-core/programs.ts';
+import { JOBS } from '../../src/cnc-core/programs.ts';
 import { inspect } from '../../src/machining-csg/gauge.ts';
-
-export const prepare = (j: Job): Machine => {
-  const m = new Machine(); m.setupBar(j.shape, j.mat, j.boy, null);
-  for (const [s, t] of Object.entries(j.tools)) { m.slots[+s] = null; expect(m.mount(+s, t)).toBeNull(); }
-  m.wcs[0].z = j.z; m.prog = j.prog; m.progName = j.o; m.mode = 'AUTO'; return m;
-};
-export const cycle = (m: Machine, max = 600): void => { expect(m.start()).toBeNull(); for (let t = 0; t < max && m.state === 'Busy'; t += 0.004) m.tick(0.004); };
+import { cycle, prepare } from './jobs.shared.ts';
 
 describe('örnek programlar resme uyar', () => {
   for (const j of JOBS) it(j.name, () => {

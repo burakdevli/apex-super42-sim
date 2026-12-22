@@ -9,20 +9,22 @@ import { bolts, geo, group, node, part } from '../registry.ts';
 export default (): void => {
   const g = 'robust', L = FEED.x1 - FEED.x0, X0 = (FEED.x0 + FEED.x1) / 2;
   group({ id: g, name: 'Robust 80 çubuk sürücü', dir: [-1, 0, 0], dist: 700, note: 'Kısa magazinli besleyici. Çubuğun tamamı fener miline girer; bu yüzden boyu mil boyuyla sınırlıdır.' });
-  node({ id: 'fray', parent: 'makine', pos: [0, 0, 0], axis: [-1, 0, 0], kind: 'lin' });
+  node({ id: 'fray', parent: 'makine', pos: [0, 0, 0], axis: [0, 0, -1], kind: 'lin' }); // enine zemin raylari: arti deger besleyiciyi arkaya ceker
   const N = 'fray', U: V3 = [0, 1, 0], F: V3 = [0, 0, 1];
   // Dugum uzayi = dunya; bar ekseni AX.y, AX.z
   const y0 = AX.y, z0 = AX.z;
 
-  // Zemin raylari (500 mm X hareketi)
-  for (const [i, z] of [[1, z0 - 330], [2, z0 + 210]] as const) {
-    part({ id: `f.ray${i}`, name: `Zemin rayı ${i}`, g, node: 'makine', mat: 'dokum', src: 'FOTO', pos: [X0 - 160, 18, z], dir: U, dist: 0, note: 'Besleyici bakım için ray üzerinde 500 mm geri kayar.', geo: geo('fzemin', () => { let b = fuse(box(2500, 24, 90, { f: 2 }), tr(box(2400, 26, 24, { f: 1 }), 0, 22, 0)); for (let k = 0; k < 6; k++) for (const s of [-32, 32]) b = cut(b, tr(rot(cyl(14, 60), -90, [1, 0, 0]), -1150 + k * 460, -30, s)); return b; }) });
+  // Zemin raylari: her ayagin altinda enine (torna X yonunde) bir lineer ray. Besleyici kilit acilinca 500 mm yana, arkaya kayar.
+  const zc = z0 - 300, flat = (o: P2[], t: number): any => rot(prism(o.map(([x, z]) => [x, -z] as P2), t), -90, [1, 0, 0]);
+  for (const [i, x] of [[1, X0 - 780], [2, X0 + 640]] as const) {
+    part({ id: `f.ray${i}`, name: `Zemin rayı ${i}`, g, node: 'makine', mat: 'taslanmis', src: 'FOTO', pos: [x, 0, zc], dir: U, dist: 0, note: 'Besleyici bakımda bu raylar üzerinde 500 mm yana çekilir; fener milinin arkası ve çekme borusu açılır.', geo: geo('fzemin', () => { let b: any = tr(box(23, 22, 900, { f: 1.5 }), 0, 23, 0); for (let k = 0; k < 15; k++) b = cut(b, tr(rot(cyl(11, 12), -90, [1, 0, 0]), 0, 26, -420 + k * 60)); return b; }) });
+    part({ id: `f.ray${i}.t`, name: 'Zemin plakası', g, node: 'makine', mat: 'siyah', src: 'FOTO', pos: [x, 0, zc], of: `f.ray${i}`, geo: geo('fzeminp', () => fuse(flat([[-55, -380], [-115, -420], [-115, -500], [-70, -540], [70, -540], [115, -500], [115, -420], [55, -380], [55, 380], [130, 430], [130, 500], [70, 545], [-150, 545], [-195, 500], [-195, 420], [-55, 360]], 12), ...[-462, 462].map(z => tr(box(74, 56, 12, { f: 2 }), 0, 38, z)), ...[-462, 462].map(z => tr(rot(cyl(16, 40, 2), z > 0 ? 180 : 0, [1, 0, 0]), 0, 50, z)))) });
     const h = hexBolt(12, 60);
-    bolts({ id: `f.ray${i}.v`, for: `f.ray${i}`, geo: h.geo, fast: h.fast, g, node: 'makine', mat: 'cinko', dir: U, at: Array.from({ length: 6 }, (_, k) => [-32, 32].map(s => [X0 - 160 - 1150 + k * 460, 31, z + s] as V3)).flat() });
+    bolts({ id: `f.ray${i}.v`, for: `f.ray${i}`, geo: h.geo, fast: h.fast, g, node: 'makine', mat: 'cinko', dir: U, at: ([[-70, 500], [90, 480], [-80, -480], [80, -480]] as const).map(([a, z]) => [x + a, 13, zc + z] as V3) });
   }
+  for (const [i, z] of [[1, z0 + 215], [2, zc - 510]] as const) part({ id: `f.travers${i}`, name: 'Zemin bağlantı profili', g, node: 'makine', mat: 'siyah', src: 'FOTO', pos: [X0 - 45, 32, z], of: 'f.ray1', geo: geo('ftravers', () => cut(box(1250, 40, 62, { f: 3 }), tr(box(1300, 34, 50), 0, -6, 0))) });
   // Ayaklar ve govde kabini
-  for (const [i, x] of [[1, X0 - 780], [2, X0 + 640]] as const) part({ id: `f.ayak${i}`, name: `Taşıyıcı ayak ${i}`, g, node: N, mat: 'siyah', src: 'FOTO', pos: [x, 0, z0 - 60], dir: [0, -1, 0], dist: 0, geo: geo('fayak', () => fuse(tr(cut(box(210, 640, 420, { rv: 8 }), tr(box(200, 660, 410), 0, 0, 0)), 0, 380, 0), tr(box(260, 26, 700, { rv: 8, f: 3 }), 0, 56, 0), ...[-270, 270].map(z => tr(box(180, 30, 70, { f: 2 }), 0, 60, z)))) });
-  part({ id: 'f.travers', name: 'Alt travers', g, node: N, mat: 'siyah', src: 'FOTO', pos: [X0 - 70, 110, z0 - 60], of: 'f.ayak1', geo: geo('ftravers', () => box(1420, 60, 90, { f: 3 })) });
+  for (const [i, x] of [[1, X0 - 780], [2, X0 + 640]] as const) part({ id: `f.ayak${i}`, name: `Taşıyıcı ayak ${i}`, g, node: N, mat: 'siyah', src: 'FOTO', pos: [x, 0, z0 - 60], dir: [0, -1, 0], dist: 0, geo: geo('fayak', () => fuse(tr(cut(box(210, 640, 420, { rv: 8 }), tr(box(200, 660, 410), 0, 0, 0)), 0, 380, 0), tr(box(260, 20, 440, { rv: 8, f: 3 }), 0, 60, 0), ...[-150, 150].map(z => tr(cut(box(60, 30, 88, { f: 2 }), tr(box(24, 20, 100), 0, -8, 0)), 0, 37, z)))) });
   part({ id: 'f.kabin', name: 'Elektrik ve pnömatik kabini', g, node: N, mat: 'siyah', src: 'FOTO', pos: [X0 - 70, 690, z0 - 60], dir: [0, -1, 0], dist: 0, note: 'Sürücü, güç kaynağı ve valf adası burada. Yüksek gerilim uyarısı kapaktadır.', geo: geo('fkabin', () => cut(box(1620, 380, 420, { rv: 6, f: 2 }), tr(box(1612, 372, 420), 0, 0, 6))) });
   part({ id: 'f.kapak1', name: 'Kabin ön kapağı', g, node: N, mat: 'siyah', src: 'FOTO', pos: [X0 - 30, 660, z0 + 152], dir: F, dist: 220, need: ['f.kapak1.m1', 'f.kapak1.m2'], geo: geo('fkapak', () => cut(tr(box(1606, 368, 12, { rv: 5, f: 2 }), 0, 28, 0), tr(box(1598, 360, 12), 0, 28, -4))) });
   for (const [i, x] of [[1, X0 - 400], [2, X0 + 340]] as const) hinge({ id: `f.kapak1.m${i}`, for: 'f.kapak1', g, node: N, at: [x, 520, z0 + 156], rot: [0, 0, 90], dir: F });
@@ -108,7 +110,7 @@ export default (): void => {
   part({ id: 'f.sinyal.kol', name: 'Sinyal lambası kolu', g, node: N, mat: 'siyah', src: 'FOTO', pos: [FEED.x0 - 10, y0 + 20, z0 + 150], dir: [-1, 0, 0], dist: 160, geo: geo('fsinyalkol', () => fuse(alongX(tr(cyl(34, 70, 3), 0, 0, -60)), tr(rot(cyl(20, 190, 2), -90, [1, 0, 0]), -52, 0, 0), tr(rot(cyl(50, 30, 6), -90, [1, 0, 0]), -52, 190, 0))) });
   part({ id: 'f.sinyal', name: 'Besleyici sinyal lambası', g, node: N, mat: 'led', src: 'FOTO', pos: [FEED.x0 - 62, y0 + 240, z0 + 150], of: 'f.sinyal.kol', note: 'Çubuk bittiğinde yanıp söner.', geo: geo('fsinyal', () => rot(rev([[0, 0], [23, 0], [23, 52], [18, 62], [0, 64]]), -90, [1, 0, 0])) });
   // Ray kilit kolu
-  node({ id: 'n.fkilit', parent: N, pos: [X0 + 640, 96, z0 + 230], axis: [0, 1, 0], kind: 'rot' });
-  part({ id: 'f.kilit', name: 'Ray kilit kolu', g, node: 'n.fkilit', mat: 'kirmizi', src: 'FOTO', pos: [0, 0, 0], dir: F, dist: 120, note: 'Kilit açıkken besleyici ray üzerinde kayar. Kilitlenmeden çalıştırılmaz: eksen kaçar, çubuk sıkışır.', geo: geo('fkilit', () => fuse(rot(cyl(30, 34, 3), -90, [1, 0, 0]), tr(rot(box(130, 16, 22, { f: 5 }), 14, [0, 0, 1]), 66, 34, 0))) });
+  node({ id: 'n.fkilit', parent: 'makine', pos: [X0 - 780 - 150, 13, z0 + 188], axis: [0, 1, 0], kind: 'rot' });
+  part({ id: 'f.kilit', name: 'Ray kilit kolu', g, node: 'n.fkilit', mat: 'kirmizi', src: 'FOTO', pos: [0, 0, 0], dir: F, dist: 120, note: 'Kilit açılınca besleyici enine raylar üzerinde 500 mm yana çekilir. Kilitlenmeden çalıştırılmaz: eksen kaçar, çubuk sıkışır.', geo: geo('fkilit', () => fuse(rot(cyl(30, 34, 3), -90, [1, 0, 0]), tr(rot(box(130, 16, 22, { f: 5 }), 14, [0, 0, 1]), 66, 34, 0))) });
   void comp; void plate; void screwRing;
 };

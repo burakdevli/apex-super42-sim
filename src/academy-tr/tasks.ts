@@ -76,6 +76,14 @@ const PANEL: Task[] = [
     { t: 'Sağ kolondaki üst göstergeyi okuyun: basınç 30 barın altında.', why: 'Pens 18 barın altında tam açılmaz, 20 barın altında çubuk kayabilir.', view: 'pano', tab: 'besleyici', ok: s => s.press < 20 },
     { t: 'Üst regülatörü + yönde çevirip 30 bara getirin. Besleyici sekmesindeki + tuşu veya 3B kol üzerinde tekerlek kullanın.', tab: 'besleyici', auto: [{ k: 'reg', i: 1, v: 30 }], ok: s => s.setPress >= 29 && s.setPress <= 32 && s.press > 27 },
     { t: 'CLAMP tuşuyla pensi bir kez açıp kapatın; basıncın 27 barın üstünde kaldığını doğrulayın.', hint: 'clamp', tap: 'clamp', right: 'pano', ok: (s, e) => e.used.has('clamp') && s.clamp > 0.95 && s.press > 27 }]),
+  P('yanacek', 'Besleyiciyi yana çekme', [{ k: 'job', id: 'pim' }], [
+    { t: 'El kumandasında mavi MANUAL tuşuna basın.', why: 'AUTO modda besleyici kendi başına çubuk yükleyebilir. Elle iş yapmadan önce otomatik çevrim kapatılır.', tab: 'besleyici', view: 'besleyici', auto: [{ k: 'fkey', id: 'manual', on: true }, { k: 'fkey', id: 'manual', on: false }], ok: s => !s.feeder.auto },
+    { t: 'Sol ön ayaktaki kırmızı ray kilit kolunu açın.', why: 'Fener milinin içinde çubuk varsa önce ◀◀ ile geri çekilir. Çubuk içerideyken yana itmek çubuğu eğer.', tab: 'besleyici', view: 'ray', auto: [{ k: 'act', id: 'kilit', v: 0 }], ok: s => !s.feeder.phys.lock },
+    { t: 'Besleyiciyi raylar üzerinde sonuna kadar yana çekin.', tab: 'besleyici', view: 'ray', auto: [{ k: 'act', id: 'yanacek', v: 1 }], ok: s => s.feeder.phys.slide > 499 },
+    { t: 'Fener milinin arkası açıldı. Çekme borusu ucu, silindir ve kılavuz burç bu konumda temizlenir.', why: 'Bu sırada çevrim başlamaz; Cycle Start “Besleyici yana çekili” uyarısı verir.', view: 'arka' },
+    { t: 'Besleyiciyi yerine itin.', tab: 'besleyici', view: 'ray', auto: [{ k: 'act', id: 'yanacek', v: 0 }], ok: s => !s.feeder.phys.out && s.feeder.phys.slide < 1 },
+    { t: 'Kilit kolunu kapatın.', why: 'Kol açık kalırsa itme tepkisi gövdeyi kaydırır. Yeni çubuk burca çarpar ve MLC-202 gelir.', tab: 'besleyici', view: 'ray', auto: [{ k: 'act', id: 'kilit', v: 1 }], ok: s => s.feeder.phys.lock },
+    { t: 'Yeşil AUTO tuşuyla besleyiciyi yeniden otomatiğe alın.', tab: 'besleyici', view: 'besleyici', auto: [{ k: 'fkey', id: 'auto', on: true }, { k: 'fkey', id: 'auto', on: false }], ok: s => s.feeder.auto }]),
 ];
 const LAB: Task[] = ORDERS.map(o => ({ id: `sok-${o.id}`, t: o.t, sec: 1 as const, init: [], order: o.id, steps: [
   { t: `${o.t}: solda adımlar var. Sarı yanan parçalara dokunarak veya “Adımı yap” ile hedefe kadar sökün.`, why: o.why, ok: (_s, e) => e.off.has(o.target) }, { t: 'Şimdi “Ters sırayla tak” ile montajı tamamlayın.', why: 'Cıvatalar çapraz sırayla ve iki kademede sıkılır. Tork değeri adımda yazar.', ok: (_s, e) => e.off.size === 0 }] }));

@@ -18,6 +18,7 @@ interface Fast { key: string; mat: MatId; parts: Part[]; hi: InstancedMesh; lo: 
 const M = new Matrix4(), M2 = new Matrix4(), V = new Vector3(), Q = new Quaternion(), E = new Euler(), ONE = new Vector3(1, 1, 1), C = new Color(), W = new Color(1, 1, 1);
 const D2R = Math.PI / 180;
 
+const IC = new Set(['fener', 'kule1', 'kule2', 'takim']);
 export class PartStore {
   readonly root = new Group();
   readonly parts: Part[] = [];
@@ -31,9 +32,9 @@ export class PartStore {
   private moved = new Set<Part>();
   private styled = new Set<Part>();
   private lodCam = new Vector3(1e9, 0, 0);
-  private lodDirty = true;
+  lodDirty = true;
   /** Son guncellemede golge yenilenmeli mi. */
-  shadowDirty = true; /** Bu ekran boyunun altinda kaba ag kullanilir (piksel). */ lodPx = 70;
+  shadowDirty = true; /** Bu ekran boyunun altinda kaba ag kullanilir (piksel). */ lodPx = 90; /** Kabin kapali: ic parcalar yalniz pencereden gorulebilir. */ shut = false;
   /** Her degisiklikte artar; etiketler buna bakar. */
   rev = 0;
 
@@ -149,8 +150,11 @@ export class PartStore {
   private lod(cam: PerspectiveCamera, viewH: number): void {
     const f = viewH / (2 * Math.tan(cam.fov * D2R / 2)), c = this.lodCam;
     const px = (p: Part): number => { const e = p.world.elements; return (p.r * 2 * f) / Math.max(30, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z)); };
+    // Pencere: kapi cami. Kamera cama yakin ve onundeyse ic parcalar cizilir
+    const wx = c.x + 350, wy = c.y - 1350, wz = c.z - 1000, wd = Math.hypot(wx, wy, wz), ic = this.shut && !(wd < 3600 && wz > wd * 0.35), inside = (p: Part): boolean => IC.has(p.def.g) && !p.node.def.id.startsWith('raf.');
     for (const p of this.parts) {
       if (!p.batch || p.hidden) continue;
+      if (ic && inside(p)) { if (p.shown) { p.shown = false; p.batch.mesh.setVisibleAt(p.slot, false); } continue; }
       V.copy(p.c).applyMatrix4(p.world); const s = (p.r * 2 * f) / Math.max(30, V.distanceTo(c) - p.r);
       const l = s < this.lodPx ? 1 : 0, ids = p.batch.ids.get(p.def.geo)!;
       if (l !== p.lod && ids[0] !== ids[1]) p.batch.mesh.setGeometryIdAt(p.slot, ids[l]);
@@ -160,7 +164,7 @@ export class PartStore {
     for (const g of this.fasts) {
       let h = 0, l = 0;
       for (const p of g.parts) {
-        if (p.hidden || p.ghost > 0) continue;
+        if (p.hidden || p.ghost > 0 || (ic && inside(p))) continue;
         const s = px(p); if (s < 1.6 && p.tint === 0xffffff) continue;
         const lo = g.lo && s < 26 ? g.lo : null, im = lo ?? g.hi, i = lo ? l++ : h++;
         p.world.toArray(im.instanceMatrix.array, i * 16); this.color(p).toArray(im.instanceColor!.array, i * 3);

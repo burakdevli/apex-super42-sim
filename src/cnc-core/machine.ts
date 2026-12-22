@@ -1,6 +1,6 @@
 // NC + PLC cekirdegi: iki kanal, bes dogrusal eksen, C ekseni, iki mil, pens, sogutma, konveyorler.
 // DOM ve Three yok; Web Worker ve Node testlerinde ayni kod calisir.
-import { Feeder, type Bar, type Diag, type FixId, type MatName } from '../fault-engine/feeder.ts';
+import { Feeder, GATE, type Bar, type Diag, type FixId, type MatName } from '../fault-engine/feeder.ts';
 import { Stock, type Shape } from '../machining-csg/stock.ts';
 import { FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
 import { LIM, LIVE, STATIONS, T2_FRONT, type Station } from '../spec/stations.ts';
@@ -181,6 +181,7 @@ export class Machine {
     if (this.state !== 'Ready') return this.state === 'Busy' ? 'Çevrim zaten sürüyor.' : 'Kontrol hazır değil. Alarmı giderip RESET basın.';
     if (this.mode !== 'AUTO' && this.mode !== 'MDI') return 'Cycle Start için AUTO veya MDI modunu seçin.';
     if (this.doorCmd || this.door > 0.02) return 'Kapı açık. Kapatın, sonra Cycle Start basın.';
+    if (this.feeder.phys.out || this.feeder.phys.slide > 0) return 'Besleyici yana çekili. Yerine itip ray kilidini kapatın.';
     const nh = AXES.filter(a => !this.homed[a]); if (nh.length) return `Referans alınmamış eksen var: ${nh.map(a => a.toUpperCase()).join(', ')}. HOME modunda referansa gönderin.`;
     const text = this.mode === 'MDI' ? this.mdiText : this.prog; if (!text.trim()) return this.mode === 'MDI' ? 'MDI satırı boş.' : 'Program boş.';
     this.run(text); return null;
@@ -433,12 +434,13 @@ export class Machine {
   private lastCrash: number[] | null = null;
 
   // ---- Fiziksel mudahaleler (kurtarma adimlari)
-  act(id: FixId | 'kapakAc' | 'kapakKapa', v?: number): string | null {
+  act(id: FixId | 'kapakAc' | 'kapakKapa' | 'yanacek', v?: number): string | null {
     const f = this.feeder, F = f.phys;
     switch (id) {
+      case 'yanacek': if (F.lock) return 'Ray kilidi kapalı. Önce kırmızı kilit kolunu açın.'; if (v === undefined ? !F.out : v > 0) { if (f.bar && f.front > GATE.boru.z - 4) return 'Çubuk fener milinin içinde. Önce MANUAL ve ◀◀ ile geri çekin.'; if (this.state === 'Busy' || this.state === 'FeedHold') return 'Çevrim sürerken besleyici çekilmez.'; F.out = true; } else F.out = false; break; // v: 1 cek, 0 it, yoksa degistir
       case 'capayar': f.set.cap = v ?? f.bar?.shape.d ?? f.mag[0]?.shape.d ?? f.set.cap; break;
       case 'boyayar': f.set.boy = v ?? this.boyOk; break;
-      case 'kilit': F.lock = !F.lock; if (!F.lock) F.dz = 7.5; break;
+      case 'kilit': if (!F.lock && (F.out || F.slide > 0)) return 'Besleyici yana çekili. Önce yerine itin.'; F.lock = v === undefined ? !F.lock : v > 0; if (F.lock && !this.diag) F.dz = 0; break; // ariza yoksa kilit pimi govdeyi eksene oturtur; acikken kayma surme sirasinda olusur (Feeder.advance)
       case 'hizala': F.dz = 0; F.dy = 0; break;
       case 'pahkir': if (f.bar) f.bar.burr = 0; f.mag.forEach(b => { b.burr = 0; }); break;
       case 'degistir': if (!f.drop()) return 'Çubuk hâlâ boruda. Önce ◀◀ ile geri çekin.'; break;
@@ -456,7 +458,7 @@ export class Machine {
   newBars(n: number): Bar[] { return Array.from({ length: n }, () => ({ shape: { ...this.barDef.shape }, len: 750, mat: this.barDef.mat, burr: 0, bend: 0.2 })); }
   /** Cubuk stogunu ve besleyici ayarini ise gore hazirlar. */
   setupBar(shape: Shape, mat: MatName, boy: number, fed: number | null): void {
-    this.barDef = { shape, mat }; const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0 }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
+    this.barDef = { shape, mat }; const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0, slide: 0, out: false }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
     if (fed !== null) { f.bar = f.mag.shift()!; f.front = f.base = fed; f.push = f.back; f.st = 'takip'; }
   }
   /** Kurtarma adimi yapildi mi (durumdan okunur). */
@@ -476,7 +478,7 @@ export class Machine {
     this.reset(); this.diag = null; f.auto = true;
     switch (id) {
       case 'cap': fresh(); f.set.cap = d + 4; break;
-      case 'hiza': fresh(); f.phys.lock = false; f.phys.dz = 7.5; break;
+      case 'hiza': fresh(); f.phys.lock = false; f.phys.dz = -7.5; break;
       case 'capak': fresh(); f.mag.forEach(b => { b.burr = 0.8; }); break;
       case 'egri': fresh(); f.mag[0].bend = 7; if (f.mag.length < 2) f.mag.push(...this.newBars(2)); break;
       case 'pensbasinc': fresh(); this.setPress = 12; break;

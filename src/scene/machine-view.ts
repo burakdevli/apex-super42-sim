@@ -1,5 +1,5 @@
 // Benzetim goruntusunu sahneye uygular: eksenler, lambalar, cubuk, stok, talas, sogutma, temas oklari.
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PointLight, Quaternion, SphereGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PointLight, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
 import type { StockMsg } from '../cnc-core/client.ts';
 import type { CutMsg, PartMsg, Snap } from '../cnc-core/sim.ts';
 import type { MeshData } from '../machining-csg/mesh.ts';
@@ -23,10 +23,10 @@ export class MachineView {
   private stock: Mesh; private stockMat: MeshStandardMaterial; private hu = { value: new Float32Array(32) }; private sMax = 0;
   private bar: Mesh; private hex: Mesh; private sleeve: Mesh; private barMat: MeshStandardMaterial; private mags: InstancedMesh; private magN = -1; private magD = 0;
   private ang = 0; private lang = 0; private wheel = 0; private lid = 0; private vy = 0; private loadT = 0; private slots = ''; private led = new Map<string, string>(); private loose: Loose[] = []; private trayN = 0;
-  private chips: InstancedMesh; private cp = new Float32Array(130 * 11); private cn = 0; private drops: InstancedMesh; private dp = new Float32Array(170 * 7); private dn = 0; private jets: Mesh[] = []; private jetU = { value: 0 }; private air: Mesh; private lamp: PointLight; private arrows = new Group(); private diagId = ''; private live = 0; private burr: Mesh; private nest: Mesh;
+  private chips: InstancedMesh; private cp = new Float32Array(130 * 11); private cn = 0; private drops: InstancedMesh; private dp = new Float32Array(170 * 7); private dn = 0; private jets: Mesh[] = []; private jetU = { value: 0 }; private air: Mesh; private lamp: PointLight; private arrows = new Group(); private gauge = new Group(); private diagId = ''; private live = 0; private burr: Mesh; private nest: Mesh;
   /** Gorunur kesim noktasi (dunya, mm); ses ve kamera kullanir. */
   readonly tip = new Vector3(FACE_X + 30, AX.y, AX.z);
-  xray: XrayMode = 'yok'; screenOn = false; onXray: (on: boolean) => void = () => {};
+  xray: XrayMode = 'yok'; screenOn = false; onXray: (m: XrayMode) => void = () => {};
 
   constructor(store: PartStore, lab: Labels) {
     this.store = store; this.lab = lab; const g = this.group;
@@ -36,27 +36,28 @@ export class MachineView {
     this.barMat = follow(new MeshStandardMaterial({ color: METAL.inox303, metalness: 1, roughness: 0.3 })); patch(this.barMat, { brush: 0.1 }, 'apex-cubuk');
     const cyl = new CylinderGeometry(1, 1, 1, 40); cyl.rotateZ(-Math.PI / 2); cyl.translate(-0.5, 0, 0); const hx = new CylinderGeometry(1, 1, 1, 6).toNonIndexed(); hx.computeVertexNormals(); hx.rotateX(Math.PI / 2 * 0); hx.rotateZ(-Math.PI / 2); hx.rotateX(Math.PI / 2); hx.translate(-0.5, 0, 0);
     this.bar = new Mesh(cyl, this.barMat); this.hex = new Mesh(hx, this.barMat); for (const m of [this.bar, this.hex]) { m.matrixAutoUpdate = false; m.castShadow = true; m.frustumCulled = false; g.add(m); }
-    this.sleeve = new Mesh(new BufferGeometry(), mat('taslanmis')); this.sleeve.matrixAutoUpdate = false; this.sleeve.visible = false; g.add(this.sleeve);
+    this.sleeve = new Mesh(new BufferGeometry(), follow(new MeshStandardMaterial({ color: 0xa3a9ad, metalness: 0.55, roughness: 0.42 }))); this.sleeve.matrixAutoUpdate = false; this.sleeve.visible = false; g.add(this.sleeve);
     this.mags = new InstancedMesh(cyl, this.barMat, 12); this.mags.frustumCulled = false; this.mags.count = 0; g.add(this.mags);
     // Talas: kivrik serit
     const cv = new CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => { const a = i * 0.75, r = 1.7 + i * 0.06; return new Vector3(Math.cos(a) * r, i * 0.42, Math.sin(a) * r); })), cg = new TubeGeometry(cv, 22, 0.42, 4, false); cg.scale(1, 1, 1);
     this.chips = new InstancedMesh(cg, new MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.32, side: DoubleSide }), 130); this.chips.frustumCulled = false; this.chips.count = 130; this.chips.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 130; i++) this.chips.setMatrixAt(i, HID); g.add(this.chips);
-    this.drops = new InstancedMesh(new SphereGeometry(1, 6, 4), new MeshPhysicalMaterial({ color: 0xe7ecd6, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }), 170); this.drops.frustumCulled = false; this.drops.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 170; i++) this.drops.setMatrixAt(i, HID); this.drops.visible = false; g.add(this.drops);
+    this.drops = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshPhysicalMaterial({ color: 0xe7ecd6, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }), 170); this.drops.frustumCulled = false; this.drops.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < 170; i++) this.drops.setMatrixAt(i, HID); this.drops.visible = false; g.add(this.drops);
     const jm = new MeshStandardMaterial({ color: 0xe9eed8, roughness: 0.15, transparent: true, opacity: 0.7, depthWrite: false }); jm.onBeforeCompile = s => { s.uniforms.uT = this.jetU; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; transformed.xz *= 1. + .28*sin(position.y*26. - uT*46.) * (.3 + position.y + .5);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <opaque_fragment>', 'diffuseColor.a *= .55 + .35*sin(vP.y*40. - uT*60. + vP.x*3.);\n#include <opaque_fragment>'); };
     for (let i = 0; i < 2; i++) { const j = new Mesh(new CylinderGeometry(3.4, 2.6, 1, 10, 12), jm); j.matrixAutoUpdate = false; j.visible = false; j.frustumCulled = false; g.add(j); this.jets.push(j); }
     this.air = new Mesh(new ConeGeometry(16, 1, 16, 1, true), new MeshBasicMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.1, depthWrite: false, side: DoubleSide })); this.air.matrixAutoUpdate = false; this.air.visible = false; g.add(this.air);
     this.lamp = new PointLight(0xf1f6ff, 0, 2.6, 1.6); this.lamp.position.set(-20, 1800, 700); g.add(this.lamp);
-    this.arrows.renderOrder = 20; g.add(this.arrows);
+    this.arrows.renderOrder = 20; g.add(this.arrows, this.gauge);
     this.burr = new Mesh(new CylinderGeometry(1, 0.86, 1.4, 24, 1, true), mat('celik')); this.nest = new Mesh(cg, new MeshStandardMaterial({ color: 0xb9bec2, metalness: 1, roughness: 0.3 })); for (const m of [this.burr, this.nest]) { m.matrixAutoUpdate = false; m.visible = false; m.frustumCulled = false; g.add(m); }
   }
   /** Ana dongu: goruntu geldi. */
   private sig = '';
   /** Yeni anlik goruntu. Gorunen bir sey degistiyse true: bos makinede kare cizilmez. */
   apply(s: Snap): boolean {
-    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots)].join('|');
+    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots)].join('|');
     if (k === this.sig) return false; this.sig = k; this.live = 3; return true;
   }
-  setStock(d: StockMsg | null): void { this.stock.visible = !!d; if (!d) return; this.geo(this.stock, d); this.sMax = d.sMax; this.hu.value.set(d.holes); this.live = 3; }
+  private hasStock = false;
+  setStock(d: StockMsg | null): void { this.hasStock = !!d; this.stock.visible = !!d; if (!d) return; this.geo(this.stock, d); this.sMax = d.sMax; this.hu.value.set(d.holes); this.live = 3; }
   private geo(m: Mesh, d: MeshData): void { m.geometry.dispose(); const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(d.pos, 3)); g.setAttribute('normal', new BufferAttribute(d.nor, 3)); g.setIndex(new BufferAttribute(d.idx, 1)); m.geometry = g; }
   wake(): void { this.live = Math.max(this.live, 2); }
   spinWheel(n: number): void { this.wheel += n * Math.PI / 50; this.live = 3; }
@@ -77,11 +78,12 @@ export class MachineView {
 
   /** Rontgen: gruplari saydamlastirir. Sokulmus parcaya dokunmaz. */
   setXray(m: XrayMode): void {
-    if (m === this.xray) return; this.xray = m; this.onXray(m !== 'yok'); const kap = 0.1;
+    if (m === this.xray) return; this.xray = m; this.onXray(m); const kap = 0.1;
+    const ag = m === 'tam' && this.s?.diag?.view === 'pens'; this.sleeveGhost = ag; // temas pensin icinde: pens de saydam
     for (const p of this.store.parts) {
       const g = p.def.g, id = this.store.owner(p).def.id; let v = 0;
       if (m === 'kabin' || m === 'tam') { if (g === 'kabin' || g === 'konsol') v = kap; if (/^(k1koruk|k2koruk)$/.test(id)) v = m === 'tam' ? kap : 0; }
-      if (m === 'besleyici' || m === 'tam') { if (g === 'robust' && !/^f\.(vkanal|itici|burc|fotosel|kilit|ray|hmi|kumanda|kizak|kayis)/.test(id)) v = kap; if (g === 'fener' && !/^(pens|cekmeborusu)$/.test(id)) v = 0.14; if (id === 'cekmeborusu') v = 0.3; if (g === 'kabin') v = kap; }
+      if (m === 'besleyici' || m === 'tam') { if (g === 'robust' && !/^f\.(vkanal|itici|burc|fotosel|kilit|ray|hmi|kumanda|kizak|kayis)/.test(id)) v = kap; if (g === 'fener' && !/^(pens|cekmeborusu)$/.test(id)) v = 0.14; if (id === 'cekmeborusu') v = 0.3; if (ag && id === 'pens') v = 0.75; if (g === 'kabin') v = kap; }
       if (p.ghost !== v) { p.ghost = v; this.store.style(p); }
     }
   }
@@ -101,11 +103,12 @@ export class MachineView {
     this.n('n.wheel', this.wheel); this.n('n.feed', FEED_POS[s.knob.feed].a * D2R); this.n('n.spin', SPIN_POS[s.knob.spin].a * D2R); this.n('n.rap', RAP_POS[s.knob.rap].a * D2R); this.n('n.key', s.keySw ? Math.PI / 2 : 0); this.n('n.cover', s.cover * 2.5); this.n('n.estop', s.estop ? -4 : 0);
     const G = (p: number): number => (-135 + (Math.max(0, Math.min(72, p)) / 70) * 270) * D2R; this.n('n.ibre1', G(s.press)); this.n('n.ibre2', G(s.sys)); this.n('n.reg1', (s.setPress / 70) * 9); this.n('n.reg2', (s.setSys / 70) * 9);
     this.lights(s, now); this.tools(s); this.material(s); this.parts(s, dt); this.contacts(s, now);
-    const dz = F.phys.dz; if (dz !== this.shift) { this.shift = dz; for (const p of this.store.parts) if (p.def.g === 'robust') { p.ex.z = dz; this.store.touch(p); } }
-    if (this.screenOn) { const h = this.lab.screen; if (h.dirty) { h.dirty = false; this.lab.drawScreen(h.ops, s.power); } this.robust(s); }
+    this.n('fray', F.phys.slide - F.phys.dz);
+    // Ekran dokulari: yakinda saniyede ~10, okunamayacak uzaklikta ~1,5 yenileme
+    if (this.screenOn && now - this.scrAt > (this.far ? 700 : 90)) { const h = this.lab.screen; this.scrAt = now; if (h.dirty) { h.dirty = false; this.lab.drawScreen(h.ops, s.power); } this.robust(s); }
     return true;
   }
-  private shift = 0;
+  private sleeveGhost = false; private scrAt = 0; /** Kamera ekranlardan uzak. */ far = false;
   private moving(s: Snap): boolean { return s.rpm > 0.5 || s.lrpm > 0.5 || this.loose.some(l => l.st !== 'tava') || s.alarms.length > 0 || !!s.diag || s.state === 'Busy' || s.feeder.st === 'yukleniyor' || Math.abs(this.lid - (s.feeder.lid ? 1 : 0)) > 1e-3; }
   private hood(a: number): void {
     this.n('fkapak', a); const y0 = AX.y, z0 = AX.z, P = [y0 + 14, z0 + 176], H = [y0 + 4, z0 - 200], w = [372, 150], c = Math.cos(a), si = Math.sin(a), hy = H[0] + w[1] * c - w[0] * si, hz = H[1] + w[1] * si + w[0] * c, dy = hy - P[0], dz = hz - P[1], L = Math.hypot(dy, dz), r = Math.atan2(dz, dy);
@@ -133,7 +136,7 @@ export class MachineView {
   private material(s: Snap): void {
     const F = s.feeder, b = F.bar, mil = this.store.nodes.get('mil')!, d = b?.d ?? F.magD, hexa = b?.kind === 'altikose', R = hexa ? d / Math.sqrt(3) : d / 2, col = METAL[b?.mat ?? s.mat] ?? METAL.inox303; this.barMat.color.setHex(col); this.stockMat.color.setHex(METAL[s.mat] ?? METAL.inox303);
     // Milin dugum matrisi bu karede guncellenmemis olabilir: acidan kurulur
-    const spin = M.makeRotationX(this.ang).setPosition(0, AX.y, AX.z).clone(); void mil; const inPens = this.stock.visible && s.z0 > -9000;
+    const spin = M.makeRotationX(this.ang).setPosition(0, AX.y, AX.z).clone(); void mil; const off = F.front <= -111 && !!b, inPens = this.hasStock && s.z0 > -9000 && !off; this.stock.visible = inPens; // cubuk pense girmeden once kaciklik ve egrilik butun cubukta gorunur
     this.stock.matrix.copy(spin).multiply(M.makeTranslation(FACE_X + s.z0, 0, 0)); this.stock.matrixWorldNeedsUpdate = true;
     const mesh = hexa ? this.hex : this.bar, other = hexa ? this.bar : this.hex; other.visible = false; mesh.visible = !!b;
     if (b) {
@@ -143,7 +146,7 @@ export class MachineView {
     this.burr.visible = !!b && b.burr > 0.3 && !inPens; if (b && this.burr.visible) { this.burr.matrix.makeTranslation(FACE_X + F.front - 0.7, AX.y + F.err[0], AX.z + F.err[1]).multiply(M.makeRotationZ(-Math.PI / 2)).scale(S.set(R + b.burr, 1, R + b.burr)); this.burr.matrixWorldNeedsUpdate = true; }
     this.nest.visible = F.phys.nest > 0.05; if (this.nest.visible) { this.nest.matrix.copy(spin).multiply(M.makeTranslation(FACE_X + 6, 0, 0)).multiply(new Matrix4().makeRotationZ(-Math.PI / 2)).scale(S.setScalar((R + 6) / 2.2 * Math.min(1, F.phys.nest + 0.3))); this.nest.matrixWorldNeedsUpdate = true; }
     // Pens agzi: cubuk capina uyan burc
-    const pr = d / 2; if (Math.abs(pr - this.sleeveR) > 0.05) { this.sleeveR = pr; this.sleeve.geometry.dispose(); this.sleeve.geometry = collet(pr, hexa); } const op = (1 - s.clamp) * 0.2; this.sleeve.matrix.copy(spin).multiply(M.makeTranslation(FACE_X - 2.4 * s.clamp + 0.1, 0, 0)).scale(S.set(1, 1 + op / Math.max(4, pr), 1 + op / Math.max(4, pr))); this.sleeve.matrixWorldNeedsUpdate = true; const pe = this.store.byId.get('pens')!; this.sleeve.visible = !pe.hidden && pe.off === 0;
+    const pr = d / 2; if (Math.abs(pr - this.sleeveR) > 0.05) { this.sleeveR = pr; this.sleeve.geometry.dispose(); this.sleeve.geometry = collet(pr, hexa); } const op = (1 - s.clamp) * 0.2; this.sleeve.matrix.copy(spin).multiply(M.makeTranslation(FACE_X - 2.4 * s.clamp + 0.1, 0, 0)).scale(S.set(1, 1 + op / Math.max(4, pr), 1 + op / Math.max(4, pr))); this.sleeve.matrixWorldNeedsUpdate = true; const pe = this.store.byId.get('pens')!; this.sleeve.visible = !pe.hidden && pe.off === 0 && !this.sleeveGhost;
     if (this.magN !== F.mag || this.magD !== F.magD || this.loadT > 0) {
       this.magN = F.mag; this.magD = F.magD; const r = F.magD / 2, T = this.store.nodes.get('ftabla')!; this.mags.count = Math.min(12, F.mag); const k = Math.min(1, this.loadT / 1.5);
       for (let i = 0; i < this.mags.count; i++) { M.copy(T.world); let z = -22 - r - i * (2 * r + 0.6) - (this.loadT > 0 ? 0 : 0), y = r - 6; if (i === 0 && this.loadT > 0) { z = z + (222 + r - 22) * k * 0.98; y -= Math.max(0, k - 0.3) * (36 + r); } this.mags.setMatrixAt(i, M.multiply(new Matrix4().makeTranslation(375, y, z)).scale(S.set(750, r, r))); } this.mags.instanceMatrix.needsUpdate = true;
@@ -176,7 +179,7 @@ export class MachineView {
     if (cool) {
       any = true; this.jetU.value += dt; const N: P3[] = [[-150, AX.y + 74, AX.z - 34], [-120, AX.y + 84, AX.z + 18]], T = c.on > 0 ? this.tip : V.set(FACE_X + 26, AX.y + 8, AX.z).clone(); this.jets.forEach((j, i) => this.beam(j, N[i], [T.x, T.y + (c.on > 0 ? 0 : 1), T.z], 1));
       for (let k = 0; k < 3; k++) this.emit(this.dp, D, this.dn++, 7, [T.x, T.y, T.z, (Math.random() - 0.35) * 900, Math.random() * 700 - 120, (Math.random() - 0.5) * 1000, 0.22 + Math.random() * 0.2]);
-      for (let i = 0; i < D; i++) { const o = i * 7, p = this.dp; if (p[o + 6] <= 0) { this.drops.setMatrixAt(i, HID); continue; } p[o + 6] -= dt; p[o + 4] -= 9800 * dt; p[o] += p[o + 3] * dt; p[o + 1] += p[o + 4] * dt; p[o + 2] += p[o + 5] * dt; const z = 1 + (i % 4) * 0.45; this.drops.setMatrixAt(i, M.makeScale(z, z * 1.6, z).setPosition(p[o], p[o + 1], p[o + 2])); } this.drops.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < D; i++) { const o = i * 7, p = this.dp; if (p[o + 6] <= 0) { this.drops.setMatrixAt(i, HID); continue; } p[o + 6] -= dt; p[o + 4] -= 9800 * dt; p[o] += p[o + 3] * dt; p[o + 1] += p[o + 4] * dt; p[o + 2] += p[o + 5] * dt; const z = 0.35 + (i % 4) * 0.17; this.drops.setMatrixAt(i, M.makeScale(z, z * (1.2 + Math.abs(p[o + 4]) * 0.0012), z).setPosition(p[o], p[o + 1], p[o + 2])); } this.drops.instanceMatrix.needsUpdate = true;
     }
     const ai = s.tg.air && s.power; if (ai !== this.airOn) { this.airOn = ai; this.air.visible = ai; any = true; if (ai) this.beam(this.air, [-140, AX.y + 70, AX.z + 62], [FACE_X + 20, AX.y + 6, AX.z], 1); } return any;
   }
@@ -186,9 +189,15 @@ export class MachineView {
   /** Sikisma: temas noktalari ve kuvvet yonleri. */
   private contacts(s: Snap, now: number): void {
     const id = this.showContacts && s.diag ? s.diag.id + s.diag.contacts.length : ''; if (id !== this.diagId) {
-      this.diagId = id; this.arrows.clear(); if (s.diag && id) for (const c of s.diag.contacts) {
-        const L = 46 + 40 * c.f, mt = new MeshBasicMaterial({ color: c.f > 0.75 ? 0xff3a24 : 0xffa51f, depthTest: false, transparent: true, toneMapped: false }), a = new Group(), sh = new Mesh(new CylinderGeometry(1.9, 1.9, L - 15, 10), mt), hd = new Mesh(new ConeGeometry(5.4, 15, 16), mt), ring = new Mesh(new SphereGeometry(4.2, 16, 12), mt); sh.position.y = -(L - 15) / 2 - 15; hd.position.y = -7.5; for (const q of [sh, hd, ring]) { q.renderOrder = 20; a.add(q); } a.position.set(...c.p); a.quaternion.setFromUnitVectors(UPV, new Vector3(...c.n).normalize()); this.arrows.add(a);
+      this.diagId = id; for (const a of [this.arrows, this.gauge]) { a.traverse(o => { if (o instanceof Mesh && o.geometry !== this.bar.geometry) { o.geometry.dispose(); if (o.material !== this.barMat) (o.material as Material).dispose(); } }); a.clear(); }
+      const ink = (color: number, opacity = 1): MeshBasicMaterial => new MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity, toneMapped: false });
+      if (s.diag && id) for (const c of s.diag.contacts) {
+        const L = 26 + 24 * c.f, mt = ink(c.f > 0.75 ? 0xff3a24 : 0xffa51f), a = new Group(), sh = new Mesh(new CylinderGeometry(1.1, 1.1, L - 9, 10), mt), hd = new Mesh(new ConeGeometry(3.2, 9, 16), mt), ring = new Mesh(new SphereGeometry(2, 16, 12), mt); sh.position.y = -(L - 9) / 2 - 9; hd.position.y = -4.5; for (const q of [sh, hd, ring]) { q.renderOrder = 20; a.add(q); } a.position.set(...c.p); a.quaternion.setFromUnitVectors(UPV, new Vector3(...c.n).normalize()); this.arrows.add(a);
       }
+      // Gecis agzi (mavi daire ve eksen) ile cubugun gercek yeri (kirmizi daire ve eksen): kaciklik dogrudan gorunur
+      const G = id ? s.diag?.geo : null, add = (m: Mesh, x: number, y: number, z: number, ax: 'x' | 'z'): void => { m.position.set(x, y, z); if (ax === 'x') m.rotation.z = Math.PI / 2; else m.rotation.y = Math.PI / 2; m.renderOrder = 19; this.gauge.add(m); };
+      if (G) for (const [r, y, z, c] of [[G.r, 0, 0, 0x4fd0ff], [G.rb, G.y, G.z, 0xff3a24]] as const) { add(new Mesh(new TorusGeometry(r, 0.45, 8, 72), ink(c)), G.x, AX.y + y, AX.z + z, 'z'); add(new Mesh(new CylinderGeometry(0.3, 0.3, 230, 6), ink(c, 0.8)), G.x - 45, AX.y + y, AX.z + z, 'x'); }
+      const W = id ? s.diag?.twin : null; if (W) for (const [y, z] of W.at) { const m = new Mesh(this.bar.geometry, this.barMat); m.position.set(W.x, AX.y + y, AX.z + z); m.scale.set(750, W.r, W.r); this.gauge.add(m); }
     }
     if (this.arrows.children.length) { const k = 1 + Math.sin(now / 170) * 0.09; for (const a of this.arrows.children) a.scale.setScalar(k); }
   }

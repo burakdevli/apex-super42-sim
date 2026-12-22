@@ -11,7 +11,7 @@ import { JOB, JOBS, type Job } from './programs.ts';
 
 export type Cmd =
   | { k: 'key'; id: string; on: boolean } | { k: 'type'; s: string } | { k: 'knob'; id: 'feed' | 'spin' | 'rap'; i: number } | { k: 'wheel'; n: number } | { k: 'fkey'; id: string; on: boolean } | { k: 'fset'; id: 'cap' | 'boy' | 'tork'; v: number }
-  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: FixId; v?: number } | { k: 'mount'; slot: number; tool: string | null }
+  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: FixId | 'yanacek'; v?: number } | { k: 'mount'; slot: number; tool: string | null }
   | { k: 'door' } | { k: 'speed'; v: number } | { k: 'prog'; name: string; text: string } | { k: 'open'; name: string } | { k: 'stock'; shape: Shape; mat: 'inox303' | 'inox304' | 'pirinc' } | { k: 'wear'; no: number; x: number; z: number } | { k: 'fast'; line: number } | { k: 'air'; v: number };
 export interface PartMsg { id: number; name: string; job: string; mat: string; ok: boolean; r: Reading[]; len: number }
 /** Kesilme aninda gorunen govde. */

@@ -40,3 +40,14 @@ test('besleyici kumandasi ve regulatorler 3B ve 2B calisir', async ({ page }) =>
   for (const id of ['manual', 'yukari', 'geri', 'ileri', 'asagi', 'auto']) { const at = await page.evaluate(k => { const a = (window as any).apex, p = a.store.byId.get(`p.${k}`), b = a.store.bounds([p]), v = b.getCenter(b.min.clone()).multiplyScalar(0.001).project(a.stage.camera), r = a.stage.renderer.domElement.getBoundingClientRect(); return [r.left + (v.x * 0.5 + 0.5) * r.width, r.top + (0.5 - v.y * 0.5) * r.height]; }, id); await log(page); await page.mouse.click(at[0], at[1]); const g = await log(page); if (!g.includes(`p.${id}`)) bad.push(`${id} -> ${g}`); }
   expect(bad).toEqual([]); temiz(page); void git;
 });
+test('makine ustundeki 3B kumandalar durumu gercekten degistirir', async ({ page }) => {
+  await ac(page, '#calistirma'); const bad: string[] = [];
+  // [parca, durum, bakis yonu, once ayarla]
+  const K: [string, string, [number, number, number]][] = [['f.estop', 's.feeder.estop', [0, 1, 0.6]], ['f.salter', 's.feeder.power', [0, 0, 1]], ['f.kilit', 's.feeder.phys.lock', [-0.4, 0.8, 1]], ['f.kapak', 's.feeder.lid', [0, 0.4, 1]], ['pk.rocker', 's.tg.belt', [0, 0.5, 1]], ['tk.kutu.s', 's.tg.chip', [0, 1, 0.4]], ['tk.kutu.e', 's.tg.chip', [0, 1, 0.4]], ['kapi', 's.doorCmd', [0, 0.1, 1]]];
+  const oku = (e: string): Promise<unknown> => page.evaluate(x => x.split('.').slice(1).reduce((a: any, k) => a[k], (window as any).apex.sim.s), e);
+  for (const [id, st, d] of K) {
+    const at = await page.evaluate(async ([k, f]) => { const a = (window as any).apex, p = a.store.parts.find((q: any) => q.def.id === k) ?? a.store.parts.find((q: any) => q.def.id.startsWith(k)), b = a.store.bounds([p]), c = b.getCenter(b.min.clone()).multiplyScalar(0.001), n = Math.max(0.35, p.r * 0.0035), D = f as number[], L = Math.hypot(...D); a.stage.go({ p: [c.x + D[0] / L * n, c.y + D[1] / L * n, c.z + D[2] / L * n], t: [c.x, c.y, c.z] }, 0); await new Promise(r => setTimeout(r, 500)); const r = a.stage.renderer.domElement.getBoundingClientRect(); for (const [x, y] of [[0, 0], [0, 0.03], [0, -0.03], [0.03, 0], [-0.03, 0], [0.08, 0], [-0.08, 0], [0, 0.1], [0, -0.1], [0.15, 0.15], [-0.15, 0.15]]) { const X = r.left + r.width * (0.5 + x), Y = r.top + r.height * (0.5 + y), h = a.app.pick(X, Y); if (h && (h.part === p || (k === 'kapi' && h.part.node.def.id === 'kapi'))) return [X, Y]; } return null; }, [id, d] as const);
+    if (!at) { bad.push(`${id}: gorunmuyor`); continue; } const a = await oku(st); await page.mouse.click(at[0], at[1]); await page.waitForTimeout(450); const b = await oku(st); if (JSON.stringify(a) === JSON.stringify(b)) bad.push(`${id}: ${st} degismedi (${a})`); if (id === 'f.estop' || id === 'f.salter') { await page.mouse.click(at[0], at[1]); await page.waitForTimeout(300); }
+  }
+  expect(bad).toEqual([]); temiz(page);
+});
