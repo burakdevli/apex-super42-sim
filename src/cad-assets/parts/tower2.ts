@@ -25,12 +25,12 @@ export default (): void => {
   const bx = FACE_X + T2_FRONT;
   part({ id: 'delikblok', name: 'Delik takımı bloğu (5 × Ø25)', g, node: 't2x', mat: 'gri', pos: [bx, AX.y, AX.z], dir: U, dist: 360, src: 'FOY', note: 'Beş adet Ø25 yuva, 45 mm aralık. Yuva ekseni fener mili ekseniyle çakışmazsa matkap büyük deler.',
     geo: geo('delikblok', () => {
-      let b = fuse(tr(box(100, 80, 236, { rv: 6, f: 3 }), 50, 0, 0), tr(box(90, 200, 200, { rv: 8, f: 2 }), 75, -138, 0), tr(box(150, 26, 232, { rv: 8, f: 2 }), 95, -227, 0));
+      let b = fuse(tr(box(100, 80, 214, { rv: 6, f: 3 }), 50, 0, 0), tr(box(90, 200, 200, { rv: 8, f: 2 }), 75, -138, 0), tr(box(150, 26, 214, { rv: 8, f: 2 }), 95, -227, 0));
       for (let k = 0; k < 5; k++) { b = cut(b, tr(alongX(cyl(25.02, 200)), -20, 0, (k - 2) * 45)); }
       return cut(b, tr(box(60, 120, 150, { rv: 18 }), 130, -140, 0));
     }) });
   const b12 = shc(12, 50), b8 = shc(8, 25);
-  bolts({ id: 'delikblok.v', for: 'delikblok', geo: b12.geo, fast: b12.fast, g, node: 't2x', dir: U, at: [-100, 0, 100].flatMap(z => [bx + 150].map(x => [x, AX.y - 214, AX.z + z] as V3)).concat([[bx + 34, AX.y - 214, AX.z - 108], [bx + 34, AX.y - 214, AX.z + 108]]) });
+  bolts({ id: 'delikblok.v', for: 'delikblok', geo: b12.geo, fast: b12.fast, g, node: 't2x', dir: U, at: [-92, 0, 92].flatMap(z => [bx + 150].map(x => [x, AX.y - 214, AX.z + z] as V3)).concat([[bx + 34, AX.y - 214, AX.z - 98], [bx + 34, AX.y - 214, AX.z + 98]]) });
   STATIONS.filter(s => s.tower === 2).forEach((s, k) => {
     node({ id: s.node, parent: 't2x', pos: [FACE_X + s.o[0], AX.y, AX.z + s.o[2]], kind: 'fix' });
     for (const [i, x] of [26, 72].entries()) part({ id: `delik.s${k + 1}.${i + 1}`, name: `Kovan sıkma cıvatası T${s.no}`, g, node: 't2x', mat: 'oksit', geo: b8.geo, fast: { ...b8.fast, torque: 20 }, pos: [bx + x, AX.y + 40, AX.z + s.o[2]], rot: [-90, 0, 0], dir: U, dist: 60 });

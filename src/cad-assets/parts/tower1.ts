@@ -45,43 +45,43 @@ export default (): void => {
   part({ id: 'k1koruk', name: 'Kule 1 teleskopik koruma', g, node: 't1x', mat: 'paslanmaz', pos: [cx, 800, 40], dir: F, dist: 380, src: 'VARSAYIM', note: 'Talaşın X raylarına ve vidalı mile girmesini önler.', geo: geo('k1koruk', () => fuse(...[0, 1, 2].map(i => tr(cut(box(372 - i * 12, 150, 60), tr(box(366 - i * 12, 160, 60), 0, -6, -3)), 0, -i * 5, i * 38 - 30)))) });
 
   // Torna kateri blogu: kare yuvalar, sagdan setuskurlu
-  const by = AX.y + 125, X: V3 = [1, 0, 0];
+  const by = AX.y + 131, X: V3 = [1, 0, 0];
   part({ id: 'kater', name: 'Torna kateri bloğu (4 × 20 mm)', g, node: 't1y', mat: 'celik', pos: [FACE_X, by, AX.z], dir: F, dist: 200, src: 'FOY', note: 'Dört adet 20×20 mm kater taşır. Uç yüksekliği eksene 0,05 mm içinde olmalıdır; altta kalırsa alın ortasında meme bırakır.',
     geo: geo('kater', () => {
       let b = tr(box(68, 184, 152, { rv: 4, f: 2 }), 28, 0, -114);
-      for (let k = 0; k < 4; k++) { const y = 67.5 - 45 * k; b = cut(b, tr(box(20.4, 20.6, 200), 13.2, y - 10, -114)); for (const z of [-60, -100, -140]) b = cut(b, tr(alongX(cyl(8.6, 60)), 20, y - 10, z)); }
+      for (let k = 0; k < 4; k++) { const y = 61.5 - 41 * k; b = cut(b, tr(box(20.4, 20.6, 200), 13.2, y - 10, -114)); for (const z of [-60, -100, -140]) b = cut(b, tr(alongX(cyl(8.6, 60)), 20, y - 10, z)); }
       return b;
     }) });
   const b10 = shc(10, 40), b8 = shc(8, 25);
-  bolts({ id: 'kater.v', for: 'kater', geo: b10.geo, fast: b10.fast, g, node: 't1y', dir: F, at: [[50, 82], [50, 22], [50, -38], [50, -82]].map(([x, y]) => [FACE_X + x, by + y, AX.z - 38] as V3) });
+  bolts({ id: 'kater.v', for: 'kater', geo: b10.geo, fast: b10.fast, g, node: 't1y', dir: F, at: [[50, 77], [50, 31], [50, -10], [50, -51]].map(([x, y]) => [FACE_X + x, by + y, AX.z - 38] as V3) });
   STATIONS.filter(s => s.kind === 'torna').forEach((s, k) => {
     node({ id: s.node, parent: 't1y', pos: [FACE_X + s.o[0], AX.y + s.o[1], AX.z + s.o[2]], kind: 'fix' });
     for (const [i, z] of [-60, -100, -140].entries()) part({ id: `kater.s${k + 1}.${i + 1}`, name: `Kater sıkma cıvatası T${k + 1}`, g, node: 't1y', mat: 'oksit', geo: b8.geo, fast: { ...b8.fast, torque: 20 }, pos: [FACE_X + 62, AX.y + s.o[1] - 10, AX.z + z], rot: [0, 90, 0], dir: X, dist: 60 });
   });
 
   // Canli takim kutusu
-  const cy = AX.y - 102.5;
-  part({ id: 'canlikutu', name: 'Canlı takım kutusu 4+4 ER25', g, node: 't1y', mat: 'gri', pos: [FACE_X, cy, AX.z], dir: F, dist: 300, need: ['canlikapak', 'cmotor'], src: 'YAZISMA', note: 'Tek motor sekiz mili birden döndürür: dört radyal, dört eksenel. Bakım yedeği: rulman, dişli ve mil için en az 5 adet.',
+  const cy = AX.y - 102.5, KX = FACE_X + LIVE.boxX0 - 5;
+  part({ id: 'canlikutu', name: 'Canlı takım kutusu 4+4 ER25', g, node: 't1y', mat: 'gri', pos: [KX, cy, AX.z], dir: F, dist: 300, need: ['canlikapak', 'cmotor'], src: 'YAZISMA', note: 'Tek motor sekiz mili birden döndürür: dört radyal, dört eksenel. Bakım yedeği: rulman, dişli ve mil için en az 5 adet.',
     geo: geo('canlikutu', () => {
       let b = tr(box(130, 254, 130, { rv: 8, f: 3 }), 70, 0, -130);
       b = cut(b, tr(box(96, 220, 100, { f: 0 }), 70, 0, -126), tr(box(84, 206, 60), 130, 0, -128));
-      for (let k = 0; k < 4; k++) { const y = 90 - 60 * k; b = cut(b, tr(cyl(48, 60), LIVE.radialX, y, -100), tr(alongX(cyl(48, 60)), -20, y, LIVE.axialZ)); }
+      for (let k = 0; k < 4; k++) { const y = 90 - 60 * k; b = cut(b, tr(cyl(48, 60), 70, y, -100), tr(alongX(cyl(48, 60)), -20, y, LIVE.axialZ)); }
       return b;
     }) });
   const b12 = shc(12, 50);
-  bolts({ id: 'canlikutu.v', for: 'canlikutu', geo: b12.geo, fast: b12.fast, g, node: 't1y', dir: F, at: ([[16, 112], [124, 112], [16, -112], [124, -112]] as const).map(([x, y]) => [FACE_X + x, cy + y, AX.z + LIVE.boxFront] as V3) });
-  part({ id: 'canlikapak', name: 'Dişli kutusu yan kapağı', g, node: 't1y', mat: 'aluminyum', pos: [FACE_X + 135, cy, AX.z - 130], dir: X, dist: 190, need: ['cmotor'], note: 'Altındaki conta kaçırırsa dişli yağı bor yağına karışır.', geo: geo('canlikapak', () => cut(tr(box(12, 246, 122, { f: 2 }), 6, 0, 0), alongX(tr(cyl(72, 40), 0, 0, -10)))) });
+  bolts({ id: 'canlikutu.v', for: 'canlikutu', geo: b12.geo, fast: b12.fast, g, node: 't1y', dir: F, at: ([[16, 112], [124, 112], [16, -112], [124, -112]] as const).map(([x, y]) => [KX + x, cy + y, AX.z + LIVE.boxFront] as V3) });
+  part({ id: 'canlikapak', name: 'Dişli kutusu yan kapağı', g, node: 't1y', mat: 'aluminyum', pos: [KX + 135, cy, AX.z - 130], dir: X, dist: 190, need: ['cmotor'], note: 'Altındaki conta kaçırırsa dişli yağı bor yağına karışır.', geo: geo('canlikapak', () => cut(tr(box(12, 246, 122, { f: 2 }), 6, 0, 0), alongX(tr(cyl(72, 40), 0, 0, -10)))) });
   const b6 = shc(6, 20);
-  bolts({ id: 'canlikapak.v', for: 'canlikapak', geo: b6.geo, fast: b6.fast, g, node: 't1y', dir: X, at: [[-52, 114], [52, 114], [-52, 0], [52, 0], [-52, -114], [52, -114]].map(([z, y]) => [FACE_X + 147, cy + y, AX.z - 130 + z] as V3) });
-  servo({ id: 'cmotor', name: 'Canlı takım motoru 2,4 kW', g, node: 't1y', f: 130, len: 200, pos: [FACE_X + 147, cy, AX.z - 130], rot: [0, 0, 0], dir: X, note: 'Sekiz canlı mili döndüren servo. Kılavuz çekerken devir ile ilerleme elektronik olarak eşlenir.' });
+  bolts({ id: 'canlikapak.v', for: 'canlikapak', geo: b6.geo, fast: b6.fast, g, node: 't1y', dir: X, at: [[-52, 114], [52, 114], [-52, 0], [52, 0], [-52, -114], [52, -114]].map(([z, y]) => [KX + 147, cy + y, AX.z - 130 + z] as V3) });
+  servo({ id: 'cmotor', name: 'Canlı takım motoru 2,4 kW', g, node: 't1y', f: 130, len: 150, pos: [KX + 147, cy, AX.z - 130], rot: [0, 0, 0], dir: X, note: 'Sekiz canlı mili döndüren servo. Kılavuz çekerken devir ile ilerleme elektronik olarak eşlenir.' });
 
   // Ic disli dizisi: her mil hizasinda bir konik disli cifti, aralarda duz disli
   const gear = (d: number, w: number, z: number, bore: number): any => { let b = cyl(d, w, 1); const T = []; for (const [x, y] of ring(z, d)) T.push(tr(cyl(d * Math.PI / z * 0.52, w + 2), x, y, -1)); return cut(b, ...T, tr(cyl(bore, w + 4), 0, 0, -2)); };
   const gG = geo('canlidisli', () => alongX(gear(58, 16, 22, 18))), gB = geo('canlikonik', () => { let b = rev([[9, 0], [20, 0], [13, 11], [9, 11]]); for (const [x, y] of ring(16, 36)) b = cut(b, rot(tr(cyl(3.4, 26), 0, 0, -8), 0, [0, 0, 1]).rotate(-34, [0, 0, 0], [-y, x, 0]).translate([x, y, 0])); return b; });
   STATIONS.filter(s => s.kind === 'radyal').forEach((s, k) => {
     const y = AX.y + s.o[1];
-    part({ id: `cdisli${k + 1}`, name: `Tahrik dişlisi ${k + 1}`, g, node: 't1y', mat: 'celik', pos: [FACE_X + 104, y, AX.z - 130], dir: X, dist: 150, need: ['canlikapak'], src: 'YAZISMA', note: 'Aşınan dişli canlı takımda titreşim ve boşluk yapar. Şartnamede 5 yedek istenir.', geo: gG });
-    part({ id: `cmil${k + 1}`, name: `Tahrik mili ${k + 1}`, g, node: 't1y', mat: 'taslanmis', pos: [FACE_X + 24, y, AX.z - 130], dir: X, dist: 260, need: [`cdisli${k + 1}`], src: 'YAZISMA', geo: geo('cmil', () => alongX(rev([[0, 0], [8, 0], [8, 14], [9, 14], [9, 76], [8, 76], [8, 100], [0, 100]]))) });
+    part({ id: `cdisli${k + 1}`, name: `Tahrik dişlisi ${k + 1}`, g, node: 't1y', mat: 'celik', pos: [KX + 104, y, AX.z - 130], dir: X, dist: 150, need: ['canlikapak'], src: 'YAZISMA', note: 'Aşınan dişli canlı takımda titreşim ve boşluk yapar. Şartnamede 5 yedek istenir.', geo: gG });
+    part({ id: `cmil${k + 1}`, name: `Tahrik mili ${k + 1}`, g, node: 't1y', mat: 'taslanmis', pos: [KX + 24, y, AX.z - 130], dir: X, dist: 260, need: [`cdisli${k + 1}`], src: 'YAZISMA', geo: geo('cmil', () => alongX(rev([[0, 0], [8, 0], [8, 14], [9, 14], [9, 76], [8, 76], [8, 100], [0, 100]]))) });
   });
 
   // Mil burunlari: govde, rulman, ER25 pens ve somun
