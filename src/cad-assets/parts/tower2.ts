@@ -14,12 +14,12 @@ export default (): void => {
   node({ id: 't2x', parent: 't2z', pos: [0, 0, 0], axis: [0, 0, 1], kind: 'lin' });
   const cx = 160, zAt: V3 = [370, T2.railY, AX.z], uz = cx - zAt[0];
   rails({ id: 'z2', name: 'Kule 2 Z', g, node: M, mov: 't2z', axis: 'x', at: zAt, len: 700, gap: 290, car: [uz - 90, uz + 90], carGap: 180 });
-  ballScrew({ id: 'z2v', name: 'Kule 2 Z', g, node: M, mov: 't2z', axis: 'x', at: [350, T2.railY + 24, AX.z], len: 620, nutU: -150, side: 1, base: 0, motor: { f: 130, len: 210, name: 'Kule 2 Z servo motoru 2,4 kW', note: 'Matkap ilerlemesini verir. Aşırı yükte servo alarmı matkabın körlendiğini gösterir.' } });
+  ballScrew({ id: 'z2v', name: 'Kule 2 Z', g, node: M, mov: 't2z', axis: 'x', at: [350, T2.railY + 24, AX.z], len: 620, nutU: -150, side: 1, base: 0, cover: 'k2koruk', motor: { f: 130, len: 210, name: 'Kule 2 Z servo motoru 2,4 kW', note: 'Matkap ilerlemesini verir. Aşırı yükte servo alarmı matkabın körlendiğini gösterir.' } });
   part({ id: 'z2tabla', name: 'Kule 2 Z tablası', g, node: 't2z', mat: 'gri', pos: [cx, 788, AX.z], dir: U, dist: 200, need: ['x2.ray1', 'x2.ray2', 'x2v.mil', 'x2v.yatakA', 'x2v.yatakB', 'x2v.braket'], src: 'VARSAYIM', note: 'Kule 2 boyuna tablası.', geo: geo('z2tabla', () => cut(box(300, 80, 500, { rv: 14, f: 4 }), tr(box(152, 36, 520), 0, 40, 0))) });
   carriageBolts({ for: 'z2tabla', g, mov: 't2z', axis: 'x', at: [zAt[0], 0, AX.z], gap: 290, car: [uz - 90, uz + 90], top: 828 });
   const xAt: V3 = [cx, 828, AX.z];
   rails({ id: 'x2', name: 'Kule 2 X', g, node: 't2z', mov: 't2x', axis: 'z', at: xAt, len: 480, gap: 220, car: [-65, 65], carGap: 130 });
-  ballScrew({ id: 'x2v', name: 'Kule 2 X', g, node: 't2z', mov: 't2x', axis: 'z', at: [cx, 852, AX.z], len: 380, nutU: -30, side: 1, base: 0, motor: { f: 130, len: 210, name: 'Kule 2 X servo motoru 2,4 kW', note: 'Delik takımını seçer ve delik tornalarken paso verir.' } });
+  ballScrew({ id: 'x2v', name: 'Kule 2 X', g, node: 't2z', mov: 't2x', axis: 'z', at: [cx, 852, AX.z], len: 380, nutU: -30, side: 1, base: 0, cover: 'k2koruk', motor: { f: 130, len: 210, name: 'Kule 2 X servo motoru 2,4 kW', note: 'Delik takımını seçer ve delik tornalarken paso verir.' } });
   part({ id: 'x2tabla', name: 'Kule 2 X tablası', g, node: 't2x', mat: 'celik', pos: [cx - 40, 893, AX.z], dir: U, dist: 260, need: ['delikblok'], src: 'VARSAYIM', note: 'Delik takımı bloğunun oturduğu taşlanmış tabla.', geo: geo('x2tabla', () => box(400, 34, 250, { rv: 8, f: 2 })) });
   carriageBolts({ for: 'x2tabla', g, mov: 't2x', axis: 'z', at: [cx, 0, AX.z], gap: 220, car: [-65, 65], top: 910 });
   const bx = FACE_X + T2_FRONT;

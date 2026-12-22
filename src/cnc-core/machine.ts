@@ -45,7 +45,7 @@ export class Machine {
   /** PLC parametreleri: bakim ekranindan degisir, hareketlere dogrudan etki eder. */
   plc = { pens: 0.35, kapi: 1.1, yakala: 0.6, jog: 2000, yagla: 10, yagsure: 4 }; lubeOn = 0; private lubeT = 0; rel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
   feeder = new Feeder(); stock: Stock | null = null; z0 = -9999; private lastBar: Bar | null = null; private lastFront = 0;
-  parts: Part[] = []; onPart: (p: Part) => void = () => {}; caught: Part | null = null;
+  parts: Part[] = []; onPart: (p: Part) => void = () => {}; onCut: (p: Part) => void = () => {}; caught: Part | null = null;
   cut = [{ on: 0, x: 0, y: 0, z: 0 }, { on: 0, x: 0, y: 0, z: 0 }]; peak = 0;
   private hist: number[][] = []; private hp = 0; simBudget = 0; private simBack = 0;
   dynMat: MatName = 'inox303'; diag: Diag | null = null; sbkArm = false; ver = 0; private pid = 0; private loadAcc = [0, 0]; blow = 0;
@@ -53,7 +53,7 @@ export class Machine {
   constructor() {
     this.resetOffsets(); const f = this.feeder;
     f.env = () => ({ open: this.clamp < 0.05, press: this.press, clamped: this.clamp > 0.95, toolZ: this.blockZ(), partAttached: !!this.broken.kesme, g54: this.wcs[0].z });
-    f.onAlarm = d => { this.diag = d; this.dstep = 0; this.pulled = false; this.alarm(d.code, d.title, d.why, false); };
+    f.onAlarm = d => { this.diag = d; this.dstep = 0; this.alarm(d.code, d.title, d.why, false); };
   }
   /** Butun eksenleri referansa alir (yeni is kurulumu). */
   nudgeHome(): void { for (const a of AXES) { this.ax[a] = HOME[a]; this.homed[a] = true; } }
@@ -92,7 +92,7 @@ export class Machine {
     if (f.diag) f.clear(); this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.alarm('OP-001', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.');
   }
   /** Kurtarma adimlarinin sirasi. */
-  dstep = 0; boyOk = 24.8; private pressDrop = false; private pulled = false;
+  dstep = 0; boyOk = 24.8; private pressDrop = false;
   setEstop(on: boolean): void { this.estop = on; if (on) { this.alarms = this.alarms.filter(a => a.code !== 'OP-001'); this.alarm('OP-001', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.'); this.clampCmd = true; } }
   setPower(on: boolean): void {
     if (on === this.power) return; this.power = on;
@@ -155,9 +155,9 @@ export class Machine {
   manMacro: Channel | null = null;
   private towerJog(d: number, on: boolean): string | null {
     // Kule 2 delik takimi tasir: guvenli yon +Z, Kule 1'de +X
-    const a: AxName = this.path === 1 ? 'x1' : 'z2'; if (!on) { delete this.jogT[a]; return null; }
+    const a: AxName = this.path === 1 ? 'x1' : 'z2'; if (!on) { if (d < 0) delete this.jogT[a]; return null; } // OUT bir basista guvenli konuma kadar surer; IN basili tutulur
     if (this.state === 'Busy') return 'Çevrim sürerken kule elle çekilmez.'; if (!this.power || this.estop) return 'Kontrol hazır değil.';
-    this.jogT[a] = d; if (d > 0) this.pulled = true; return null;
+    this.jogT[a] = d; return null;
   }
   private nudge(a: AxName, d: number, n = 1): void { const s = this.step * n * d * (a[0] === 'x' ? 0.5 : a === 'c' ? 10 : 1); this.goAx(a, this.ax[a] + s); }
   private goAx(a: AxName, v: number): void { if (a !== 'c') { const [lo, hi] = LIM[a]; if (v < lo - 1e-9 || v > hi + 1e-9) { this.alarm('MOT-021', `${a.toUpperCase()} yazılım stroku aşıldı`, 'Ekseni ters yönde hareket ettirip RESET basın.', false); v = Math.max(lo, Math.min(hi, v)); } } this.ax[a] = v; }
@@ -321,7 +321,7 @@ export class Machine {
     if (this.power && !this.estop) {
       const jv = this.rapidKey ? RAPID * Math.max(0.05, this.rapOv) : (this.plc.jog / 60) * this.feedOv;
       if (this.state === 'Ready') for (const a of Object.keys(this.jog) as AxName[]) this.goAx(a, this.ax[a] + this.jog[a]! * (a === 'c' ? jv * 3 : jv) * dt);
-      for (const a of Object.keys(this.jogT) as AxName[]) { const [lo, hi] = LIM[a as 'x1']; this.ax[a] = Math.max(Math.max(lo, a === 'x1' ? 30 : 60), Math.min(hi, this.ax[a] + this.jogT[a]! * RAPID * 0.35 * dt)); }
+      for (const a of Object.keys(this.jogT) as AxName[]) { const [lo, hi] = LIM[a as 'x1']; this.ax[a] = Math.max(Math.max(lo, a === 'x1' ? 30 : 60), Math.min(hi, this.ax[a] + this.jogT[a]! * RAPID * 0.35 * dt)); if (this.jogT[a]! > 0 && this.ax[a] >= hi) delete this.jogT[a]; }
       for (const a of [...this.homing]) { const h = HOME[a]; this.ax[a] = near(this.ax[a], h, (a === 'c' ? 180 : RAPID * 0.4) * dt); if (this.ax[a] === h) { this.homing.delete(a); this.homed[a] = true; } }
     }
     // Program
@@ -413,7 +413,7 @@ export class Machine {
     const p = k.split(cutS); this.stock = nk; this.z0 -= adv; this.feeder.bar!.len -= adv; this.feeder.front = this.feeder.base = this.z0; this.feeder.fed = false; this.lastFront = this.z0;
     const part: Part = { id: ++this.pid, stock: p, ok: this.catcher > 0.9, name: this.progName, mat: this.dynMat };
     this.partNo.total++; if (part.ok) { this.partNo.made++; this.caught = part; } else this.note('Yakalayıcı kapalıydı: parça talaş teknesine düştü.');
-    this.offLen = len; this.ver++;
+    this.offLen = len; this.ver++; this.onCut(part);
   }
   offLen = 0;
   // ---- Carpisma kutulari (torna Z, dunya y, dunya z)
@@ -466,7 +466,7 @@ export class Machine {
       case 'reset': return !this.alarms.length && !f.diag; case 'manual': return !f.auto; case 'auto': return f.auto; case 'geri': return !f.bar || f.front < Feeder.START + 30;
       case 'capayar': return Math.abs(f.set.cap - d) < 0.11; case 'boyayar': return Math.abs(f.set.boy - this.boyOk) < 0.31; case 'kilit': return f.phys.lock; case 'hizala': return f.phys.dz === 0;
       case 'pahkir': return !(f.bar?.burr || f.mag.some(b => b.burr)); case 'degistir': return !f.bar || f.bar.bend < 1; case 'pensac': return !this.clampCmd; case 'basinc': return this.setPress >= 25;
-      case 'temizle': return f.phys.nest === 0; case 'fotosel': return !f.phys.dirty; case 'ucdegis': return !Object.values(this.broken).some(Boolean); case 'ayir': return !f.fed; case 'yukle': return f.mag.length > 0; case 'geriCek': return this.pulled || (this.ax.x1 > 100 && this.ax.z2 > 150);
+      case 'temizle': return f.phys.nest === 0; case 'fotosel': return !f.phys.dirty; case 'ucdegis': return !Object.values(this.broken).some(Boolean); case 'ayir': return !f.fed; case 'yukle': return f.mag.length > 0; case 'geriCek': return this.ax.x1 > 100 && this.ax.z2 > 150; // iki kule de: Kule 2 delikte kalirsa surulen cubuk ona carpar
       case 'progduzelt': return !this.prog.includes('(M11 YOK)'); default: return true;
     }
   }

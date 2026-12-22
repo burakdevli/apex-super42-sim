@@ -33,7 +33,9 @@ export class PartStore {
   private lodCam = new Vector3(1e9, 0, 0);
   private lodDirty = true;
   /** Son guncellemede golge yenilenmeli mi. */
-  shadowDirty = true;
+  shadowDirty = true; /** Bu ekran boyunun altinda kaba ag kullanilir (piksel). */ lodPx = 70;
+  /** Her degisiklikte artar; etiketler buna bakar. */
+  rev = 0;
 
   constructor(a: Assets) {
     this.assets = a;
@@ -65,7 +67,7 @@ export class PartStore {
       const keys = [...new Set(list.map(p => p.def.geo))]; let v = 0, i = 0;
       for (const k of keys) { const g = this.assets.geos.get(k)!; for (const x of [g.hi, g.lo]) if (x) { v += x.attributes.position.count; i += x.index!.count; } }
       const mesh = new BatchedMesh(list.length, v, i, mat(m));
-      mesh.name = `toplu-${m}`; mesh.sortObjects = !!mat(m).transparent; mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false;
+      mesh.name = `toplu-${m}`; mesh.sortObjects = true; if (/^(beyaz|krem|aggri|siyah)$/.test(m)) mesh.renderOrder = -1; /* dis kabuk once: ic parcalar erken derinlik testinde elenir */ mesh.perObjectFrustumCulled = true; mesh.frustumCulled = false;
       const tr = mat(m).transparent; mesh.castShadow = !tr; mesh.receiveShadow = !tr; if (tr) mesh.renderOrder = 5;
       const ids = new Map<string, [number, number]>(), b: Batch = { mesh, ids };
       for (const k of keys) { const g = this.assets.geos.get(k)!, h = mesh.addGeometry(g.hi); ids.set(k, [h, g.lo ? mesh.addGeometry(g.lo) : h]); }
@@ -101,6 +103,12 @@ export class PartStore {
     for (const n of this.order) n.dirty = false;
     return any;
   }
+  /** Dugum ve parca matrislerini hemen hesaplar (etiket yerlestirme icin). */
+  updateNodesNow(): void { this.updateNodes(); for (const p of this.parts) this.place(p); }
+  /** Parcayi (ve yardimci govdelerini) baska dugume tasir: takim takma ve sokme. rot derece. */
+  attach(p: Part, node: string, rot: V3): void {
+    const n = this.nodes.get(node)!; for (const q of [p, ...p.children]) { q.node.parts.splice(q.node.parts.indexOf(q), 1); q.node = n; n.parts.push(q); q.base.compose(V.set(...q.def.pos), Q.setFromEuler(E.set(rot[0] * D2R, rot[1] * D2R, rot[2] * D2R)), ONE); this.moved.add(q); }
+  }
   touch(p: Part): void { this.moved.add(p); for (const c of p.children) { c.off = p.off; c.ex.copy(p.ex); this.touch(c); } }
   style(p: Part): void { this.styled.add(p); }
   styleAll(): void { for (const p of this.parts) this.styled.add(p); }
@@ -109,7 +117,7 @@ export class PartStore {
     const own = p.def.of ? this.owner(p).def : p.def;
     const d = own.dir, k = p.off * (own.dist ?? 120);
     M2.makeTranslation(p.ex.x + (d ? d[0] * k : 0), p.ex.y + (d ? d[1] * k : 0), p.ex.z + (d ? d[2] * k : 0));
-    p.world.multiplyMatrices(p.node.world, M2).multiply(p.base);
+    p.world.multiplyMatrices(p.node.world, M2).multiply(p.base); if (p.def.fast && p.off > 0 && p.off < 1) p.world.multiply(M.makeRotationZ(p.off * 34));
   }
   /** Yardimci govdenin asil parcasi. */
   owner(p: Part): Part { while (p.def.of) p = this.byId.get(p.def.of)!; return p; }
@@ -135,7 +143,7 @@ export class PartStore {
     }
     V.copy(cam.position).multiplyScalar(1000);
     if (this.lodDirty || V.distanceToSquared(this.lodCam) > 900) { this.lodCam.copy(V); this.lodDirty = false; this.lod(cam, viewH); ch = true; }
-    return ch;
+    if (ch) this.rev++; return ch;
   }
 
   private lod(cam: PerspectiveCamera, viewH: number): void {
@@ -144,7 +152,7 @@ export class PartStore {
     for (const p of this.parts) {
       if (!p.batch || p.hidden) continue;
       V.copy(p.c).applyMatrix4(p.world); const s = (p.r * 2 * f) / Math.max(30, V.distanceTo(c) - p.r);
-      const l = s < 70 ? 1 : 0, ids = p.batch.ids.get(p.def.geo)!;
+      const l = s < this.lodPx ? 1 : 0, ids = p.batch.ids.get(p.def.geo)!;
       if (l !== p.lod && ids[0] !== ids[1]) p.batch.mesh.setGeometryIdAt(p.slot, ids[l]);
       p.lod = l;
       const sh = s > 1.1; if (sh !== p.shown) { p.shown = sh; p.batch.mesh.setVisibleAt(p.slot, sh); }
@@ -152,7 +160,7 @@ export class PartStore {
     for (const g of this.fasts) {
       let h = 0, l = 0;
       for (const p of g.parts) {
-        if (p.hidden) continue;
+        if (p.hidden || p.ghost > 0) continue;
         const s = px(p); if (s < 1.6 && p.tint === 0xffffff) continue;
         const lo = g.lo && s < 26 ? g.lo : null, im = lo ?? g.hi, i = lo ? l++ : h++;
         p.world.toArray(im.instanceMatrix.array, i * 16); this.color(p).toArray(im.instanceColor!.array, i * 3);
@@ -185,5 +193,7 @@ export class PartStore {
   }
   private tree(k: string): MeshBVH { let b = this.bvh.get(k); if (!b) { b = new MeshBVH(this.assets.geos.get(k)!.hi, { indirect: true } as any); this.bvh.set(k, b); } return b; }
 
+  /** Ghost, renk ve gizlilik yardimci govdelere de uygulanir. */
+  look(p: Part, o: { hidden?: boolean; tint?: number; glow?: number }): void { for (const q of [p, ...p.children]) { if (o.hidden !== undefined) q.hidden = o.hidden; if (q.def.mat !== 'led') { if (o.tint !== undefined) q.tint = o.tint; if (o.glow !== undefined) q.glow = o.glow; } this.style(q); } }
   bounds(list: Iterable<Part>): Box3 { const b = new Box3(); for (const p of list) { V.copy(p.c).applyMatrix4(p.world); b.expandByPoint(V.clone().addScalar(p.r * 0.75)); b.expandByPoint(V.clone().addScalar(-p.r * 0.75)); } return b; }
 }

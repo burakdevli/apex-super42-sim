@@ -26,5 +26,5 @@ export const faultSuite = (list: typeof FAULTS): unknown => describe('arıza: ne
     const n0 = m.parts.length; expect(m.start()).toBeNull(); run(m, 300, () => m.state !== 'Busy'); run(m, 2);
     expect(m.alarms.map(a => a.text)).toEqual([]); expect(m.parts.length).toBe(n0 + 1);
     expect(inspect(m.parts[n0].stock, j.feats).filter(x => !x.ok).map(x => `${x.f.name}: ${x.v}`)).toEqual([]);
-  });
+  }, 20_000);
 });

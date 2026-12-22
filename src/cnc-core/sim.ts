@@ -13,15 +13,18 @@ export type Cmd =
   | { k: 'key'; id: string; on: boolean } | { k: 'type'; s: string } | { k: 'knob'; id: 'feed' | 'spin' | 'rap'; i: number } | { k: 'wheel'; n: number } | { k: 'fkey'; id: string; on: boolean } | { k: 'fset'; id: 'cap' | 'boy' | 'tork'; v: number }
   | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: FixId; v?: number } | { k: 'mount'; slot: number; tool: string | null }
   | { k: 'door' } | { k: 'speed'; v: number } | { k: 'prog'; name: string; text: string } | { k: 'open'; name: string } | { k: 'stock'; shape: Shape; mat: 'inox303' | 'inox304' | 'pirinc' } | { k: 'wear'; no: number; x: number; z: number } | { k: 'fast'; line: number } | { k: 'air'; v: number };
-export interface PartMsg { id: number; name: string; job: string; mat: string; ok: boolean; r: Reading[]; mesh: MeshData; len: number }
+export interface PartMsg { id: number; name: string; job: string; mat: string; ok: boolean; r: Reading[]; len: number }
+/** Kesilme aninda gorunen govde. */
+export interface CutMsg { id: number; ok: boolean; mat: string; mesh: MeshData; len: number }
 export const SIM_DT = 0.004;
 
 export class Sim implements Host {
-  readonly m = new Machine(); files = new Map<string, string>(); dnc: string | null = null; readonly hmi: Hmi; job: Job = JOB.get('ornek')!; speed = 1; out: { transfer?: { name: string; text: string } }[] = []; parts: PartMsg[] = []; eff = 1;
+  readonly m = new Machine(); files = new Map<string, string>(); dnc: string | null = null; readonly hmi: Hmi; job: Job = JOB.get('ornek')!; speed = 1; out: { transfer?: { name: string; text: string } }[] = []; parts: PartMsg[] = []; cuts: CutMsg[] = []; eff = 1;
   private acc = 0;
   constructor() {
     for (const j of JOBS) this.files.set(j.o, j.prog); this.hmi = new Hmi(this.m, this);
-    this.m.onPart = p => { const r = inspect(p.stock, this.job.feats); this.parts.push({ id: p.id, name: p.name, job: this.job.id, mat: p.mat, ok: p.ok, r, mesh: meshStock(p.stock, (p.stock.n - 1) * 0.05, 72), len: (p.stock.n - 1) * 0.05 }); };
+    this.m.onPart = p => { const r = inspect(p.stock, this.job.feats); this.parts.push({ id: p.id, name: p.name, job: this.job.id, mat: p.mat, ok: p.ok, r, len: (p.stock.n - 1) * 0.05 }); };
+    this.m.onCut = p => { const len = (p.stock.n - 1) * 0.05; this.cuts.push({ id: p.id, ok: p.ok, mat: p.mat, mesh: meshStock(p.stock, len, 72), len }); };
     this.setJob('ornek');
   }
   open(name: string): void { const t = this.files.get(name); if (t === undefined) return; this.m.prog = t; this.m.progName = name; const j = JOBS.find(q => q.o === name); if (j && j !== this.job) this.job = j; }
@@ -54,7 +57,7 @@ export class Sim implements Host {
       case 'fest': f.estop = !f.estop; return null; case 'fpow': f.power = !f.power; if (!f.power) f.auto = false; return null; case 'lid': f.lid = !f.lid; return null;
       case 'reg': if (c.i === 1) m.setPress = Math.max(0, Math.min(70, c.v)); else m.setSys = Math.max(0, Math.min(70, c.v)); return null;
       case 'job': this.setJob(c.id, c.keep); return null;
-      case 'fault': this.setJob(this.job.id); m.inject(c.id); return null;
+      case 'fault': this.setJob(this.job.id); m.inject(c.id); m.tg.cont = true; return null; // bazi arizalar ikinci cevrimde cikar: seri uretim acik
       case 'act': return m.act(c.id, c.v);
       case 'mount': return m.mount(c.slot, c.tool);
       case 'door': return m.setDoor(!m.doorCmd);
@@ -90,7 +93,7 @@ export class Sim implements Host {
       t: m.time, ax: AXES.map(a => m.ax[a]), homed: AXES.every(a => m.homed[a]), sA: m.sp.ang, lA: m.lv.ang, rpm: m.sp.rpm, lrpm: m.lv.rpm, dir: m.sp.dir, cax: m.sp.cax, load: m.sp.load, lload: m.lv.load, door: m.door, doorCmd: m.doorCmd, cover: m.cover, clamp: m.clamp, catcher: m.catcher, tilt: m.tilt, press: m.press, sys: m.sysPress, setPress: m.setPress, setSys: m.setSys, air: m.airP, oil: m.oil, cab: m.cabTemp, lube: m.lube, lubeOn: m.lubeOn, chipFill: m.chipFill, state: m.state, mode: m.mode, power: m.power, estop: m.estop, keySw: m.key, path: m.path, spSel: m.spSel, tg: { ...m.tg }, knob: { ...m.knob },
       alarms: m.alarms.map(a => ({ ...a })), note: m.notes[0] && m.time - m.notes[0].t < 5 ? m.notes[0].s : '', ch: m.ch.map(c => ({ tool: c.tool, off: c.off, line: c.line, st: c.st, tower: c.tower, g: c.g })), prog: m.progName, job: this.job.id, z0: m.z0, cut: m.cut.map(c => ({ ...c })), vol: m.vol, mat: m.dynMat,
       feeder: { front: f.front, push: f.push, st: f.st, torque: f.torque, set: { ...f.set }, auto: f.auto, lid: f.lid, power: f.power, estop: f.estop, eob: f.eob, mag: f.mag.length, magD: f.mag[0]?.shape.d ?? 0, bar: f.bar ? { len: f.bar.len, d: f.bar.shape.d, kind: f.bar.shape.kind, mat: f.bar.mat, bend: f.bar.bend, burr: f.bar.burr } : null, phys: { ...f.phys }, err: f.err, fed: f.fed },
-      diag: m.diag, dstep: m.dstep, partNo: { ...m.partNo }, cyc: { ...m.cyc }, leds: this.leds(), slots: { ...m.slots }, broken: { ...m.broken }, wearP: { ...m.wear }, tapped: m.tapped, missing: this.missing(), page: this.hmi.page, eff: this.eff, speed: this.speed,
+      diag: m.diag, dstep: m.dstep, partNo: { ...m.partNo }, cyc: { ...m.cyc }, leds: this.leds(), slots: { ...m.slots }, broken: { ...m.broken }, wearP: { ...m.wear }, tapped: m.tapped, missing: this.missing(), page: this.hmi.page, eff: this.eff, speed: this.speed, offs: m.offsets.slice(0, 17).map(o => [o.x, o.y, o.z, o.wx, o.wz]), g54: m.wcs[0].z,
     };
   }
   /** Stok agi: gorunen bolum. */

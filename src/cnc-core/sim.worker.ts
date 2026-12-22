@@ -10,8 +10,8 @@ self.onmessage = (e: MessageEvent<In>): void => {
   const t0 = performance.now(); sim.step(d.dt);
   let stock: unknown; const tr: Transferable[] = [], now = performance.now();
   if (sim.stockKey !== key && now - last > 50) { key = sim.stockKey; last = now; const g = sim.mesh(); if (g) { stock = { ...g.data, sMax: g.sMax }; tr.push(g.data.pos.buffer, g.data.nor.buffer, g.data.idx.buffer, g.data.holes.buffer); } else stock = null; }
-  const parts = sim.parts.splice(0), out = sim.out.splice(0); for (const p of parts) tr.push(p.mesh.pos.buffer, p.mesh.nor.buffer, p.mesh.idx.buffer);
+  const parts = sim.parts.splice(0), cuts = sim.cuts.splice(0), out = sim.out.splice(0); for (const p of cuts) tr.push(p.mesh.pos.buffer, p.mesh.nor.buffer, p.mesh.idx.buffer);
   const ops = sim.screen(), s = JSON.stringify(ops); const screen = s !== scr ? ops : undefined; scr = s;
-  post({ t: 'snap', s: sim.snap(), stock, parts, out, screen, files: undefined, ms: performance.now() - t0 }, tr);
+  post({ t: 'snap', s: sim.snap(), stock, parts, cuts, out, screen, files: undefined, ms: performance.now() - t0 }, tr);
 };
 post({ t: 'ready', files: [...sim.files], prog: sim.m.prog });

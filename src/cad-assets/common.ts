@@ -102,7 +102,7 @@ export const eul = (e: V3, v: V3): V3 => {
 };
 
 /** Vidali mil takimi: mil, somun, iki yatak, kaplin. at: mil ekseni orta noktasi. motor yonu +u veya -u. */
-export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string }; base: number }): void => {
+export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string }; base: number; cover?: string }): void => {
   const R = AX_ROT[o.axis], U = up(o.axis), L = o.len, d = 32;
   const gs = geo(`vidalimil${L}`, () => {
     // Bilya yuvalari halka kanal olarak modellenir (hatve 10 mm)
@@ -119,14 +119,14 @@ export const ballScrew = (o: { id: string; name: string; g: string; node: string
   });
   const gr = geo('yatak25', () => alongX(comp([cut(cyl(47, 15, 1), tr(cyl(39, 20), 0, 0, -2)), cut(cyl(30, 15, 1), tr(cyl(20, 20), 0, 0, -2)), ...ring(11, 34.5).map(([x, y]) => tr(cyl(7, 11, 2.5), x, y, 2))])));
   const gk = geo('kaplin', () => alongX(fuse(cut(cyl(55, 24, 1), tr(cyl(20, 30), 0, 0, -2), tr(box(30, 2, 40), 20, 0, 12)), tr(cyl(48, 12), 0, 0, 24), tr(cut(cyl(55, 24, 1), tr(box(30, 2, 40), 20, 0, 12)), 0, 0, 36))));
-  const p = { g: o.g, rot: R, node: o.node };
-  part({ ...p, id: o.id + '.mil', name: `${o.name} vidalı mili Ø32×10`, mat: 'taslanmis', geo: gs, pos: o.at, dir: U, dist: 220, src: 'FOY', need: [], note: 'Bilyalı vidalı mil servo dönüşünü doğrusal harekete çevirir. Boşluk oluşursa yön değişiminde ölçü kayar; kontrol ünitesinde boşluk telafisi yapılır.' });
-  part({ ...p, node: o.mov, id: o.id + '.somun', name: `${o.name} bilyalı somunu`, mat: 'celik', geo: gn, pos: mapAxis(o.axis, o.at, o.nutU, 0, 0), dir: U, dist: 170, note: 'Ön yüklü bilyalı somun. Tablaya flanştan 6 cıvata ile bağlanır.', src: 'FOY' });
+  const p = { g: o.g, rot: R, node: o.node }, ax = (s: number): V3 => o.axis === 'x' ? [s, 0, 0] : o.axis === 'z' ? [0, 0, s] : [0, s, 0], cov = o.cover ? [o.cover] : [];
+  part({ ...p, id: o.id + '.mil', name: `${o.name} vidalı mili Ø32×10`, mat: 'taslanmis', geo: gs, pos: o.at, dir: ax(o.side), dist: L + 220, src: 'FOY', need: [o.id + '.kaplin', o.id + '.braket', o.id + '.yatakA', o.id + '.yatakB', ...ring(6, 65).map((_, i) => `${o.id}.somun.v.${i + 1}`)], note: 'Bilyalı vidalı mil servo dönüşünü doğrusal harekete çevirir. Boşluk oluşursa yön değişiminde ölçü kayar; kontrol ünitesinde boşluk telafisi yapılır.' });
+  part({ ...p, node: o.mov, id: o.id + '.somun', name: `${o.name} bilyalı somunu`, mat: 'celik', geo: gn, pos: mapAxis(o.axis, o.at, o.nutU, 0, 0), dir: ax(o.side), dist: L / 2 + 160, need: [o.id + '.mil'], note: 'Ön yüklü bilyalı somun. Tablaya flanştan 6 cıvata ile bağlanır.', src: 'FOY' });
   const b6 = shc(6, 20);
   bolts({ id: o.id + '.somun.v', for: o.id + '.somun', geo: b6.geo, fast: b6.fast, g: o.g, node: o.mov, dir: o.axis === 'x' ? [-1, 0, 0] : o.axis === 'z' ? [0, 0, -1] : [0, -1, 0], at: ring(6, 65).map(([y, z]) => mapAxis(o.axis, o.at, o.nutU, y, z)) });
   for (const s of [-1, 1] as const) {
     const id = `${o.id}.yatak${s > 0 ? 'B' : 'A'}`;
-    part({ ...p, id, name: `${o.name} mil yatağı ${s > 0 ? 'B' : 'A'}`, mat: 'dokum', geo: gb, pos: mapAxis(o.axis, o.at, s * (L / 2 + 14), 0, 0), dir: U, dist: 130, note: 'Eksenel yükü taşıyan rulman yuvası. Rulman boşluğu tekrarlama hassasiyetini bozar.' });
+    part({ ...p, id, name: `${o.name} mil yatağı ${s > 0 ? 'B' : 'A'}`, mat: 'dokum', geo: gb, pos: mapAxis(o.axis, o.at, s * (L / 2 + 14), 0, 0), dir: ax(s), dist: 190, need: s === o.side ? [o.id + '.kaplin', o.id + '.braket', ...cov] : [...cov], note: 'Eksenel yükü taşıyan rulman yuvası. Rulman boşluğu tekrarlama hassasiyetini bozar.' });
     part({ ...p, id: id + '.r', name: 'Eğik bilyalı rulman (NSK)', mat: 'celik', geo: gr, pos: mapAxis(o.axis, o.at, s * (L / 2 + 14) - 7, 0, 0), of: id, src: 'FOY' });
     const b10 = shc(10, 40);
     bolts({ id: id + '.v', for: id, geo: b10.geo, fast: b10.fast, g: o.g, node: o.node, dir: U, at: [-62, 62].map(w => mapAxis(o.axis, o.at, s * (L / 2 + 14), -22, w)) });

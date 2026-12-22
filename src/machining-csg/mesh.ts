@@ -75,8 +75,7 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
   }
   // Eksen disi delik duvarlari
   const H = new Float32Array(32); k.holes.slice(0, 8).forEach((h, q) => {
-    H.set([h.x, h.y, h.d / 2, h.depth], q * 4);
-    const f = k.front(), sg = 28, R = h.d / 2, tip = h.tip < 180 ? R / Math.tan((h.tip / 2) * (Math.PI / 180)) : 0, e = h.depth - tip, b = P.length / 3;
+    const f = k.front(), sg = 28, R = h.d / 2, tip = h.tip < 180 ? R / Math.tan((h.tip / 2) * (Math.PI / 180)) : 0, e = h.depth - tip, b = P.length / 3; H.set([h.x, h.y, (h.d / 2) * (h.thread ? 0.89 : 0.995), e], q * 4);
     const rough = h.thread > 0 ? 40 : 1;
     for (let y = 0; y <= rough; y++) { const s = f + ((e - f) * y) / rough, rr = h.thread > 0 && y % 2 && s < h.thread ? R * 0.9 : R; for (let t = 0; t <= sg; t++) { const a = (t / sg) * TAU; v(-s, h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.thread ? (y % 2 ? 0.4 : -0.4) : 0, -Math.cos(a), -Math.sin(a)); } }
     for (let y = 0; y < rough; y++) for (let t = 0; t < sg; t++) { const d = b + y * (sg + 1) + t; I.push(d, d + sg + 1, d + 1, d + sg + 1, d + sg + 2, d + 1); }

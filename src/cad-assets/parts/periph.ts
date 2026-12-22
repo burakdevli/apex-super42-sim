@@ -164,10 +164,13 @@ export default (): void => {
   group({ id: g, name: 'Elektrik panosu içi', dir: B, dist: 0, note: 'Sürücüler, PLC, kontaktörler. Kapak açılmadan ana şalter kapatılır ve 10 dakika kondansatör boşalması beklenir.' });
   const ez = -500, E = { g, node: n, rot: [0, 180, 0] as V3, dir: B };
   part({ ...E, id: 'pi.plaka', name: 'Montaj plakası', mat: 'cinko', src: 'VARSAYIM', pos: [770, 1180, ez], dist: 0, geo: geo('piplaka', () => plate(410, 1900, 4)) });
+  const fix = (id: string, node_: V3, d: 4 | 5 | 6 | 8 | 10, l: number, at: [number, number][], dir: V3, rot?: V3): void => { const b = shc(d, l); bolts({ id: id + '.v', for: id, geo: b.geo, fast: b.fast, g, dir, rot, at: at.map(([a, c]): V3 => dir[1] ? [node_[0] + a, node_[1], node_[2] + c] : dir[0] ? [node_[0], node_[1] + c, node_[2] + a] : [node_[0] + a, node_[1] + c, node_[2]]) }); };
   const drive = (id: string, name: string, x: number, y: number, w: number, note: string): void => {
     part({ ...E, id, name, mat: 'beyaz', src: 'FOY', pos: [x, y, ez - 100], dist: 260, note, geo: geo(`surucu${w}`, () => { let b = box(w, 300, 190, { rv: 4, f: 3 }); for (let i = 0; i < 9; i++) b = cut(b, tr(box(w - 16, 3, 120), 0, 148, -40 + i * 13).rotate(0, [0, 0, 0], [0, 0, 1])); return cut(b, tr(box(w - 18, 40, 10), 0, 96, 95)); }) });
     part({ ...E, id: id + '.e', name: 'Sürücü ekranı', mat: 'led', pos: [x, y + 96, ez - 192], of: id, geo: geo(`surucuekran${w}`, () => box(w - 24, 24, 2)) });
     part({ ...E, id: id + '.k', name: 'Sürücü klemensi', mat: 'yesil', pos: [x, y - 120, ez - 198], of: id, geo: geo(`surucuklemens${w}`, () => box(w - 16, 34, 14, { f: 1 })) });
+    part({ ...E, id: id + '.f', name: 'Bağlantı flanşı', mat: 'cinko', pos: [x, y, ez - 6], of: id, geo: geo(`surucuflans${w}`, () => box(w - 20, 344, 3)) });
+    fix(id, [x, y, ez - 8], 5, 12, [[-w / 4, 162], [w / 4, 162], [-w / 4, -162], [w / 4, -162]], B);
   };
   drive('pi.sfm', 'Fener mili sürücüsü 7,5 kW', 660, 1880, 130, 'Fazlı frenleme direncine enerji basar; sık dur-kalkta ısınır.');
   drive('pi.sct', 'Canlı takım sürücüsü', 780, 1880, 80, 'Kılavuz çevriminde ilerleme ile eşlenir.');
@@ -177,6 +180,12 @@ export default (): void => {
   for (let i = 0; i < 8; i++) part({ ...E, id: `pi.f${i + 1}`, name: `Otomatik sigorta F${i + 1}`, mat: 'beyaz', src: 'VARSAYIM', pos: [630 + i * 36, 860, ez - 40], dist: 150, geo: geo('pisigorta', () => fuse(box(18 * 1.9, 82, 62, { f: 2 }), tr(box(10, 20, 14, { f: 2 }), 0, 0, 34))) });
   part({ ...E, id: 'pi.trafo', name: 'Kontrol trafosu', mat: 'dokum', src: 'VARSAYIM', pos: [680, 360, ez - 90], dist: 260, geo: geo('pitrafo', () => fuse(box(190, 170, 110, { f: 3 }), tr(up(cyl(120, 120, 8)), 0, -60, 0), tr(box(210, 14, 140), 0, -92, 0))) });
   part({ ...E, id: 'pi.guc', name: '24 V DC güç kaynağı', mat: 'aluminyum', src: 'VARSAYIM', pos: [880, 380, ez - 70], dist: 220, geo: geo('piguc', () => { let b = box(110, 200, 130, { f: 2 }); for (let i = 0; i < 40; i++) b = cut(b, tr(cyl(6, 12), -40 + (i % 8) * 11.4, -30 + Math.floor(i / 8) * 14, 60)); return b; }) });
+  fix('pi.trafo', [680, 275, ez - 90], 8, 25, [[-90, -58], [90, -58], [-90, 58], [90, 58]], U);
+  fix('hu.motor', [-760, 876, -720], 10, 40, [[-74, -18], [74, -18], [-18, 74], [18, -74]], U);
+  fix('hu.valf', [-570, 955, -700], 6, 20, [[-42, -36], [42, -36], [-42, 36], [42, 36]], U);
+  fix('konn', [1013, 1830, 850], 5, 12, [[-37, -37], [37, -37], [-37, 37], [37, 37]], X);
+  fix('tk.kutu', [1470, 1090, gz - 60], 5, 12, [[-76, -40], [76, -40], [-76, 40], [76, 40]], U);
+  fix('yag.pompa', [-820, 640, -1089], 6, 20, [[-82, -42], [82, -42], [-82, 42], [82, 42]], B);
   for (const [i, y] of [[1, 1700], [2, 1340], [3, 1140], [4, 950], [5, 770]] as const) part({ ...E, id: `pi.kanal${i}`, name: 'Kablo kanalı', mat: 'aggri', src: 'VARSAYIM', pos: [770, y, ez - 34], dist: 120, geo: geo('pikanal', () => { let b = cut(box(400, 44, 62, { f: 1 }), tr(box(396, 40, 62), 0, 0, -2)); for (let k = 0; k < 24; k++) b = cut(b, tr(box(8, 60, 40), -190 + k * 16.4, 0, -14)); return b; }) });
 
 };

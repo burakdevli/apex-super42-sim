@@ -1,5 +1,5 @@
 // Endustriyel PBR malzemeleri. Doku dosyasi yok: yuzey detayi nesne uzayinda hesaplanir.
-import { Color, DoubleSide, FrontSide, MeshPhysicalMaterial, MeshStandardMaterial, Plane, type Material } from 'three';
+import { Color, Data3DTexture, DoubleSide, FrontSide, LinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, Plane, RedFormat, RepeatWrapping, UnsignedByteType, type Material } from 'three';
 import type { MatId } from '../spec/types.ts';
 
 interface Def { c: number; m: number; r: number; /** Kabartma genligi, olcegi (1/mm). */ bump?: [number, number]; /** Firca izi siddeti. */ brush?: number; /** Leke/asinma. */ wear?: number; e?: number; ei?: number; op?: number; clear?: number; tr?: number }
@@ -43,11 +43,11 @@ const D: Record<MatId, Def> = {
   zemin: { c: 0x3d5059, m: 0, r: 0.62 },
 };
 
-const NOISE = /* glsl */`
-float aH(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float aN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-  return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+/** Gurultu kafesi: 64^3 rastgele deger. Dogrusal suzme ile tek doku okumasi, piksel basina karma hesabindan cok daha ucuzdur. */
+const lattice = (): Data3DTexture => { const n = 64, d = new Uint8Array(n * n * n); let s = 0x2f6e2b1; for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = s & 255; } const t = new Data3DTexture(d, n, n, n); t.format = RedFormat; t.type = UnsignedByteType; t.minFilter = t.magFilter = LinearFilter; t.wrapS = t.wrapT = t.wrapR = RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+const uNz = { value: lattice() };
+const NOISE = /* glsl */`uniform highp sampler3D uNz;
+float aN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return texture(uNz, (i+f+.5)*.015625).r; }`;
 
 export const section = new Plane();
 /** Paylasilan tekbicimler. */
@@ -58,7 +58,7 @@ export const GHOST = 10;
 
 export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): void => {
   m.onBeforeCompile = s => {
-    s.uniforms.uCap = U.uCap;
+    s.uniforms.uCap = U.uCap; s.uniforms.uNz = uNz;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vObjN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vObjN = normal;');
     s.fragmentShader = s.fragmentShader
@@ -69,7 +69,9 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
           if (aTint.r >= 8.) {
             aGhost = aTint.r - ${GHOST.toFixed(1)};
             float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-            if (d > aGhost) discard;
+            vec3 gn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float gf = 1. - abs(dot(gn, normalize(vViewPosition)));
+            if (d > mix(aGhost * .4, .6, gf * gf * gf) * smoothstep(.35, 1.9, length(vViewPosition))) discard;
+            gl_FragColor = vec4(mix(vec3(.30,.40,.46), vec3(.62,.80,.90), gf), 1.); return;
             aTint = vec3(1.);
           }
           diffuseColor.rgb *= aTint;
@@ -81,15 +83,17 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${d.bump ? `{ vec3 q = vObj*${d.bump[1].toFixed(3)}; float f = 1. - smoothstep(.25, 1.2, length(fwidth(q)));
           if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)*.001); } }` : ''}`)
-      .replace('#include <emissivemap_fragment>', id === 'apex-led' ? 'totalEmissiveRadiance = diffuseColor.rgb * clamp(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - 1., 0., 1.) * .8;' : '#include <emissivemap_fragment>')
+      .replace('#include <emissivemap_fragment>', id === 'apex-led' ? '{ float aG = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); if (aG > 1.01) { diffuseColor.rgb /= aG; totalEmissiveRadiance = diffuseColor.rgb * min(aG, 7.) * .3; diffuseColor.rgb *= .25; } }' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', /* glsl */`#include <opaque_fragment>
         if (uCap > .5 && !gl_FrontFacing) { float h = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y)/9.)); gl_FragColor.rgb = diffuse*.55 + mix(vec3(.24,.05,.02), vec3(.62,.15,.05), h); }
-        if (aGhost > 0.) { float fr = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.); gl_FragColor.rgb = mix(vec3(.10,.17,.22), vec3(.45,.75,.9), fr); }`);
+        if (aGhost > 0.) { float fr = pow(1.-abs(dot(normal, normalize(vViewPosition))), 2.); gl_FragColor.rgb = mix(vec3(.10,.17,.22), vec3(.45,.75,.9), fr); }`);
   };
   m.customProgramCacheKey = () => id;
 };
 
-const cache = new Map<string, MeshStandardMaterial>();
+const cache = new Map<string, MeshStandardMaterial>(), extra = new Set<Material>();
+/** Kesit duzlemine uyan ek malzeme (stok, etiket). */
+export const follow = <T extends Material>(m: T): T => { extra.add(m); return m; };
 export const mat = (id: MatId): MeshStandardMaterial => {
   let m = cache.get(id);
   if (m) return m;
@@ -107,6 +111,7 @@ export const matDef = (id: MatId): Def => D[id];
 /** Kesit duzlemi acik/kapali. */
 export const setSection = (on: boolean): void => {
   U.uCap.value = on ? 1 : 0;
+  for (const m of extra) { m.clippingPlanes = on ? [section] : null; m.needsUpdate = true; }
   for (const [id, m] of cache) {
     const tr = !!D[id as MatId].op, side = on || tr ? DoubleSide : FrontSide, cp = on ? [section] : null;
     if (m.side !== side || !!m.clippingPlanes !== !!cp) { m.side = side; m.clippingPlanes = cp; m.needsUpdate = true; }
@@ -118,6 +123,7 @@ export const eachMat = (f: (m: Material) => void): void => cache.forEach(f);
 export const floorMat = (): MeshStandardMaterial => {
   const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, envMapIntensity: 0.7 });
   m.onBeforeCompile = s => {
+    s.uniforms.uNz = uNz;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; float aW;\n${NOISE}`)
       .replace('#include <color_fragment>', `vec3 q = vObj; float a = aN(q*1.3)*.5 + aN(q*3.7+4.)*.3 + aN(q*11.)*.2, b = aN(q*2.1+9.)*.45 + aN(q*7.+2.)*.3 + aN(q*31.)*.25;
