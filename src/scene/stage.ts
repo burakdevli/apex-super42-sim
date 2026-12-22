@@ -60,6 +60,9 @@ export class Stage {
     const touch = matchMedia('(pointer: coarse)').matches;
     this.setTier(/swiftshader|llvmpipe|software|basic render/i.test(gpu) ? 'hafif' : touch || /intel|mali|adreno/i.test(gpu) ? 'orta' : 'yuksek');
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
+    const w = document.createElement('i'); w.ariaHidden = 'true'; w.style.cssText = 'position:absolute;left:0;bottom:0;width:2px;height:2px;background:#14181c;pointer-events:none;will-change:opacity'; host.append(w);
+    this.nabiz = w.animate([{ opacity: 0.3 }, { opacity: 0.9 }], { duration: 1000, iterations: Infinity, direction: 'alternate' }); this.warm();
+    for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(e, this.warm, { passive: true });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); document.body.dataset.gl = 'kayip'; });
     canvas.addEventListener('webglcontextrestored', () => { delete document.body.dataset.gl; this.shadows(); this.dirty(5); });
   }
@@ -86,6 +89,10 @@ export class Stage {
     if (ms <= 0) { this.anim = null; this.camera.position.copy(b); this.controls.target.copy(tb); this.controls.update(); this.dirty(3); done?.(); return; }
     this.anim = { t: 0, d: ms, a: this.camera.position.clone(), b, ta: this.controls.target.clone(), tb, done }; this.dirty();
   }
+  /** Sayfa hic kare sunmadan durunca, ilk hareketteki sunum 130-460 ms bloke olabiliyor (olculdu: bos WebGL sayfasinda da var, surekli sunumda yok).
+   *  Sahne cizilmeden, 2 piksellik bir CSS canlandirmasi sunumu ayakta tutar; son girdiden 60 s sonra durur. */
+  private nabiz: Animation; private uyku = 0; private uykuAt = -1e9;
+  private warm = (): void => { const n = performance.now(); if (n - this.uykuAt < 1000) return; this.uykuAt = n; clearTimeout(this.uyku); this.nabiz.play(); this.uyku = window.setTimeout(() => this.nabiz.pause(), 60_000); };
   start(): void { this.dirty(5); }
   /** Cizim dongusu duruyor mu. */
   get idle(): boolean { return !this.raf; }

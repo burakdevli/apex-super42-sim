@@ -20,16 +20,10 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `npm run e2e` önizleme sunucusunu 30 saniyede açamazsa testler hiç koşmaz. Önce `npx vite preview --port 4173 --strictPort --host 127.0.0.1` başlatıp `URL=http://127.0.0.1:4173/` ile çalıştırın.
 - `URL=http://127.0.0.1:5173/ npx playwright test <dosya> -g "<ad>"` dev sunucusunda çalıştırır. Parçalara bölerek çalıştırın.
 
-### Son ölçümler (`6cb5d63`)
+### Son ölçümler (2026-12-23, sunum sıcak tutma eklendikten sonra)
 
-- Birim 33/33, işlevsel tarayıcı testi 55/55. Yayındaki adreste kontrol, eğitim ve tablet paketi 15/15.
-- Intel HD 630, 1440×900: 57,5–58,1 kare/s, p95 18–20 ms. Hareket sırasında çözünürlük oranı 0,60–0,65'e iner, durunca 1 olur.
-
-### Bilinen ve uygulamadan gelmeyen takılma
-
-- Sahne birkaç saniye durduktan sonra başlayan sürüklemede bazen tek bir 130–460 ms'lik boşluk olur. İzde süre `DXGISwapChainImageBacking::Present` içinde geçiyor.
-- Görünür Chrome penceresinde 12 sürüklemede 1 kez (302 ms), headless'ta 10 sürüklemede 5 kez ölçüldü. Çözünürlük sabit 1'e kilitlenince de sürüyor (10'da 4).
-- Uygulamadan hiçbir kod içermeyen boş bir WebGL sayfası aynı ritimde aynı boşluğu verdi (10'da 3; 269–344 ms). Kaynak bu bilgisayardaki Chrome/Intel sürücüsüdür; başka bilgisayarda ölçülmedi.
+- Birim 33/33, işlevsel tarayıcı testi 55/55, performans 3/3.
+- Intel HD 630, 1440×900, headless Chrome: 57,2–57,8 kare/s, p95 en çok 19,6 ms, en uzun kare 23,3 ms. Hareket sırasında çözünürlük oranı 0,60–0,85, durunca 1.
 
 ## Bulunan ve düzeltilen hatalar
 
@@ -42,6 +36,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 
 ### Red-team turunda bulunanlar
 
+- Duran sahnede sürükleme başlayınca bazen 130–460 ms takılıyordu. Süre Chrome'un `Present` çağrısında geçiyordu; tetikleyen, boşta hiç kare sunulmamasıydı. Boş bir WebGL sayfasında da aynı: duraklayan çizim 20'de 5, sürekli çizim 20'de 0. Çözüm `Stage.warm`: 2 piksellik CSS canlandırması, son girdiden 60 s sonra durur. Uygulamada 10'da 5'ten 20'de 0'a indi. Saniyede 4 kez sahne çizmek işe yaramadı (20'de 14). 60 s'den uzun boşluktan sonraki ilk dokunuş ölçülmedi.
 - Stok ağı ve bütün hortumlar ters sarılıydı; ekranda içleri görünüyordu. `ag.test.ts` ve `sarim.test.ts` bunu yakalar.
 - Besleyici rayları boyuna çizilmişti; fotoğrafta enine. Yeniden modellendi, yana çekme ve kilit çalışır.
 - Gazlı amortisörün mili kapak açılınca gövdeden çıkıyordu. Bağlantı noktaları 266–481 mm boya göre yeniden seçildi.
@@ -88,4 +83,4 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 ## Sıradaki adım
 
 1. `docs/DENETIM.md` bölüm 8, 9 ve 10'daki sorulara makine sahibinden gelen yanıtları işle.
-2. Gerçek tablette kare hızı ölç. Şimdiye kadar yalnız masaüstü tarayıcıda tablet boyutu denendi.
+2. Gerçek tablette ve başka bir ekran kartında kare hızını ve sürükleme başlangıcını ölç. Şimdiye kadar yalnız masaüstü tarayıcıda tablet boyutu denendi.
