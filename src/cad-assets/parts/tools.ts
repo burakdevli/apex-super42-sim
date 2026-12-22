@@ -1,6 +1,6 @@
 // Kesici takimlar ve takim arabasi. Torna kateri: orijin = kesme ucu. Donen/delik takimi: orijin = yuva yuzu, eksen -X.
 import { STATIONS } from '../../spec/stations.ts';
-import { DEFAULT_SLOTS, RACK, TOOLS, type ToolDef } from '../../spec/tools.ts';
+import { ACI, CART, DEFAULT_SLOTS, RACK, sapOf, TOOLS, type ToolDef } from '../../spec/tools.ts';
 import type { MatId, V3 } from '../../spec/types.ts';
 import { alongX, box, cut, cyl, fuse, grid, plate, poly, rev, rot, tr, type P2, type RawMesh } from '../kernel.ts';
 import { geo, group, node, part } from '../registry.ts';
@@ -14,7 +14,9 @@ const range = (a: number, b: number, s: number): number[] => { const o: number[]
 const twist = (t: ToolDef, z: number, helix: number, depth: number, fl: number): RawMesh => {
   const R = t.d / 2, L = t.L, th = t.tip ? R / Math.tan((t.tip / 2) * D) : 0, lead = (2 * Math.PI * R) / Math.tan(helix * D);
   const xs = [-20, -0.01, ...range(0, L - th, Math.max(0.5, R * 0.14)), ...(th ? [0.25, 0.5, 0.75, 0.999].map(k => L - th + th * k) : [L - t.r, ...[0.4, 0.75, 1].map(k => L - t.r + t.r * k), L + 0.001])].filter((v, i, a) => !i || v > a[i - 1]);
-  return grid(xs, 60, (x, a) => {
+  const rs = sapOf(t) / 2, bas = L - fl - 1.5;
+  return grid(rs > R ? [...xs.filter(x => x < bas - 0.01), bas, bas + 0.02, ...xs.filter(x => x > bas + 0.05)] : xs, 60, (x, a) => {
+    if (rs > R && x <= bas) return rs;
     let q = R;
     if (x > L - fl) { const p = (((a / (2 * Math.PI)) * z - ((x / lead) * z)) % 1 + 1) % 1, g = p < 0.5 ? Math.sin(p * 2 * Math.PI) : 0; q = R * (1 - depth * Math.min(1, g * 1.5) - (p >= 0.62 && p < 0.97 ? 0.035 : 0)); }
     if (th && x > L - th) q *= Math.max(0, (L - x) / th);
@@ -25,7 +27,7 @@ const twist = (t: ToolDef, z: number, helix: number, depth: number, fl: number):
 const tap = (t: ToolDef): RawMesh => {
   const R = t.d / 2, L = t.L, p = t.pitch!, th = p * 3, xs = [-20, -0.01, ...range(0, L, p / 5)];
   return grid(xs, 48, (x, a) => {
-    if (x < L - t.d * 2.6) return R * 0.72;
+    if (x < L - t.d * 2.6) return x < L - t.d * 3.2 ? sapOf(t) / 2 : R * 0.72;
     const f = (((x / p) - a / (2 * Math.PI)) % 1 + 1) % 1, s = Math.abs(Math.sin(a * 1.5)) > 0.86 ? 0.62 : 1, c = x > L - th ? 0.74 + 0.26 * ((L - x) / th) : 1;
     return R * Math.min(s, c * (1 - 0.18 * Math.abs(f * 2 - 1)));
   });
@@ -60,7 +62,7 @@ const collet = (d: number) => (): any => { let b = cut(alongX(tr(rev([[0, 0], [1
 const sleeve = (d: number) => (): any => cut(alongX(tr(rev([[0, 0], [19, 0], [19, 7], [12.5, 8], [12.5, 104], [0, 104]]), 0, 0, -8)), alongX(tr(cyl(d, 160), 0, 0, -20)), tr(box(60, 6, 20), 60, 12, 0));
 const rotary = (t: ToolDef): Body[] => {
   const o: Body[] = [], sl = t.fits[0] === 'delik';
-  if (sl) o.push(['kovan', 'celik', sleeve(Math.min(16, Math.max(8, t.d)))]); else if (t.type !== 'aci') o.push(['pens', 'krom', collet(t.d)]);
+  if (sl) o.push(['kovan', 'celik', sleeve(Math.min(16, Math.max(8, t.d)))]); else if (t.type !== 'aci') o.push(['pens', 'krom', collet(sapOf(t))]);
   if (t.type === 'freze') o.push(['uc', 'oksit', () => twist(t, 4, 35, 0.34, 20)]);
   else if (t.type === 'matkap') o.push(['uc', 'karbur', () => twist(t, 2, 28, 0.42, t.L > 40 ? 62 : 22)]);
   else if (t.type === 'punta') o.push(['uc', 'karbur', () => twist(t, 2, 10, 0.3, 26)]);
@@ -72,8 +74,12 @@ const rotary = (t: ToolDef): Body[] => {
     o.push(['govde', 'oksit', () => cut(fuse(alongX(tr(cyl(t.d, L + 26), 0, 0, -L + 2.5)), tr(flat([[-L + 0.6, f - 1.2], [-L + 9, f - 2], [-L + 16, R * 0.6], [-L + 16, -R * 0.6], [-L + 2.5, -R * 0.7]], -R * 0.7, -2.5), 0, 0, 0)), tr(box(16, R + 1, t.d + 6), -L + 6, (R + 1) / 2 - 0.02, 0))]);
     o.push(['uc', 'karbur', () => { const s = t.d < 10 ? 5.6 : 8.4; return flat([[-L, f], [-L + s, f - s * Math.sin(5 * D)], [-L + s * 1.09, f - s * 1.08], [-L + s * 0.09, f - s]], -2.4, 0); }]);
   } else if (t.type === 'aci') {
-    o.push(['govde', 'aluminyum', () => fuse(alongX(tr(cyl(44, 40, 2), 0, 0, -22)), tr(box(34, 46, 40, { rv: 8, f: 3 }), -20, 0, 0), tr(rot(alongX(cyl(34, 40, 2)), -135, [0, 1, 0]), -22, 0, 0))]);
-    o.push(['uc', 'karbur', () => { const m = twist({ ...t, L: 52 }, 2, 28, 0.4, 20), c = Math.SQRT1_2; for (const k of ['positions', 'normals'] as const) { const a = m[k], off = k === 'positions'; for (let i = 0; i < a.length; i += 3) { const x = a[i], z = a[i + 2]; a[i] = x * c - z * c - (off ? 22 : 0); a[i + 2] = x * c + z * c; } } return m; }]);
+    // Egik mil: (-a, 0, 0) noktasindan (-c, 0, -c) yonunde; govde, mil burnu ve ER16 somunu ayni eksende
+    const egik = (b: any): any => tr(rot(alongX(b), 135, [0, 1, 0]), -ACI.a, 0, 0);
+    o.push(['govde', 'aluminyum', () => fuse(alongX(tr(cyl(44, 24, 2), 0, 0, -10)), tr(box(38, 46, 42, { rv: 8, f: 3 }), -20, 0, 0), egik(tr(cyl(36, 26, 2), 0, 0, -6)))]);
+    o.push(['somun', 'oksit', () => egik(tr(cut(cyl(28, 11, 1), tr(cyl(12, 40), 0, 0, -10), ...[0, 60, 120].map(a => rot(tr(box(40, 5, 5), 0, 0, 9), a, [0, 0, 1]))), 0, 0, 20))]);
+    const don = (m: RawMesh): RawMesh => { const c = ACI.c; for (const k of ['positions', 'normals'] as const) { const a = m[k], off = k === 'positions' ? ACI.a : 0; for (let i = 0; i < a.length; i += 3) { const x = a[i], z = a[i + 2]; a[i] = x * c - z * c - off; a[i + 2] = x * c + z * c; } } return m; };
+    o.push(['uc', 'karbur', () => don(t.pitch ? tap({ ...t, L: ACI.L, sap: 6 }) : twist({ ...t, L: ACI.L }, 2, 28, 0.4, 20))]);
   }
   return o;
 };
@@ -82,7 +88,7 @@ export default (): void => {
   const g = 'takim';
   group({ id: g, name: 'Kesici takımlar', dir: [0, 1, 0], dist: 0, note: '17 yuva: 4 kater, 8 canlı takım, 5 delik takımı.' });
   // Takim arabasi (fotograftaki celik tezgah arabasi)
-  const W = 640, dp = 420, H = 860, c: V3 = [RACK.x + 250, 0, RACK.z + 90];
+  const W = 640, dp = 420, H = 860, c: V3 = [CART.x, 0, CART.z];
   part({ id: 'araba.tabla', name: 'Takım arabası tablası', g, node: 'makine', mat: 'siyah', pos: [c[0], H - 30, c[2]], src: 'FOTO', dir: [0, 1, 0], dist: 100, note: 'Takılı olmayan takımlar burada bekler.', geo: geo('arabatabla', () => cut(box(W, 40, dp, { rv: 8, f: 2 }), tr(box(W - 12, 34, dp - 12), 0, 6, 0))) });
   part({ id: 'araba.mat', name: 'Kauçuk takım matı', g, node: 'makine', mat: 'kaucuk', pos: [c[0], H - 38, c[2]], of: 'araba.tabla', geo: geo('arabamat', () => box(W - 14, 12, dp - 14, { rv: 3 })) });
   part({ id: 'araba.iskelet', name: 'Araba iskeleti', g, node: 'makine', mat: 'siyah', pos: [c[0], 0, c[2]], of: 'araba.tabla', geo: geo('arabaiskelet', () => fuse(...[-1, 1].flatMap(a => [-1, 1].map(b => tr(box(32, H - 150, 32, { rv: 3 }), a * (W / 2 - 18), (H - 150) / 2 + 100, b * (dp / 2 - 18)))), tr(box(W, 24, dp, { rv: 4 }), 0, 200, 0), tr(box(W, 24, dp, { rv: 4 }), 0, 520, 0))) });

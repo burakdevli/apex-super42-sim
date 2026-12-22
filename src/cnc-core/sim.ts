@@ -3,14 +3,14 @@ import { inspect, type Reading } from '../machining-csg/gauge.ts';
 import { meshStock, type MeshData } from '../machining-csg/mesh.ts';
 import type { Shape } from '../machining-csg/stock.ts';
 import { CTL, FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
-import { DEFAULT_SLOTS } from '../spec/tools.ts';
+import { DEFAULT_SLOTS, defaultEr } from '../spec/tools.ts';
 import { Hmi, type Host, type Op } from './hmi.ts';
 import { AXES, Machine, type ActId } from './machine.ts';
 import { JOB, JOBS, type Job } from './programs.ts';
 
 export type Cmd =
   | { k: 'key'; id: string; on: boolean } | { k: 'type'; s: string } | { k: 'knob'; id: 'feed' | 'spin' | 'rap'; i: number } | { k: 'wheel'; n: number } | { k: 'fkey'; id: string; on: boolean } | { k: 'fset'; id: 'cap' | 'boy' | 'tork'; v: number }
-  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: ActId; v?: number } | { k: 'mount'; slot: number; tool: string | null }
+  | { k: 'fest' } | { k: 'fpow' } | { k: 'lid' } | { k: 'reg'; i: 1 | 2; v: number } | { k: 'job'; id: string; keep?: boolean } | { k: 'fault'; id: string } | { k: 'act'; id: ActId; v?: number } | { k: 'mount'; slot: number; tool: string | null; er?: number } | { k: 'collet'; shape: Shape }
   | { k: 'door' } | { k: 'speed'; v: number } | { k: 'prog'; name: string; text: string } | { k: 'open'; name: string } | { k: 'stock'; shape: Shape; mat: 'inox303' | 'inox304' | 'pirinc' } | { k: 'wear'; no: number; x: number; z: number } | { k: 'fast'; line: number } | { k: 'air'; v: number };
 export interface PartMsg { id: number; name: string; job: string; mat: string; ok: boolean; r: Reading[]; len: number }
 /** Kesilme aninda gorunen govde. */
@@ -31,7 +31,7 @@ export class Sim implements Host {
   /** Isi kurar: cubuk, takimlar, G54, program. keep: takimlari kullanici takar. */
   setJob(id: string, keep = false): void {
     const j = JOB.get(id)!, m = this.m; m.reset(); m.sp.rpm = m.lv.rpm = 0; m.sp.cax = false; m.tg.catcher = false; m.caught = null; this.job = j; m.setupBar(j.shape, j.mat, j.boy, null); m.setSys = 32; m.nudgeHome();
-    if (!keep) { m.slots = { ...DEFAULT_SLOTS }; for (const [s, t] of Object.entries(j.tools)) { m.slots[+s] = null; m.mount(+s, t); } } m.wear = {}; m.resetOffsets();
+    if (!keep) { m.slots = { ...DEFAULT_SLOTS }; m.er = defaultEr(); for (const [s, t] of Object.entries(j.tools)) { m.slots[+s] = null; m.mount(+s, t); } } m.wear = {}; m.resetOffsets();
     m.wcs[0] = { x: 0, y: 0, z: j.z }; m.shift = { x: 0, z: 0 }; this.files.set(j.o, j.prog); this.open(j.o); m.partNo.made = 0; m.mode = 'AUTO'; this.hmi.load(j.o); this.hmi.go('monitor'); m.ver++;
   }
   /** Isin istedigi takimlardan takili olmayanlar. */
@@ -58,12 +58,12 @@ export class Sim implements Host {
       case 'job': this.setJob(c.id, c.keep); return null;
       case 'fault': this.setJob(this.job.id); m.inject(c.id); m.tg.cont = true; return null; // bazi arizalar ikinci cevrimde cikar: seri uretim acik
       case 'act': return m.act(c.id, c.v);
-      case 'mount': return m.mount(c.slot, c.tool);
+      case 'mount': return m.mount(c.slot, c.tool, c.er); case 'collet': return m.setCollet(c.shape);
       case 'door': return m.setDoor(!m.doorCmd);
       case 'speed': this.speed = c.v; return null;
       case 'prog': if (!m.key) return 'Program koruma anahtarı O konumunda. I konumuna çevirin.'; if (m.state === 'Busy' || m.state === 'FeedHold') return 'Çevrim sürerken program değiştirilemez.'; this.files.set(c.name, c.text); if (c.name === m.progName) m.prog = c.text; this.hmi.load(c.name); return null;
       case 'open': if (m.state !== 'Ready') return 'Kontrol hazır değil.'; this.open(c.name); this.hmi.load(c.name); return null;
-      case 'stock': m.setupBar(c.shape, c.mat, f.set.boy, null); return null;
+      case 'stock': m.setupBar(c.shape, c.mat, f.set.boy, null, m.collet); return null;
       case 'wear': { const o = m.offsets[c.no - 1]; o.wx = Math.round((o.wx + c.x) * 1000) / 1000; o.wz = Math.round((o.wz + c.z) * 1000) / 1000; m.ver++; return null; }
       case 'fast': for (let t = 0; t < 400 && m.state === 'Busy' && m.ch[0].line < c.line; t += SIM_DT) m.tick(SIM_DT); return null;
       case 'air': m.airP = c.v; return null;
@@ -91,8 +91,8 @@ export class Sim implements Host {
     return {
       t: m.time, ax: AXES.map(a => m.ax[a]), homed: AXES.every(a => m.homed[a]), sA: m.sp.ang, lA: m.lv.ang, rpm: m.sp.rpm, lrpm: m.lv.rpm, dir: m.sp.dir, cax: m.sp.cax, load: m.sp.load, lload: m.lv.load, door: m.door, doorCmd: m.doorCmd, cover: m.cover, clamp: m.clamp, catcher: m.catcher, tilt: m.tilt, press: m.press, sys: m.sysPress, setPress: m.setPress, setSys: m.setSys, air: m.airP, oil: Math.round(m.oil), cab: Math.round(m.cabTemp), ac: m.ac, bor: Math.round(m.coolantLvl), lube: Math.round(m.lube), lubeOn: m.lubeOn, chipFill: m.chipFill, state: m.state, mode: m.mode, power: m.power, estop: m.estop, keySw: m.key, path: m.path, spSel: m.spSel, tg: { ...m.tg }, knob: { ...m.knob },
       alarms: m.alarms.map(a => ({ ...a })), note: m.notes[0] && m.time - m.notes[0].t < 5 ? m.notes[0].s : '', ch: m.ch.map(c => ({ tool: c.tool, off: c.off, line: c.line, st: c.st, tower: c.tower, g: c.g })), prog: m.progName, job: this.job.id, z0: m.z0, cut: m.cut.map(c => ({ ...c })), vol: m.vol, mat: m.dynMat,
-      feeder: { front: f.front, push: f.push, st: f.st, torque: f.torque, set: { ...f.set }, auto: f.auto, lid: f.lid, power: f.power, estop: f.estop, eob: f.eob, mag: f.mag.length, magD: f.mag[0]?.shape.d ?? 0, bar: f.bar ? { len: f.bar.len, d: f.bar.shape.d, kind: f.bar.shape.kind, mat: f.bar.mat, bend: f.bar.bend, burr: f.bar.burr } : null, phys: { ...f.phys }, err: f.err, fed: f.fed },
-      diag: m.diag, dstep: m.dstep, partNo: { ...m.partNo }, cyc: { ...m.cyc }, leds: this.leds(), slots: { ...m.slots }, broken: { ...m.broken }, wearP: { ...m.wear }, tapped: m.tapped, missing: this.missing(), page: this.hmi.page, eff: this.eff, speed: this.speed, offs: m.offsets.slice(0, 17).map(o => [o.x, o.y, o.z, o.wx, o.wz]), g54: m.wcs[0].z,
+      feeder: { front: f.front, push: f.push, st: f.st, torque: f.torque, set: { ...f.set }, auto: f.auto, lid: f.lid, power: f.power, estop: f.estop, eob: f.eob, mag: f.mag.length, def: { ...(f.bar?.shape ?? f.mag[0]?.shape ?? m.barDef.shape) }, magD: f.mag[0]?.shape.d ?? 0, bar: f.bar ? { len: f.bar.len, d: f.bar.shape.d, kind: f.bar.shape.kind, mat: f.bar.mat, bend: f.bar.bend, burr: f.bar.burr } : null, phys: { ...f.phys }, err: f.err, fed: f.fed },
+      diag: m.diag, dstep: m.dstep, partNo: { ...m.partNo }, cyc: { ...m.cyc }, leds: this.leds(), slots: { ...m.slots }, er: { ...m.er }, collet: { ...m.collet }, broken: { ...m.broken }, wearP: { ...m.wear }, tapped: m.tapped, missing: this.missing(), page: this.hmi.page, eff: this.eff, speed: this.speed, offs: m.offsets.slice(0, 17).map(o => [o.x, o.y, o.z, o.wx, o.wz]), g54: m.wcs[0].z,
     };
   }
   /** Stok agi: gorunen bolum. */

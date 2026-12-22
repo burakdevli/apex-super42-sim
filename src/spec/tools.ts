@@ -14,6 +14,8 @@ export interface ToolDef {
   L: number;
   /** Torna ucu: kesme koseleri (derece, +X'ten eksenden uzaga). */
   a1?: number; a2?: number;
+  /** ER25 pense giren sap capi (yazilmazsa d). */
+  sap?: number;
   /** Matkap uc acisi, kilavuz hatvesi, delik katerinin en kucuk deligi. */
   tip?: number; pitch?: number; min?: number;
   /** Baslangic kesme verisi: hiz (m/dak) ve ilerleme (mm/dev veya mm/dis), 304 ve pirinc icin. */
@@ -30,9 +32,10 @@ export const TOOLS: ToolDef[] = [
   { id: 'kanal3', name: 'Kanal kateri MGEHR 2020 · 3 mm', type: 'kanal', fits: ['torna'], d: 3, r: 0.2, L: 0, vc: { inox: 110, pirinc: 200 }, f: { inox: 0.06, pirinc: 0.09 }, ap: 3, note: 'Düz kanal ve geniş boyun boşaltma için.' },
   { id: 'fr10r2', name: 'Karbür freze Ø10-R2', type: 'freze', fits: ['radyal', 'eksenel'], d: 10, r: 2, L: 25, vc: { inox: 80, pirinc: 180 }, f: { inox: 0.03, pirinc: 0.05 }, ap: 1, note: 'Teknik resim notu: anahtar ağzı Ø10-R2 freze ile açılır.' },
   { id: 'fr8', name: 'Karbür freze Ø8', type: 'freze', fits: ['radyal', 'eksenel'], d: 8, r: 0.1, L: 25, vc: { inox: 80, pirinc: 180 }, f: { inox: 0.03, pirinc: 0.05 }, ap: 1, note: 'Altıköşe ve düzlük frezeleme.' },
-  { id: 'm42', name: 'Karbür matkap Ø4,2', type: 'matkap', fits: ['radyal', 'eksenel'], d: 4.2, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.1 }, ap: 0, note: 'M5 kılavuz öncesi delik.' },
-  { id: 'k5', name: 'Kılavuz M5 × 0,8', type: 'kilavuz', fits: ['radyal', 'eksenel'], d: 5, r: 0, L: 25, pitch: 0.8, vc: { inox: 8, pirinc: 20 }, f: { inox: 0.8, pirinc: 0.8 }, ap: 0, note: 'Rijit kılavuz: canlı mil devri ile ilerleme eşlenir.' },
-  { id: 'aci45', name: 'Açılı kafa 45° (opsiyon)', type: 'aci', fits: ['radyal'], d: 6, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.08 }, ap: 0, note: 'Şartname opsiyonu: canlı takım kutusuna takılan 45° ünite. Eğik delik ve diş için.' },
+  { id: 'm42', name: 'Karbür matkap Ø4,2', type: 'matkap', fits: ['radyal', 'eksenel'], d: 4.2, sap: 6, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.1 }, ap: 0, note: 'M5 kılavuz öncesi delik.' },
+  { id: 'k5', name: 'Kılavuz M5 × 0,8', type: 'kilavuz', fits: ['radyal', 'eksenel'], d: 5, sap: 6, r: 0, L: 25, pitch: 0.8, vc: { inox: 8, pirinc: 20 }, f: { inox: 0.8, pirinc: 0.8 }, ap: 0, note: 'Rijit kılavuz: canlı mil devri ile ilerleme eşlenir.' },
+  { id: 'aci45', name: 'Açılı kafa 45° matkap Ø5', type: 'aci', fits: ['radyal'], d: 5, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.08 }, ap: 0, note: 'Şartname opsiyonu: canlı takım kutusuna takılan 45° ünite. X ve Z birlikte ilerler.' },
+  { id: 'aci45k', name: 'Açılı kafa 45° kılavuz M6 × 1', type: 'aci', fits: ['radyal'], d: 6, r: 0, L: 25, pitch: 1, vc: { inox: 8, pirinc: 20 }, f: { inox: 1, pirinc: 1 }, ap: 0, note: 'Şartname opsiyonunun diş çekme ucu. Yol ilerlemesi = devir × hatve; tutmazsa kılavuz kırılır.' },
   { id: 'punta', name: 'Punta matkabı Ø12 90°', type: 'punta', fits: ['delik'], d: 12, r: 0, L: 80, tip: 90, vc: { inox: 50, pirinc: 120 }, f: { inox: 0.06, pirinc: 0.1 }, ap: 0, note: 'Matkabın kaçmasını önler; delik ağzına 45° pah da bırakır.' },
   { id: 'm115', name: 'Karbür matkap Ø11,5', type: 'matkap', fits: ['delik'], d: 11.5, r: 0, L: 80, tip: 140, vc: { inox: 60, pirinc: 140 }, f: { inox: 0.12, pirinc: 0.2 }, ap: 0, note: 'Ø12 delik öncesi; delik kateri için yanakta 0,25 mm bırakır.' },
   { id: 'dk8', name: 'Delik kateri Ø8 · CCMT 060204', type: 'delikkater', fits: ['delik'], d: 8, r: 0.4, L: 80, min: 10, a1: 5, a2: 85, vc: { inox: 120, pirinc: 220 }, f: { inox: 0.06, pirinc: 0.08 }, ap: 0.5, note: 'En küçük delik Ø10. Çıkıntı 4×çapı geçerse titrer.' },
@@ -44,5 +47,18 @@ export const TOOLS: ToolDef[] = [
 export const TOOL = new Map(TOOLS.map(t => [t.id, t]));
 /** Fabrika cikis dizilimi: yuva no -> takim. */
 export const DEFAULT_SLOTS: Record<number, string | null> = { 1: 'cnmg', 2: 'vbmt', 3: 'vkanal', 4: 'kesme', 5: 'fr10r2', 6: 'm42', 7: 'k5', 8: null, 9: 'fr8', 10: null, 11: null, 12: null, 13: 'punta', 14: 'm115', 15: 'dk8', 16: 'm85', 17: null };
+export const defaultEr = (): Record<number, number> => Object.fromEntries(Object.entries(DEFAULT_SLOTS).filter(([, t]) => t && needsEr(TOOL.get(t)!)).map(([n, t]) => [+n, erFor(TOOL.get(t!)!)]));
 /** Takim arabasi rafi. */
-export const RACK = { x: -1250, y: 862, z: 1560, dx: 62, dz: 92, cols: 9 } as const;
+export const RACK = { x: -1270, y: 862, z: 1560, dx: 60, dz: 92, cols: 10 } as const;
+/** Araba tablasinin ortasi (dunya x, z). */
+export const CART = { x: -1000, z: 1650 } as const;
+/** Acili kafa: egik mil yuva yuzunden a kadar onde baslar, takim ucu L kadar uzaktadir. */
+export const ACI = { a: 22, L: 52, c: Math.SQRT1_2 } as const;
+/** Takim ucunun yuva yuzune gore yeri: x yuva ekseninde ileri, z aynaya dogru. */
+export const reach = (t: ToolDef | null | undefined): { x: number; z: number } => t?.type === 'aci' ? { x: ACI.a + ACI.L * ACI.c, z: -ACI.L * ACI.c } : { x: t?.L ?? 0, z: 0 };
+/** ER25 pensler (DIN 6499): Ø1-16, her pens anma capindan 1 mm asagisina kadar sikar. */
+export const ER25 = Array.from({ length: 16 }, (_, i) => i + 1);
+export const sapOf = (t: ToolDef): number => t.sap ?? t.d;
+/** Canli yuvada pens ister mi (acili kafanin kendi pensi vardir). */
+export const needsEr = (t: ToolDef): boolean => t.fits.includes('eksenel');
+export const erFor = (t: ToolDef): number => Math.ceil(sapOf(t));

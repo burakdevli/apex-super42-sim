@@ -5,7 +5,7 @@ APEX SUPER42 torna, Syntec 22TB + ST4022T kumanda paneli ve Robust 80 çubuk sü
 **Canlı:** https://burakdevli.github.io/apex-super42-sim/
 
 1. **Söküm:** 1500'den fazla parça, iş emirleri, serbest söküm, patlatma, kesit, röntgen.
-2. **Çalıştırma:** işleyen 22TB ve ST4022T pano, Robust kumandası, takım yuvaları, 6 örnek iş, ölçü raporu, 12 arıza ve kök neden görünümü.
+2. **Çalıştırma:** işleyen 22TB ve ST4022T pano, Robust kumandası, takım yuvaları, 173E ve ER25 pens seçimi, 7 örnek iş, ölçü raporu, 13 arıza ve kök neden görünümü.
 3. **Eğitim:** 8 modül, sınavlar ve 3D görevler.
 
 Bütün geometri kodla üretilir: `src/cad-assets` altındaki parametrik modeller derleme anında OpenCascade ile katı modele, oradan da tek bir ikili dosyaya dönüşür. Depoda hazır 3D dosya veya fotoğraf yoktur.

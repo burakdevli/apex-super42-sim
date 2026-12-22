@@ -7,23 +7,23 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 | Milestone | Durum |
 |---|---|
 | M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
-| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1554 parça, 687 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen |
+| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1581 parça, 687 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
 | M3 Panel + takım magazini | **çalışıyor.** 22TB, ST4022T, Robust kumandası; 2B ve 3B pano tarayıcıda tuş tuş sınandı |
-| M4 İşleme + sıkışma motoru | **çalışıyor.** 6 iş, 12 arıza, röntgende temas okları, kurtarma sırası |
-| M5 Eğitim merkezi | **çalışıyor.** 8 modül, 37 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 12 arıza) |
+| M4 İşleme + sıkışma motoru | **çalışıyor.** 7 iş, 13 arıza, röntgende temas okları, kurtarma sırası |
+| M5 Eğitim merkezi | **çalışıyor.** 8 modül, 38 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 13 arıza) |
 | M6 Cila, red-team, yayın | red-team turu tamam; son test sonuçları aşağıda |
 
 ## Doğrulananlar
 
-- Birim: `npm test`, PowerShell'den. Kayıt, işler, 12 arıza, pano, söküm grafiği, müfredat, ray kilidi, yardımcı üniteler, stok ağı ve bütün geometrilerin üçgen yönü.
-- Tarayıcı: 2B ve 3B pano tuşları, Robust kumandası, 6 rehberli iş, 8 pano görevi, 12 arıza görevi, bütün dersler, serbest söküm, tablet boyutları.
+- Birim: `npm test`, PowerShell'den. Kayıt, işler, 13 arıza, pano, şartname maddeleri, finiş yüzeyi, söküm grafiği, müfredat, ray kilidi, yardımcı üniteler, stok ağı ve bütün geometrilerin üçgen yönü.
+- Tarayıcı: 2B ve 3B pano tuşları, Robust kumandası, 7 rehberli iş, 8 pano görevi, 13 arıza görevi, pens ve yedek raf arayüzü, bütün dersler, serbest söküm, tablet boyutları.
 - `npm run e2e` önizleme sunucusunu 30 saniyede açamazsa testler hiç koşmaz. Önce `npx vite preview --port 4173 --strictPort --host 127.0.0.1` başlatıp `URL=http://127.0.0.1:4173/` ile çalıştırın.
 - `URL=http://127.0.0.1:5173/ npx playwright test <dosya> -g "<ad>"` dev sunucusunda çalıştırır. Parçalara bölerek çalıştırın.
 
-### Son ölçümler (2026-12-23, sunum sıcak tutma eklendikten sonra)
+### Son ölçümler (2026-12-23, şartname maddeleri ve yüzey düzeltmesinden sonra)
 
-- Birim 33/33, işlevsel tarayıcı testi 55/55, performans 3/3.
-- Intel HD 630, 1440×900, headless Chrome: 57,2–57,8 kare/s, p95 en çok 19,6 ms, en uzun kare 23,3 ms. Hareket sırasında çözünürlük oranı 0,60–0,85, durunca 1.
+- Birim 42/42, işlevsel tarayıcı testi 60/60, performans 3/3.
+- Intel HD 630, 1440×900, headless Chrome: 57,4–58,0 kare/s, p95 en çok 19,7 ms, en uzun kare 24,7 ms. Hareket sırasında çözünürlük oranı 0,60–0,85, durunca 1.
 
 ## Bulunan ve düzeltilen hatalar
 
@@ -42,6 +42,9 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Gazlı amortisörün mili kapak açılınca gövdeden çıkıyordu. Bağlantı noktaları 266–481 mm boya göre yeniden seçildi.
 - El kumandası yazıları yüzeyin 17 mm önünde duruyordu. Beyaz levhalarda `polygonOffset` kapalıdır; açılırsa tuşları örter.
 - Uyarı levhaları, Robust logosu, kapı kulpu, hava şartlandırıcı, regülatör göstergeleri ve yağlama etiketi fotoğraftan yeniden yapıldı.
+- Denetim tablosu kodla karşılaştırıldı: 173E pens seçimi, ER25 pens seçimi, yedek raf ve çalışan 45° kafa yazılıydı ama kodda yoktu. Dördü de yapıldı (`sartname.test.ts`, `sartname.spec.ts`).
+- Torna ucu 4 ms'de profil aralığının (0,05 mm) yarısı kadar ilerliyor ve örneklerin üstünden atlıyordu; finiş yüzeyde yarıçapta 0,03 mm'ye varan basamak kalıyordu. `Stock.turn` artık iki adım arasını süpürür (`yuzey.test.ts`).
+- Reddedilen takım takma işlemi takımı eski yuvasından siliyordu. Denetimler artık önce yapılır, formdaki seçim de korunur.
 - Pano sıcaklığı hesaplanıyor ama gösterilmiyordu. Klima artık 3B'de açılıp kapanır, sınırı aşınca MLC-131 gelir.
 
 ## Kesin kurallar
@@ -74,7 +77,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `src/scene/parts.ts`: toplu çizim, LOD, seçim. `src/scene/materials.ts`: malzemeler, hayalet ve kesit gölgelendiricisi.
 - `node scripts/shot.ts cikti.jpg "px,py,pz,tx,ty,tz;..." [js]`: dev sunucusundan ekran görüntüsü.
 
-- `src/assembly-engine/graph.ts`: söküm grafiği ve iş emirleri. `lab.ts`: seçim, animasyon, kesit, patlatma.
+- `src/assembly-engine/graph.ts`: söküm grafiği ve iş emirleri. `lab.ts`: seçim, animasyon, kesit, patlatma. `spares.ts`: yedek raf.
 - `src/cnc-core/sim.ts` worker içinde çalışır; `client.ts` ana iş parçacığı tarafıdır.
 - `src/scene/machine-view.ts`: anlık görüntüyü 3B sahneye uygular. `labels.ts`: pano yazıları ve ekranlar.
 - `src/ui-hud/shell.ts`: bölümler, kısayollar, 3B girdi. `section1/2/3.ts`, `dock.ts` (2B pano), `guide.ts` (rehber).

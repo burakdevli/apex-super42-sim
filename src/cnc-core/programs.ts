@@ -9,7 +9,7 @@ export interface Job {
   /** Robust Parca Boyu = boy + kesme ucu + alin payi. */
   boy: number; z: number; tools: Record<number, string>; desc: string; learn: string[]; prog: string; feats: Feature[];
   /** Cizim: dis ve ic profil [s, cap]. */
-  out: [number, number][]; bore: [number, number][]; extra?: string[]; dual?: boolean;
+  out: [number, number][]; bore: [number, number][]; extra?: string[]; dual?: boolean; /** 45° egik delik: agiz ekseni s, cap d, actigi ic yaricap r. */ obl?: { s: number; d: number; r: number };
 }
 const cut = 2.5, face = 0.3, grip = 8.5;
 const z = (len: number): number => len + cut + grip, boy = (len: number): number => Math.round((len + cut + face) * 10) / 10;
@@ -526,6 +526,88 @@ M30
 %`,
     feats: [F('d30', 'Dış çap Ø30', 'cap', 30, 29.95, 30.05, 2, 19, 'vbmt'), F('d115', 'Delik Ø11,5', 'delik', 11.5, 11.45, 11.6, 2, 19, 'm115'), F('L', 'Toplam boy', 'boy', 20, 19.9, 20.1, 0, 20, 'kesme')],
     out: [[0, 28], [1, 30], [19.5, 30], [20, 29]], bore: [[0, 11.5], [20, 11.5]],
+  },
+  {
+    id: 'gres', o: 'O7000', name: 'Gresörlük burcu (45° delik)', short: 'Pirinç · Ø20 · açılı kafa', level: 3, mat: 'pirinc', shape: { kind: 'yuvarlak', d: 20 }, len: 28, boy: boy(28), z: z(28),
+    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme', 5: 'aci45', 6: 'aci45k', 13: 'punta', 16: 'm85' }, desc: 'Şartnamedeki 45° açılı kafa ile eğik yağ deliği ve M6 gresörlük dişi. X ve Z birlikte ilerler.',
+    learn: ['45° açılı kafa', 'X ve Z ile eğik delme', 'Eğik eksende kılavuz: F = S × hatve', 'Canlı mili ters döndürüp geri çıkma'],
+    prog: `%
+O7000 (GRESORLUK BURCU  PIRINC D20)
+G21 G40 G97 G99 G80
+G54
+${FEED}
+G50 S4000
+N1 T0101 (ALIN VE DIS)
+G96 S250 M03
+M08
+G00 X22. Z0.
+G01 X-1.6 F0.15
+G00 X18.4 Z1.
+G01 Z-31. F0.2
+G00 X22. Z2.
+N2 T1313 (PUNTA)
+G97 S2200 M03
+G00 X0. Z2.
+G01 Z-3. F0.1
+G00 Z5.
+N3 T1616 (MATKAP 8.5)
+G97 S3000 M03
+G00 X0. Z2.
+G74 R1.
+G74 Z-33. Q10000 F0.18
+G00 Z5.
+M01
+N4 T0202 (DIS FINIS)
+G96 S300 M03
+G00 X16. Z1.
+G42
+G01 Z0. F0.1
+X18. Z-1.
+Z-31.
+G40
+G00 X24.
+M05
+M01
+N5 T0505 (ACILI KAFA 45  MATKAP 5)
+M19 (C EKSENI)
+G97 S3000 M13
+G98
+G00 X50. Z2. C0.
+G01 X22. Z-12. F1200.
+X4. Z-21. F200. (X VE Z BIRLIKTE: 45 DERECE)
+X22. Z-12. F1200.
+X50. Z2.
+M15
+N6 T0606 (ACILI KAFA 45  KILAVUZ M6X1)
+G97 S400 M13
+G00 X50. Z2. C0.
+G01 X22. Z-12. F1200.
+X4. Z-21. F400. (F = S X HATVE)
+M14 (TERS DON)
+X22. Z-12. F400.
+X50. Z2. F1200.
+M15
+G99
+M20
+N7 T0404 (PAH VE KESME)
+G97 S2200 M03
+M33
+G00 X21. Z-30.5
+G01 X15. F0.06
+G00 X18.4
+Z-30.
+G01 X18.
+X17. Z-30.5
+X7. F0.05
+G00 X22.
+M34
+M09
+M05
+G28 U0 W0
+M30
+%`,
+    feats: [F('d18', 'Dış çap Ø18', 'cap', 18, 17.95, 18.05, 2, 8, 'vbmt'), F('d85', 'Delik Ø8,5', 'delik', 8.5, 8.45, 8.6, 2, 27, 'm85'), F('egz', '45° delik ağzı', 'egik', 14, 13.9, 14.1, 14, 14, 'aci45'), F('egd', 'Eğik diş M6', 'egikdis', 6, 6, 6, 14, 14, 'aci45k'), F('L', 'Toplam boy', 'boy', 28, 27.9, 28.1, 0, 28, 'kesme')],
+    out: [[0, 16], [1, 18], [27.5, 18], [28, 17]], bore: [[0, 8.5], [28, 8.5]], obl: { s: 14, d: 6, r: 4.25 }, extra: ['45° eğik delik Ø5, M6 × 1, deliğe açılır. Ağız ekseni alından 14 mm.'],
   },
 ];
 export const JOB = new Map(JOBS.map(j => [j.id, j]));

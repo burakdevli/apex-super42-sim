@@ -1,7 +1,8 @@
 // Kule 1: Z, X, Y kizaklari, 4'lu kater blogu, 4+4 canli takim kutusu.
 import { AX, FACE_X, T1 } from '../../spec/layout.ts';
 import { LIVE, STATIONS } from '../../spec/stations.ts';
-import type { V3 } from '../../spec/types.ts';
+import { CART } from '../../spec/tools.ts';
+import type { MatId, V3 } from '../../spec/types.ts';
 import { ballScrew, carriageBolts, rails, servo } from '../common.ts';
 import { shc } from '../hardware.ts';
 import { alongX, alongY, box, comp, cut, cyl, fuse, rev, ring, rot, tr } from '../kernel.ts';
@@ -100,5 +101,19 @@ export default (): void => {
     part({ id: `somun${s.no}`, name: `ER25 pens somunu T${s.no}`, g, node: s.node, mat: 'oksit', pos: sh(0), rot: s.rot, dir, dist: 60, src: 'FOY', note: 'ER25 somunu 104 Nm ile sıkılır. Pens önce somuna klik sesiyle oturtulur, sonra mile takılır.', geo: gNut });
     void k;
   }
+  // Yedek parca rafi: arabanin orta gozunde uc kutu. Disli, mil ve rulman aglari kule 1 ile ayni.
+  const y = 'yedek', top = 532;
+  group({ id: y, name: 'Yedek parça rafı', dir: [0, 0, 1], dist: 0, note: 'Şartname, canlı takım rulmanı, dişlisi ve mili için en az beşer yedek ister.' });
+  const kutu = geo('yedekkutu', () => cut(box(192, 90, 160, { rv: 6, f: 1.5 }), tr(box(185, 90, 153, { rv: 4 }), 0, 4, 0), tr(box(150, 60, 30), 0, 34, 80)));
+  ([['disli', 'Dişli'], ['mil', 'Mil'], ['rulman', 'Rulman']] as const).forEach(([k, n], i) => {
+    const X = CART.x + (i - 1) * 200, Z = CART.z + 100;
+    part({ id: `yedek.kutu.${k}`, name: `${n} yedek kutusu`, g: y, node: 'makine', mat: 'mavi', pos: [X, top + 45, Z], src: 'VARSAYIM', dir: [0, 0, 1], dist: 260, note: 'Kullanılan her yedek aynı gün sipariş edilir; kutuda en az beş adet kalmalıdır.', need: [1, 2, 3, 4, 5].map(q => `yedek.${k}.${q}`), geo: kutu });
+    for (let q = 1; q <= 5; q++) {
+      const at: V3 = k === 'disli' ? [X - 82 + (q - 1) * 36, top + 34, Z] : k === 'mil' ? [X - 50, top + 14, Z - 50 + (q - 1) * 25] : [X - 84 + (q - 1) * 36, top + 29, Z], nm = { disli: 'Yedek tahrik dişlisi', mil: 'Yedek tahrik mili', rulman: 'Yedek ER25 mil rulmanı (çift)' }[k];
+      const base = { g: y, node: 'makine', mat: (k === 'mil' ? 'taslanmis' : 'celik') as MatId, geo: { disli: 'canlidisli', mil: 'cmil', rulman: 'rul25' }[k] };
+      part({ ...base, id: `yedek.${k}.${q}`, name: `${nm} ${q}`, pos: at, src: 'YAZISMA', dir: [0, 0, 1], dist: 220, note: { disli: 'Modül ve diş sayısı takılı dişliyle aynıdır. Takmadan önce diş yüzünde darbe izi arayın.', mil: 'Yağlı kâğıdında saklanır. Rulman oturma çapı parmak izinden bile paslanır.', rulman: 'Kutusundan takılacağı an çıkarılır. Çift olarak değiştirilir; tek rulman değiştirmek boşluğu geri getirir.' }[k] });
+      if (k === 'rulman') part({ ...base, id: `yedek.${k}.${q}.b`, name: `${nm} ${q}`, pos: [at[0] + 13, at[1], at[2]], of: `yedek.${k}.${q}` });
+    }
+  });
   void alongY;
 };

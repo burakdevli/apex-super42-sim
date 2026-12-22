@@ -30,7 +30,7 @@ export class MachineView {
 
   constructor(store: PartStore, lab: Labels) {
     this.store = store; this.lab = lab; const g = this.group;
-    this.stockMat = follow(new MeshStandardMaterial({ color: METAL.inox303, metalness: 1, roughness: 0.24 })); patch(this.stockMat, { brush: 0.16 }, 'apex-stok'); const pre = this.stockMat.onBeforeCompile, hu = this.hu;
+    this.stockMat = follow(new MeshStandardMaterial({ color: METAL.inox303, metalness: 1, roughness: 0.24 })); patch(this.stockMat, { brush: 0.06, ring: true }, 'apex-stok'); const pre = this.stockMat.onBeforeCompile, hu = this.hu;
     this.stockMat.onBeforeCompile = (s, r) => { pre.call(this.stockMat, s, r); s.uniforms.uHole = hu; s.fragmentShader = s.fragmentShader.replace('uniform float uCap;', 'uniform float uCap; uniform vec4 uHole[8];').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 8; i++) { vec4 h = uHole[i]; if (h.z > 0. && -vObj.x < h.w && distance(vObj.yz, h.xy) < h.z) discard; }'); };
     // Bos geometriyle derlenen golgelendirici ilk parcada yeniden derlenir ve ~130 ms takilir; normalli kucuk ag bunu onler
     const bos = (): BufferGeometry => { const q = new PlaneGeometry(1e-6, 1e-6); q.deleteAttribute('uv'); return q; };
@@ -55,7 +55,7 @@ export class MachineView {
   private sig = '';
   /** Yeni anlik goruntu. Gorunen bir sey degistiyse true: bos makinede kare cizilmez. */
   apply(s: Snap): boolean {
-    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.cab, s.ac, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots)].join('|');
+    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.cab, s.ac, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots), s.collet.d, s.collet.kind].join('|');
     if (k === this.sig) return false; this.sig = k; this.live = 3; return true;
   }
   private hasStock = false;
@@ -148,7 +148,7 @@ export class MachineView {
     this.burr.visible = !!b && b.burr > 0.3 && !inPens; if (b && this.burr.visible) { this.burr.matrix.makeTranslation(FACE_X + F.front - 0.7, AX.y + F.err[0], AX.z + F.err[1]).multiply(M.makeRotationZ(-Math.PI / 2)).scale(S.set(R + b.burr, 1, R + b.burr)); this.burr.matrixWorldNeedsUpdate = true; }
     this.nest.visible = F.phys.nest > 0.05; if (this.nest.visible) { this.nest.matrix.copy(spin).multiply(M.makeTranslation(FACE_X + 6, 0, 0)).multiply(new Matrix4().makeRotationZ(-Math.PI / 2)).scale(S.setScalar((R + 6) / 2.2 * Math.min(1, F.phys.nest + 0.3))); this.nest.matrixWorldNeedsUpdate = true; }
     // Pens agzi: cubuk capina uyan burc
-    const pr = d / 2; if (Math.abs(pr - this.sleeveR) > 0.05) { this.sleeveR = pr; this.sleeve.geometry.dispose(); this.sleeve.geometry = collet(pr, hexa); } const op = (1 - s.clamp) * 0.2; this.sleeve.matrix.copy(spin).multiply(M.makeTranslation(FACE_X - 2.4 * s.clamp + 0.1, 0, 0)).scale(S.set(1, 1 + op / Math.max(4, pr), 1 + op / Math.max(4, pr))); this.sleeve.matrixWorldNeedsUpdate = true; const pe = this.store.byId.get('pens')!; this.sleeve.visible = !pe.hidden && pe.off === 0 && !this.sleeveGhost;
+    const pr = s.collet.d / 2, ph = s.collet.kind === 'altikose', pk = ph ? -pr : pr; if (Math.abs(pk - this.sleeveR) > 0.05) { this.sleeveR = pk; this.sleeve.geometry.dispose(); this.sleeve.geometry = collet(pr, ph); } const op = (1 - s.clamp) * 0.2; this.sleeve.matrix.copy(spin).multiply(M.makeTranslation(FACE_X - 2.4 * s.clamp + 0.1, 0, 0)).scale(S.set(1, 1 + op / Math.max(4, pr), 1 + op / Math.max(4, pr))); this.sleeve.matrixWorldNeedsUpdate = true; const pe = this.store.byId.get('pens')!; this.sleeve.visible = !pe.hidden && pe.off === 0 && !this.sleeveGhost;
     if (this.magN !== F.mag || this.magD !== F.magD || this.loadT > 0) {
       this.magN = F.mag; this.magD = F.magD; const r = F.magD / 2, T = this.store.nodes.get('ftabla')!; this.mags.count = Math.min(12, F.mag); const k = Math.min(1, this.loadT / 1.5);
       for (let i = 0; i < this.mags.count; i++) { M.copy(T.world); let z = -22 - r - i * (2 * r + 0.6) - (this.loadT > 0 ? 0 : 0), y = r - 6; if (i === 0 && this.loadT > 0) { z = z + (222 + r - 22) * k * 0.98; y -= Math.max(0, k - 0.3) * (36 + r); } this.mags.setMatrixAt(i, M.multiply(new Matrix4().makeTranslation(375, y, z)).scale(S.set(750, r, r))); } this.mags.instanceMatrix.needsUpdate = true;

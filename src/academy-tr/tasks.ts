@@ -2,10 +2,11 @@
 import { JOB, type Job } from '../cnc-core/programs.ts';
 import type { Cmd, PartMsg, Snap } from '../cnc-core/sim.ts';
 import { ORDERS } from '../assembly-engine/graph.ts';
-import { FAULTS } from '../fault-engine/feeder.ts';
+import { spareOf } from '../assembly-engine/spares.ts';
+import { colletBad, FAULTS } from '../fault-engine/feeder.ts';
 import { TOOL } from '../spec/tools.ts';
 
-export interface Env { used: Set<string>; s0: Snap; parts: PartMsg[]; off: Set<string> }
+export interface Env { used: Set<string>; s0: Snap; parts: PartMsg[]; off: Set<string>; /** Yedegi raftan alinan parcalar. */ fresh: Set<string> }
 export interface GStep { t: string; why?: string; /** Vurgulanacak kontrol. */ hint?: string; ok?: (s: Snap, e: Env) => boolean; view?: string; tab?: 'is' | 'takim' | 'besleyici' | 'ariza'; right?: 'pano' | 'prog' | 'olcu'; /** "Benim yerime yap". */ auto?: Cmd[]; tap?: string; slot?: number }
 export interface Task { id: string; t: string; sec: 1 | 2; init: Cmd[]; steps: GStep[]; order?: string; fault?: string }
 const T2 = (n: number): string => `T${String(n).padStart(2, '0')}`;
@@ -17,16 +18,18 @@ const SAY: Record<string, Record<number, [string, string]>> = {
   saplama: { 1: ['T01 alın ve kaba tornalama yapıyor.', '304 yapışkan talaş çıkarır. İlerleme 0,15 mm/dev altına inerse talaş kırılmaz.'], 2: ['T02 diş çapını bitiriyor.', 'Dış diş çapı anma ölçüsünden biraz küçük bırakılır: Ø11,88 civarı.'], 4: ['T04 diş boşaltma kanalını açıyor, sonda parçayı kesiyor.', 'Kanal olmazsa diş kateri çıkışta parçaya dalar.'], 3: ['T03 M12 × 1,75 dişi G76 ile çekiyor.', 'Her paso aynı açısal noktadan girer. Pasolar gittikçe incelir.'] },
   nipel: { 1: ['T01 altıköşeyi yuvarlağa indiriyor.', 'Kesintili talaş: uç her turda altı kez darbe alır. İlerleme yüzde 20 düşük tutulur.'], 2: ['T02 finiş geçiyor.', ''], 13: ['T13 punta deliği.', ''], 16: ['T16 Ø8,5 matkap boydan boya deliyor.', ''], 15: ['T15 Ø12 faturayı işliyor.', 'Delik kateri düz dip bırakır; matkap konik dip bırakırdı.'], 4: ['T04 diş boşaltma kanalı ve kesme.', ''], 3: ['T03 M16 × 1,5 dişi G92 ile çekiyor.', 'G92 her pasoyu ayrı satırda gösterir; öğrenmek için uygundur.'] },
   flans: { 1: ['T01 alın ve dış çap.', ''], 13: ['T13 punta.', ''], 14: ['T14 Ø11,5 matkap.', ''], 15: ['T15 Ø12 delik.', ''], 2: ['T02 finiş.', ''], 9: ['T09 Y ekseniyle 36 mm düzlükleri frezeliyor.', 'Y ekseni hareketi C ekseni enterpolasyonundan daha düz yüzey verir.'], 10: ['T10 dört adet Ø4,2 delik deliyor.', 'C ekseni her delik için 90° döner ve kilitlenir. G83 talaşı boşaltır.'], 11: ['T11 M5 kılavuz çekiyor.', 'G84 canlı mil devri ile ilerlemeyi eşler: F = S × 0,8.'], 4: ['T04 parçayı kesiyor.', ''] },
+  gres: { 1: ['T01 alın ve dış çapı kaba tornalıyor.', ''], 13: ['T13 punta deliği.', ''], 16: ['T16 Ø8,5 yağ deliğini boydan boya deliyor.', 'Eğik delik sonradan bu deliğe açılacak.'], 2: ['T02 dış çapı Ø18 ölçüsüne getiriyor.', ''], 5: ['T05 açılı kafa: X ve Z birlikte ilerliyor, Ø5 matkap 45° giriyor.', 'Yarıçapta 1 mm, boyda 1 mm: açı 45° olur. X çap yazıldığı için X 2 değişince Z 1 değişir.'], 6: ['T06 aynı eksende M6 kılavuz çekiyor.', 'Yol ilerlemesi F = S × hatve = 400 × 1. Dipte M14 canlı mili ters döndürür, takım aynı ilerlemeyle çıkar.'], 4: ['T04 parçayı kesiyor.', ''] },
   burc: { 1: ['Kule 1 kaba tornalarken Kule 2 M200 ile bekliyor.', 'İki kanal aynı M kodunda buluşunca birlikte devam eder.'], 13: ['Kule 2 matkabı Kule 1 ile aynı anda deliyor.', ''], 2: ['Kule 1 finiş geçiyor.', 'M201 bitmeden kesmeye geçilmez; matkap deliğin içinde olabilir.'], 4: ['T04 parçayı kesiyor.', ''] },
 };
 /** Her isin ogrettigi elle takma: is kurulunca bu takimlar rafta birakilir. */
-const TEACH: Record<string, number[]> = { pim: [], ornek: [5], saplama: [3], nipel: [16], flans: [10], burc: [13] };
+const TEACH: Record<string, number[]> = { pim: [], ornek: [5], saplama: [3], nipel: [16], flans: [10], burc: [13], gres: [5] };
 
 export const jobTask = (j: Job): Task => {
   const teach = TEACH[j.id], order: number[] = []; for (const m of j.prog.matchAll(/T(\d\d)\d\d/g)) { const n = +m[1]; if (order[order.length - 1] !== n) order.push(n); }
   const S: GStep[] = [
     { t: `${j.o} ${j.name}. Solda parça resmi, sağda pano. Çubuk ${j.shape.kind === 'altikose' ? 'AA' : 'Ø'}${j.shape.d}, ${({ inox303: 'AISI 303', inox304: 'AISI 304', pirinc: 'pirinç' })[j.mat]}.`, why: j.desc, view: 'genel', tab: 'is', right: 'olcu' },
     { t: `Besleyici ekranına bakın: Parça Boyu ${String(j.boy).replace('.', ',')} mm, Çubuk Çapı ${j.shape.d} mm olmalı.`, why: `Parça Boyu = parça ${j.len} + kesme ucu 2,5 + alın payı 0,3 = ${String(j.boy).replace('.', ',')} mm. Yanlış değer çubuğu takıma bindirir.`, view: 'besleyici', tab: 'besleyici', right: 'pano', ok: s => Math.abs(s.feeder.set.boy - j.boy) < 0.11 && Math.abs(s.feeder.set.cap - j.shape.d) < 0.11 },
+    ...(j.id === 'nipel' ? [{ t: 'Pens aynasında önceki işin Ø20 pensi takılı. Takımlar sekmesinde pensi 22 mm altıköşe ile değiştirin.', why: 'Yuvarlak pens altıköşe çubuğu yalnız köşelerinden tutar; AA22 çubuğun köşegeni 25,4 mm olduğu için Ø20 pense hiç girmez.', tab: 'takim' as const, view: 'ic', auto: [{ k: 'collet' as const, shape: j.shape }], ok: (s: Snap) => !colletBad(j.shape, s.collet) }] : []),
     ...teach.map((n): GStep => ({ t: `${T2(n)} yuvası boş. Takımlar sekmesinde ${T2(n)} satırını seçin, ${TOOL.get(j.tools[n])!.name} takımını takıp ölçün.`, why: TOOL.get(j.tools[n])!.note, tab: 'takim', slot: n, view: 'ic', auto: [{ k: 'mount', slot: n, tool: j.tools[n] }], ok: s => s.slots[n] === j.tools[n] })),
     { t: 'AUTO modunu seçin ve kapının kapalı olduğunu kontrol edin.', hint: 'auto', right: 'pano', view: 'pano', tap: 'auto', ok: s => s.mode === 'AUTO' && s.door < 0.02 },
     { t: 'İlk parçada hızlı hareketi düşürün: Rapid seçicisini %25 konumuna alın.', why: 'Ofset hatası varsa takım parçaya hızlı değil yavaş yaklaşır; Feed Hold için zaman kalır.', hint: 'rap', auto: [{ k: 'knob', id: 'rap', i: 1 }], ok: s => s.knob.rap <= 1 },
@@ -38,7 +41,7 @@ export const jobTask = (j: Job): Task => {
     { t: 'Parça kesildi, yakalayıcı onu banda bırakıyor.', why: 'Ölçü raporu parça banda geçince açılır.', view: 'ic', ok: (_s, e) => e.parts.some(p => p.job === j.id) },
     { t: 'Ölçüm sekmesinde parçayı resimle karşılaştırın.', why: j.id === 'ornek' ? 'Resim notu: en çok 15 dakikada bir ölçü alınır; V kanal dibi prob ile ölçülür.' : 'Seri üretimde ilk parça onayı alınmadan çevrim sürdürülmez.', right: 'olcu', view: 'besleyici' },
   ];
-  return { id: `is-${j.id}`, t: j.name, sec: 2, init: [{ k: 'job', id: j.id }, ...teach.map((n): Cmd => ({ k: 'mount', slot: n, tool: null })), { k: 'speed', v: 1 }], steps: S };
+  return { id: `is-${j.id}`, t: j.name, sec: 2, init: [{ k: 'job', id: j.id }, ...teach.map((n): Cmd => ({ k: 'mount', slot: n, tool: null })), ...(j.id === 'nipel' ? [{ k: 'collet', shape: { kind: 'yuvarlak', d: 20 } } as Cmd] : []), { k: 'speed', v: 1 }], steps: S };
 };
 
 const P = (id: string, t: string, init: Cmd[], steps: GStep[]): Task => ({ id, t, sec: 2, init, steps });
@@ -91,7 +94,7 @@ const PANEL: Task[] = [
     { t: 'Yeşil AUTO tuşuyla besleyiciyi yeniden otomatiğe alın.', tab: 'besleyici', view: 'besleyici', auto: [{ k: 'fkey', id: 'auto', on: true }, { k: 'fkey', id: 'auto', on: false }], ok: s => s.feeder.auto }]),
 ];
 const LAB: Task[] = ORDERS.map(o => ({ id: `sok-${o.id}`, t: o.t, sec: 1 as const, init: [], order: o.id, steps: [
-  { t: `${o.t}: solda adımlar var. Sarı yanan parçalara dokunarak veya “Adımı yap” ile hedefe kadar sökün.`, why: o.why, ok: (_s, e) => e.off.has(o.target) }, { t: 'Şimdi “Ters sırayla tak” ile montajı tamamlayın.', why: 'Cıvatalar çapraz sırayla ve iki kademede sıkılır. Tork değeri adımda yazar.', ok: (_s, e) => e.off.size === 0 }] }));
+  { t: `${o.t}: solda adımlar var. Sarı yanan parçalara dokunarak veya “Adımı yap” ile hedefe kadar sökün.`, why: o.why, ok: (_s, e) => e.off.has(o.target) }, ...(spareOf(o.target) ? [{ t: 'Eski parçayı kenara koyun ve “Yedeğiyle değiştir” ile raftan yenisini alın.', why: 'Şartname, canlı takım rulmanı, dişlisi ve mili için en az beşer yedek ister. Raftan eksilen parça aynı gün sipariş edilir.', ok: (_s: Snap, e: Env) => e.fresh.has(o.target) }] : []), { t: 'Şimdi “Ters sırayla tak” ile montajı tamamlayın.', why: 'Cıvatalar çapraz sırayla ve iki kademede sıkılır. Tork değeri adımda yazar.', ok: (_s, e) => e.off.size === 0 }] }));
 const FLT: Task[] = FAULTS.map(f => ({ id: `ariza-${f.id}`, t: f.t, sec: 2 as const, init: [], fault: f.id, steps: [
   { t: 'Çevrim başladı. Arızanın oluşmasını bekleyin.', view: 'besleyici', tab: 'ariza', ok: s => !!s.diag }, { t: 'Röntgende temas oklarını inceleyin. Sensör tablosunda hangi satır beklenenden farklı?', why: 'Önce neden bulunur, sonra kurtarma yapılır. Yalnız RESET basmak arızayı geri getirir.', tab: 'ariza' },
   { t: 'Kurtarma sırasını baştan sona uygulayın.', tab: 'ariza', ok: s => (!s.diag || s.dstep >= s.diag.steps.length) && !s.alarms.length },

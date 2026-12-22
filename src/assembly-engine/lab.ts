@@ -5,6 +5,7 @@ import type { Part, PartStore } from '../scene/parts.ts';
 import type { GroupDef } from '../spec/types.ts';
 import { noteOf } from './notes.ts';
 import { Assembly, type Step } from './graph.ts';
+import { Spares, spareOf } from './spares.ts';
 
 interface Anim { p: Part; to: 0 | 1; t: number; d: number; wait: number; from: number }
 export type CutAxis = 'x' | 'y' | 'z';
@@ -26,7 +27,13 @@ export class Lab {
     const id = p.def.id, t = this.bad.has(id) ? BAD : this.sel === p ? SEL : this.mark.has(id) ? NEXT : this.hov === p ? HOV : 0xffffff, g = t === 0xffffff ? 1 : t === HOV ? 1.08 : 1.25;
     this.store.look(p, { tint: t, glow: g, hidden: this.hiddenNow(p) });
   }
-  private hiddenNow(p: Part): boolean { const id = p.def.id; return (this.asm.off.has(id) && !this.anims.has(p) && !this.keep) || (!!this.iso && !this.iso.has(id)); }
+  private hiddenNow(p: Part): boolean { const id = p.def.id; return (this.asm.off.has(id) && !this.anims.has(p) && !this.keep) || (!!this.iso && !this.iso.has(id)) || this.spares.gone(id); }
+  readonly spares = new Spares();
+  /** Sokulu parcayi raftan yenisiyle degistirir; raftaki adet azalir. */
+  replace(id: string): string | null { const e = this.spares.take(id, this.asm.off.has(id)); if (!e) this.shelf(); return e; }
+  restock(): void { this.spares.refill(); this.shelf(); }
+  private shelf(): void { for (const id of this.asm.def.keys()) if (id.startsWith('yedek.')) this.paint(this.part(id)); this.onChange(); }
+  hasSpare(id: string): boolean { return spareOf(id) !== null; }
   repaint(): void { for (const id of this.asm.def.keys()) this.paint(this.part(id)); }
   select(p: Part | null): void { const o = this.sel; this.sel = p ? this.store.owner(p) : null; if (o) this.paint(o); if (this.sel) this.paint(this.sel); if (o !== this.sel) this.onChange(); }
   hover(p: Part | null): boolean { const n = p ? this.store.owner(p) : null; if (n === this.hov) return false; const o = this.hov; this.hov = n; if (o) this.paint(o); if (n) this.paint(n); return true; }
@@ -37,7 +44,7 @@ export class Lab {
   /** Verilen sirayi soker veya takar; ayni vida takimi pes pese baslar. */
   run(ids: string[], off: boolean): number {
     const steps = this.asm.steps(ids), k = Math.min(1, 8 / Math.max(1, steps.length)); let t = 0, n = 0;
-    for (const s of steps) { const d = (s.fast ? 0.55 : 0.75) * Math.max(0.35, k); let i = 0; for (const id of s.ids) { if (!(off ? this.asm.remove(id) : this.asm.install(id))) continue; n++; const p = this.part(id); if (off) this.hist.push(id); else { const q = this.hist.lastIndexOf(id); if (q >= 0) this.hist.splice(q, 1); }
+    for (const s of steps) { const d = (s.fast ? 0.55 : 0.75) * Math.max(0.35, k); let i = 0; for (const id of s.ids) { if (!(off ? this.asm.remove(id) : this.asm.install(id))) continue; n++; const p = this.part(id); if (off) { this.hist.push(id); this.spares.fresh.delete(id); } else { const q = this.hist.lastIndexOf(id); if (q >= 0) this.hist.splice(q, 1); }
       const a = this.anims.get(p); this.anims.set(p, { p, to: off ? 1 : 0, t: 0, d, wait: t + i++ * Math.min(0.05, 0.5 / s.ids.length), from: a ? p.off : off ? 0 : 1 }); if (!off) { p.off = 1; this.store.touch(p); } this.paint(p); } t += d * 0.8 + 0.08; }
     if (n) this.onChange(); return n;
   }

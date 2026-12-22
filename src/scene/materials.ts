@@ -2,7 +2,7 @@
 import { Color, Data3DTexture, DoubleSide, FrontSide, LinearFilter, MeshPhysicalMaterial, MeshStandardMaterial, Plane, RedFormat, RepeatWrapping, UnsignedByteType, type Material } from 'three';
 import type { MatId } from '../spec/types.ts';
 
-interface Def { c: number; m: number; r: number; /** Kabartma genligi, olcegi (1/mm). */ bump?: [number, number]; /** Firca izi siddeti. */ brush?: number; /** Leke/asinma. */ wear?: number; e?: number; ei?: number; op?: number; clear?: number; tr?: number }
+interface Def { c: number; m: number; r: number; /** Kabartma genligi, olcegi (1/mm). */ bump?: [number, number]; /** Firca izi siddeti. */ brush?: number; /** Torna izi: cizgiler eksen (x) cevresinde halkadir. */ ring?: boolean; /** Leke/asinma. */ wear?: number; e?: number; ei?: number; op?: number; clear?: number; tr?: number }
 
 const D: Record<MatId, Def> = {
   beyaz: { c: 0xd9dcd6, m: 0, r: 0.42, bump: [0.05, 0.55], wear: 0.04 },
@@ -79,7 +79,7 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
         ${d.wear ? `{ float w = aN(vObj*.011)*.6 + aN(vObj*.047)*.3 + aN(vObj*.21)*.1; diffuseColor.rgb *= 1. + ${(d.wear * 1.6).toFixed(3)}*(w-.5); }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${d.wear ? `roughnessFactor = clamp(roughnessFactor + ${(d.wear * 0.9).toFixed(3)}*(aN(vObj*.03)-.5), .04, 1.);` : ''}
-        ${d.brush ? `{ vec3 a = abs(vObjN); vec3 q = a.y > .6 ? vObj.xzy : (a.x > .6 ? vObj.zyx : vObj); float f = 1. - smoothstep(.4, 2.5, length(fwidth(vObj)) ); roughnessFactor = clamp(roughnessFactor + f*${d.brush.toFixed(3)}*(aN(vec3(q.x*.05, q.y*4., q.z*4.))-.5)*2., .05, 1.); }` : ''}`)
+        ${d.brush ? `{ vec3 a = abs(vObjN); vec3 q = a.y > .6 ? vObj.xzy : (a.x > .6 ? vObj.zyx : vObj); float f = 1. - smoothstep(.4, 2.5, length(fwidth(vObj)) ); roughnessFactor = clamp(roughnessFactor + f*${d.brush.toFixed(3)}*(aN(${d.ring ? 'vec3((a.x > .6 ? length(vObj.yz) : vObj.x)*5., 0., 0.)' : 'vec3(q.x*.05, q.y*4., q.z*4.)'})-.5)*2., .05, 1.); }` : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${d.bump ? `{ vec3 q = vObj*${d.bump[1].toFixed(3)}; float f = 1. - smoothstep(.25, 1.2, length(fwidth(q)));
           if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)*.001); } }` : ''}`)

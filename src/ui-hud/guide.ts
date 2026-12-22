@@ -15,7 +15,7 @@ export class Guide {
   startId(id: string): void { const t = taskOf(id); if (t) void this.start(t); }
   async start(t: Task): Promise<void> {
     const { app, sh } = this; this.stop(); sh.open(t.sec); this.task = t; this.i = 0; this.ready = false; app.view.clearParts(); sh.s2.parcalar.length = 0; if (t.sec === 2) { for (const c of t.init) await app.sim.cmd(c); if (t.fault) sh.s2.inject(t.fault); if (t.id === 'ofset' || t.id.startsWith('is-')) sh.s2.draw(); } else if (t.order) sh.s1.startOrder(t.order);
-    setTimeout(() => { if (this.task !== t || !app.sim.s) return; this.env = { used: new Set(), s0: app.sim.s, parts: sh.s2.parcalar, off: app.lab.asm.off }; this.ready = true; this.show(); }, 250);
+    setTimeout(() => { if (this.task !== t || !app.sim.s) return; this.env = { used: new Set(), s0: app.sim.s, parts: sh.s2.parcalar, off: app.lab.asm.off, fresh: app.lab.spares.fresh }; this.ready = true; this.show(); }, 250);
   }
   stop(): void { this.task = null; this.el.hidden = true; this.sh.dock.hint = null; this.markOff?.(); this.markOff = null; clearTimeout(this.hold); this.hold = 0; }
   private cur(): GStep { return this.task!.steps[this.i]; }

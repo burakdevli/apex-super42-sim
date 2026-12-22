@@ -50,16 +50,16 @@ Föyde strok satırlarının ikinci grubu da "Kule 1" yazıyor. Y ekseni "-" old
 
 | # | İstek | Simülasyondaki karşılığı |
 |---|---|---|
-| Y1 | Pens ayna, 173E / A2-5 | Pens, çekme borusu ve A2-5 burun modeli; pens ölçüsü seçimi |
-| Y2 | ER25 pens takımı | Canlı takım yuvalarında ER25 pens seçimi |
+| Y1 | Pens ayna, 173E / A2-5 | Pens, çekme borusu ve A2-5 burun modeli. Takımlar sekmesinde 173E pens çapı ve kesiti seçilir. Uymayan pens çubuğu geçirmez veya tutmaz: MLC-216, kök neden görünümü ve kurtarma sırası |
+| Y2 | ER25 pens takımı | Canlı takım takarken ER25 pens seçilir. Pens sap çapını sıkmıyorsa takma reddedilir |
 | Y3 | Takım tutucular | 20 mm kater ve Ø25 delik tutucuları |
-| Y4 | Canlı takım rulman, dişli, mil için en az 5'er yedek | Bakım dolabı ve yedek parça değişim görevi |
+| Y4 | Canlı takım rulman, dişli, mil için en az 5'er yedek | Takım arabasının orta rafında üç kutuda beşer rulman, dişli ve mil. Sökülen parça yedeğiyle değişir, raf eksilir, sipariş rafı tamamlar |
 | Y5 | Etkin kabin içi soğutma | Bor yağı ve hava soğutma, fener mili yağı chiller'ı, yağ buharı emişi |
 | Y6 | 24 saat çalışmaya uygun elektrik panosu soğutması | Çalışan pano kliması, canlı termostat, 50 °C üstünde MLC-131 alarmı ve rehberli görev |
 | Y7 | Parça yüzeyine zarar vermeyen konveyörlü parça yakalama | Yumuşak yüzeyli yakalayıcı ve yeşil bantlı parça konveyörü |
 | Y8 | Bor yağı ve hava ile soğutma, ikisi de | Soğutma seçimi: bor yağı / hava |
 | Y9 | Test parçaları: 1 pirinç, 1 adet 304 veya 316 paslanmaz | Rehberli işleme görevleri |
-| Y10 | Opsiyon: Kule 1 canlı takım kutusuna 45° sabit veya ayarlanabilir açılı işleme ve diş çekme ünitesi | Takılıp sökülebilen açılı kafa |
+| Y10 | Opsiyon: Kule 1 canlı takım kutusuna 45° sabit veya ayarlanabilir açılı işleme ve diş çekme ünitesi | Takılıp sökülebilen 45° kafa, matkap ve kılavuz ucuyla. O7000 işi 45° yağ deliğini deler ve M6 × 1 diş çeker |
 
 Y10 aynı zamanda **canlı takım kutusunun Kule 1'de olduğunu** kanıtlar.
 
@@ -261,5 +261,9 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 | Çubuk | Boy 750 mm; numune için Ø18 AISI 303 |
 | Pano sıcaklığı | Klima açıkken 29–34 °C, kapalıyken 58–66 °C'ye gider; alarm 50 °C |
 | Besleyici kayması | Ray kilidi açıkken en çok 7,5 mm |
+| Pens boşluğu | Çubuk pensten 0,35 mm'den fazla büyükse girmez, 0,5 mm'den fazla küçükse tutulmaz; pens 0,5 mm adımlı |
+| Yedek raf | Yedeklerin takım arabasında durduğu varsayıldı |
+| 45° kafa | Takım ucu 59 mm önde ve 37 mm aynaya doğru; ölçüler üretici çiziminden değil |
+| O7000 işi | Gresörlük burcu bu proje için tasarlandı; müşteri parçası değildir |
 | Toleransı yazılmamış ölçüler | ±0,10 mm |
 | Kesme verileri, bakım süreleri | Genel atölye değerleri |

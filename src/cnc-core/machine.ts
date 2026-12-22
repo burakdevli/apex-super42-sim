@@ -1,10 +1,10 @@
 // NC + PLC cekirdegi: iki kanal, bes dogrusal eksen, C ekseni, iki mil, pens, sogutma, konveyorler.
 // DOM ve Three yok; Web Worker ve Node testlerinde ayni kod calisir.
-import { Feeder, GATE, type Bar, type Diag, type FixId, type MatName } from '../fault-engine/feeder.ts';
+import { colletBad, Feeder, GATE, type Bar, type Diag, type FixId, type MatName } from '../fault-engine/feeder.ts';
 import { Stock, type Shape } from '../machining-csg/stock.ts';
 import { FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
 import { LIM, LIVE, STATIONS, T2_FRONT, type Station } from '../spec/stations.ts';
-import { DEFAULT_SLOTS, TOOL, type ToolDef } from '../spec/tools.ts';
+import { DEFAULT_SLOTS, defaultEr, erFor, needsEr, reach, sapOf, TOOL, type ToolDef } from '../spec/tools.ts';
 import { GErr, interpret, splitPaths, type P, type Step } from './gcode.ts';
 
 export type AxName = 'x1' | 'y1' | 'z1' | 'x2' | 'z2' | 'c';
@@ -54,7 +54,7 @@ export class Machine {
 
   constructor() {
     this.resetOffsets(); const f = this.feeder;
-    f.env = () => ({ open: this.clamp < 0.05, press: this.press, clamped: this.clamp > 0.95, toolZ: this.blockZ(), partAttached: !!this.broken.kesme, g54: this.wcs[0].z });
+    f.env = () => ({ open: this.clamp < 0.05, press: this.press, clamped: this.clamp > 0.95, toolZ: this.blockZ(), partAttached: !!this.broken.kesme, g54: this.wcs[0].z, collet: this.collet });
     f.onAlarm = d => { this.diag = d; this.dstep = 0; this.alarm(d.code, d.title, d.why, false); };
   }
   /** Butun eksenleri referansa alir (yeni is kurulumu). */
@@ -64,20 +64,34 @@ export class Machine {
   toolAt(n: number): ToolDef | null { const id = this.slots[n]; return id ? TOOL.get(id)! : null; }
   /** Ucun dugum = 0 iken konumu: x yaricap, y, z. */
   tip(n: number): { x: number; y: number; z: number } {
-    const s = this.station(n)!, t = this.toolAt(n), L = t?.L ?? 0;
+    const s = this.station(n)!, t = this.toolAt(n), L = t?.L ?? 0, e = reach(t);
     if (s.kind === 'torna') return { x: 0, y: s.o[1], z: 0 };
-    if (s.kind === 'radyal') return { x: -(LIVE.boxFront + LIVE.nose + L), y: s.o[1], z: LIVE.radialX };
+    if (s.kind === 'radyal') return { x: -(LIVE.boxFront + LIVE.nose + e.x), y: s.o[1], z: LIVE.radialX + e.z };
     if (s.kind === 'eksenel') return { x: -LIVE.axialZ, y: s.o[1], z: LIVE.boxX0 - LIVE.nose - L };
     return { x: s.o[2] + (t?.type === 'delikkater' ? t.min! / 2 - 0.2 : 0), y: 0, z: T2_FRONT - L };
   }
   resetOffsets(): void { this.offsets = Array.from({ length: 32 }, () => ({ x: 0, y: 0, z: 0, r: 0, tip: 3, wx: 0, wz: 0 })); for (const s of STATIONS) this.touchOff(s.no); }
   /** Takim olcme: geometri ofsetini gercek uc konumundan yazar, asinmayi sifirlar. */
   touchOff(n: number): void { const t = this.toolAt(n), g = this.tip(n), o = this.offsets[n - 1]; Object.assign(o, { x: r3(-2 * g.x), y: r3(-g.y), z: r3(-g.z), r: t?.r ?? 0, tip: t?.type === 'delikkater' ? 2 : 3, wx: 0, wz: 0 }); }
-  mount(slot: number, id: string | null): string | null {
+  /** Canli yuvalardaki ER25 pensler (anma capi) ve pens aynasindaki 173E pens. */
+  er: Record<number, number> = defaultEr(); collet: Shape = { kind: 'yuvarlak', d: 18 };
+  /** er verilmezse sapa uyan pens kullanilir (is kurulumu). */
+  mount(slot: number, id: string | null, er?: number): string | null {
     if (this.state === 'Busy' || this.sp.rpm > 5 || this.lv.rpm > 5) return 'Çevrim veya mil çalışırken takım değiştirilemez.';
     const s = this.station(slot); if (!s) return 'Yuva yok.';
-    if (id) { if (!TOOL.get(id)!.fits.includes(s.kind)) return `${TOOL.get(id)!.name}, ${s.name} yuvasına takılamaz.`; for (const k of Object.keys(this.slots)) if (this.slots[+k] === id) this.slots[+k] = null; if (this.slots[slot]) return 'Yuva dolu. Önce takılı takımı çıkarın.'; }
+    const T = id ? TOOL.get(id)! : null; let e = 0;
+    if (T) { if (!T.fits.includes(s.kind)) return `${T.name}, ${s.name} yuvasına takılamaz.`; if (this.slots[slot] && this.slots[slot] !== id) return 'Yuva dolu. Önce takılı takımı çıkarın.'; }
+    if (T && needsEr(T)) { const S = sapOf(T), f = (v: number): string => String(v).replace('.', ','); e = er ?? erFor(T); if (S > e) return `Sap Ø${f(S)}, ER25 Ø${e} pense girmez. Bu pens ${e - 1}–${e} mm sıkar.`; if (S <= e - 1) return `ER25 Ø${e} pens ${e - 1}–${e} mm sıkar. Ø${f(S)} sap gevşek kalır ve takım kayar.`; }
+    // Butun denetimler gectikten sonra takim eski yuvasindan alinir
+    if (id) for (const k of Object.keys(this.slots)) if (this.slots[+k] === id) { this.slots[+k] = null; delete this.er[+k]; }
+    if (e) this.er[slot] = e; else delete this.er[slot];
     this.slots[slot] = id; if (id) { this.broken[id] = false; this.touchOff(slot); } this.ver++; return null;
+  }
+  /** 173E pens degisimi. */
+  setCollet(c: Shape): string | null {
+    if (this.state === 'Busy' || this.state === 'FeedHold' || this.sp.rpm > 5) return 'Çevrim veya mil çalışırken pens değiştirilemez.';
+    if (this.feeder.bar && this.feeder.front > GATE.pens.z - 1) return 'Çubuk pensin içinde. Pensi açın, MANUAL modda ◀◀ ile çubuğu geri çekin.';
+    this.collet = { kind: c.kind, d: Math.max(4, Math.min(42, Math.round(c.d * 2) / 2)) }; this.ver++; return null;
   }
   // ---- Alarm
   alarm(code: string, text: string, fix: string, hard = true): void {
@@ -270,7 +284,8 @@ export class Machine {
       case 13: case 14: L.dir = m === 13 ? 1 : -1; this.lastSp = 'S2'; c.css = false; L.cmd = Math.min(5000, c.s || 500); wait(() => L.rpm >= L.cmd * this.spinOv * 0.95 - 5); break;
       case 15: L.cmd = 0; wait(() => L.rpm < 3); break;
       case 7: this.tg.air = true; break; case 8: this.tg.coolant = true; break; case 9: this.tg.coolant = this.tg.air = false; break;
-      case 10: this.clampCmd = true; wait(() => this.clamp > 0.98); break;
+      // Pens kapandiktan sonra silindir stroku denetlenir: cubuk pense gore inceyse strok sona dayanir
+      case 10: this.clampCmd = true; wait(() => { if (this.clamp <= 0.98) return false; const b = this.feeder.bar; if (b && !this.feeder.diag && colletBad(b.shape, this.collet) === 'gevsek') this.feeder.fault('pensolcu'); return !this.feeder.diag; }); break;
       case 11: if (S.rpm > 250) throw new GErr(line, 'SPD-012', 'Mil dönerken pens açılamaz (M05 eksik)'); this.clampCmd = false; wait(() => this.clamp < 0.02 || this.press < 18 && this.clamp < 0.7); break;
       case 19: S.cmd = 0; S.cax = true; wait(() => S.rpm < 1 && Math.abs(this.ax.c - 0) < 1e-3); break; case 20: S.cax = false; break;
       case 33: this.tg.catcher = true; wait(() => this.catcher > 0.98); break; case 34: this.tg.catcher = false; wait(() => this.catcher < 0.02); break;
@@ -385,19 +400,22 @@ export class Machine {
   private blockZ(): number { let z = 1e9; for (const t of [1, 2] as const) for (const n of this.aligned(t)) { const g = this.tip(n), x = (t === 1 ? this.ax.x1 : this.ax.x2) + g.x, tl = this.toolAt(n); if (Math.abs(x) - (t === 2 ? (tl?.d ?? 0) / 2 : 0) < this.feeder.r) z = Math.min(z, (t === 1 ? this.ax.z1 : this.ax.z2) + g.z); } return z; }
   /** Eksene hizali takim. */
   aligned(t: 1 | 2): number[] { return STATIONS.filter(s => s.tower === t && this.slots[s.no] && (t === 1 ? Math.abs(this.ax.y1 + s.o[1]) < (s.kind === 'torna' ? 12 : 29) : Math.abs(this.ax.x2 + s.o[2]) < 14)).map(s => s.no); }
+  /** Kule basina son torna ucu konumu: ayni yuva ve ayni cubuk konumunda iki adim arasi supurulur. */
+  private last: ({ n: number; z0: number; t: number; x: number; s: number } | null)[] = [null, null];
+  private sweep(t: 1 | 2, n: number, x: number, s: number): { x: number; s: number } | undefined { const p = this.last[t - 1]; this.last[t - 1] = { n, z0: this.z0, t: this.time, x, s }; return p && p.n === n && p.z0 === this.z0 && this.time - p.t < 0.03 && Math.hypot(p.x - x, p.s - s) < 3 ? p : undefined; }
   private cutTower(t: 1 | 2, dt: number): void { const mv = this.mv[t - 1]; for (const n of this.aligned(t)) this.cutSt(t, n, mv.rapid, mv.comp, dt); this.mv[t - 1] = { rapid: false, comp: false, d: 0, live: false }; }
   private cutSt(t: 1 | 2, n: number, rapid: boolean, comp: boolean, dt: number): void {
     const k = this.stock; if (!k) return; const s = this.station(n)!, tl = this.toolAt(n)!; if (this.broken[tl.id]) return;
     const g = this.tip(n), x = (t === 1 ? this.ax.x1 : this.ax.x2) + g.x, y = t === 1 ? this.ax.y1 + g.y : 0, z = (t === 1 ? this.ax.z1 : this.ax.z2) + g.z, sp = this.z0 - z;
     if (sp < -14 || this.z0 < -20) return; let v = 0; const S = this.sp, L = this.lv, R = this.feeder.r;
-    if (s.kind === 'torna') { if (x > R + 0.01) return; v = k.turn(tl, Math.max(x, tl.type === 'kesme' ? 0 : -0.8), sp, comp); if (v > 1e-4 && S.rpm < 30) return this.crashAlarm(`T${n} dönmeyen çubuğa çarptı`, tl.id); }
+    if (s.kind === 'torna') { if (x > R + 0.01) return; const xt = Math.max(x, tl.type === 'kesme' ? 0 : -0.8); v = k.turn(tl, xt, sp, comp, this.sweep(t, n, xt, sp)); if (v > 1e-4 && S.rpm < 30) return this.crashAlarm(`T${n} dönmeyen çubuğa çarptı`, tl.id); }
     else if (s.kind === 'delik') {
       if (sp <= 0) return;
-      if (tl.type === 'delikkater') { if (x > 0.2) { const bz = k.bore(Math.min(sp - 1, k.front() + 0.5)); if (sp > k.front() + 1.5 && bz < tl.d / 2 - 0.3) return this.crashAlarm(`T${n} kater gövdesi deliğe sığmıyor`, tl.id); v = k.turn(tl, x, sp, comp); } }
+      if (tl.type === 'delikkater') { if (x > 0.2) { const bz = k.bore(Math.min(sp - 1, k.front() + 0.5)); if (sp > k.front() + 1.5 && bz < tl.d / 2 - 0.3) return this.crashAlarm(`T${n} kater gövdesi deliğe sığmıyor`, tl.id); v = k.turn(tl, x, sp, comp, this.sweep(t, n, x, sp)); } }
       else { if (Math.abs(x) > 0.15) { if (k.rad(sp) > 0) return this.crashAlarm(`T${n} eksen dışında parçaya girdi (X${(2 * x).toFixed(2)})`, tl.id); return; } v = k.drill(tl, sp); if (tl.type === 'kilavuz') this.tapWork(k, tl, sp, S.rpm, rapid, n); }
       if (v > 1e-4 && S.rpm < 30) return this.crashAlarm(`T${n} dönmeyen çubuğa girdi`, tl.id);
     } else {
-      const th = -Math.PI / 2 - S.ang; if (s.kind === 'radyal') { if (x > R + 0.01) return; v = k.radial(tl, x, sp, th, y); }
+      const th = -Math.PI / 2 - S.ang; if (s.kind === 'radyal') { if (x > R + 0.01) return; if (tl.type === 'aci') { v = k.angled(tl, x, sp, th, y); if (v < 0) return this.crashAlarm(`T${n} kılavuz için ön delik yok`, tl.id); if (tl.pitch && v > 0 && this.tapFeed(tl, L.rpm, dt)) return this.crashAlarm(`T${n} kılavuz kırıldı: ilerleme devir × hatve değil`, tl.id); } else v = k.radial(tl, x, sp, th, y); }
       else { if (sp <= 0) return; const a = S.ang, wy = y, wz = -x; if (Math.hypot(wy, wz) - tl.d / 2 > R) return; v = k.axial(tl, wy * Math.cos(a) + wz * Math.sin(a), -wy * Math.sin(a) + wz * Math.cos(a), sp); }
       if (v > 1e-4) { if (L.rpm < 30) return this.crashAlarm(`T${n} canlı takım dönmeden parçaya girdi (M13 eksik)`, tl.id); if (S.rpm > 60) return this.crashAlarm(`T${n} fener mili dönerken daldı`, tl.id); }
     }
@@ -410,6 +428,9 @@ export class Machine {
     if (this.press < 20 && this.clamp > 0.5 && W > 60) { const d = dt * (20 - this.press) * 0.6; this.feeder.gripSlip += d; this.feeder.front -= d; if (this.feeder.gripSlip > 0.8) { this.pressDrop = false; this.sp.cmd = 0; this.feeder.fault('kayma'); } }
     if (tl.type === 'kesme' || x < k.bore(sp) + 0.05) this.checkOff(k, tl, sp);
   }
+  /** Acili kafada kilavuz: yol ilerlemesi devir x hatveden %15'ten cok, 0,3 s'den uzun saparsa dogru doner. */
+  private tapBad = 0;
+  private tapFeed(t: ToolDef, rpm: number, dt: number): boolean { const e = this.mv[0].d / dt / ((rpm / 60) * t.pitch!); this.tapBad = Math.abs(e - 1) > 0.15 ? this.tapBad + dt : 0; return this.tapBad > 0.3; }
   private tapWork(k: Stock, t: ToolDef, s: number, rpm: number, rapid: boolean, n: number): void { if (s <= k.front()) return; const b = k.bore(Math.max(0, s - 1)); if (b < t.d / 2 - t.pitch! * 0.62 - 0.05 && k.rad(s) > 0) return this.crashAlarm(`T${n} kılavuz için ön delik yok`, t.id); if (rapid || rpm < 5) return; if (!this.tapped || this.tapped.d !== t.d || s > this.tapped.s) this.tapped = { d: t.d, p: t.pitch!, s }; }
   tapped: { d: number; p: number; s: number } | null = null;
   private threadCut(c: Channel, a: number, b: number, pitch: number): void { const k = this.stock, n = c.tool; if (!k || !n) return; const g = this.tip(n), x = (c.tower === 1 ? this.ax.x1 : this.ax.x2) + g.x, z = [this.z0 - (a + g.z), this.z0 - (b + g.z)].sort((p, q) => p - q); if (c.tower === 1) k.thread(Math.max(0, x), Math.max(0, z[0]), z[1], pitch); }
@@ -431,7 +452,7 @@ export class Machine {
     const a = this.ax; if (this.lastCrash && Math.abs(a.x1 - this.lastCrash[0]) + Math.abs(a.z1 - this.lastCrash[1]) + Math.abs(a.x2 - this.lastCrash[2]) + Math.abs(a.z2 - this.lastCrash[3]) < 0.02) return;
     const B1: number[][] = [], z1 = a.z1, zf = -a.x1, y = a.y1; // z ekseni: fener mili ekseni = 0
     B1.push([z1 - 6, z1 + 62, y + 39, y + 223, zf - 190, zf - 38], [z1 + LIVE.boxX0, z1 + LIVE.boxX0 + 295, y - 230, y + 25, zf - 195, zf - 65]);
-    for (const s of STATIONS) { if (s.kind === 'radyal') { const t = this.toolAt(s.no), e = t ? t.L : 0; B1.push([z1 + LIVE.radialX - 21, z1 + LIVE.radialX + 21, y + s.o[1] - 21, y + s.o[1] + 21, zf - 65, zf - 25]); if (e) B1.push([z1 + LIVE.radialX - t!.d / 2, z1 + LIVE.radialX + t!.d / 2, y + s.o[1] - t!.d / 2, y + s.o[1] + t!.d / 2, zf - 25, zf - 25 + e]); } if (s.kind === 'torna' && this.slots[s.no]) B1.push([z1 + 0.5, z1 + 24, y + s.o[1] - 20, y + s.o[1], zf - 38, zf - 1]); }
+    for (const s of STATIONS) { if (s.kind === 'radyal') { const t = this.toolAt(s.no), e = t ? t.L : 0; if (t?.type === 'aci') { const q = reach(t); B1.push([z1 + LIVE.radialX + q.z - 3, z1 + LIVE.radialX + 21, y + s.o[1] - 23, y + s.o[1] + 23, zf - 25, zf - 25 + q.x]); } B1.push([z1 + LIVE.radialX - 21, z1 + LIVE.radialX + 21, y + s.o[1] - 21, y + s.o[1] + 21, zf - 65, zf - 25]); if (e && t!.type !== 'aci') B1.push([z1 + LIVE.radialX - t!.d / 2, z1 + LIVE.radialX + t!.d / 2, y + s.o[1] - t!.d / 2, y + s.o[1] + t!.d / 2, zf - 25, zf - 25 + e]); } if (s.kind === 'torna' && this.slots[s.no]) B1.push([z1 + 0.5, z1 + 24, y + s.o[1] - 20, y + s.o[1], zf - 38, zf - 1]); }
     const z2 = a.z2, x2 = a.x2, B2: number[][] = [[z2 + 80, z2 + 180, -40, 40, x2 - 107, x2 + 107], [z2 + 110, z2 + 200, -238, -40, x2 - 100, x2 + 100]];
     for (const s of STATIONS) if (s.kind === 'delik') { const t = this.toolAt(s.no); if (t) B2.push([z2 + 80 - t.L, z2 + 80, -t.d / 2, t.d / 2, x2 + s.o[2] - t.d / 2, x2 + s.o[2] + t.d / 2]); }
     for (const p of B1) for (const q of B2) if (p[0] < q[1] && q[0] < p[1] && p[2] < q[3] && q[2] < p[3] && p[4] < q[5] && q[4] < p[5]) { this.lastCrash = [a.x1, a.z1, a.x2, a.z2]; this.stopAll(); this.alarm('MOT-091', 'Kule 1 ile Kule 2 çarpıştı', 'RESET basın, kuleleri T.H.OUT ile ayırın. Programda bekleme kodu (M2xx) kullanın.'); return; }
@@ -458,6 +479,7 @@ export class Machine {
       case 'temizle': if (this.sp.rpm > 1) return 'Mil dönerken talaş temizlenmez.'; F.nest = 0; break;
       case 'fotosel': F.dirty = false; break; case 'ucdegis': for (const k of Object.keys(this.broken)) this.broken[k] = false; for (const k of Object.keys(this.wear)) this.wear[k] = 0; break;
       case 'basinc': this.setPress = Math.max(0, Math.min(70, v ?? 30)); break;
+      case 'pensdegis': return this.setCollet(f.bar?.shape ?? f.mag[0]?.shape ?? this.barDef.shape);
       case 'yukle': f.mag.push(...this.newBars(6)); break;
       case 'ayir': if (this.sp.rpm > 1) return 'Önce mili durdurun.'; if (this.stock && f.bar) { const to = this.wcs[0].z + 0.3 - this.boyOk; f.bar.len -= Math.max(0, f.front - to); this.stock = new Stock(this.stock.shape, 200); f.front = f.base = this.z0 = this.lastFront = to; f.fed = false; } break;
       case 'progduzelt': this.prog = this.prog.replace('(M11 YOK)', 'M11 (PENS AC)'); break;
@@ -468,8 +490,8 @@ export class Machine {
   barDef: { shape: Shape; mat: MatName } = { shape: { kind: 'yuvarlak', d: 18 }, mat: 'inox303' };
   newBars(n: number): Bar[] { return Array.from({ length: n }, () => ({ shape: { ...this.barDef.shape }, len: 750, mat: this.barDef.mat, burr: 0, bend: 0.2 })); }
   /** Cubuk stogunu ve besleyici ayarini ise gore hazirlar. */
-  setupBar(shape: Shape, mat: MatName, boy: number, fed: number | null): void {
-    this.barDef = { shape, mat }; this.ac = true; this.cabTemp = Math.min(this.cabTemp, 34); const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0, slide: 0, out: false }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
+  setupBar(shape: Shape, mat: MatName, boy: number, fed: number | null, pens: Shape = shape): void {
+    this.barDef = { shape, mat }; this.collet = { ...pens }; this.ac = true; this.cabTemp = Math.min(this.cabTemp, 34); const f = this.feeder; f.mag = this.newBars(8); f.set.cap = shape.d; f.set.boy = this.boyOk = boy; f.clearBar(); f.push = Feeder.START - 900; f.diag = null; this.pressDrop = false; this.setPress = 30; this.broken = {}; this.tapped = null; f.phys = { lock: true, dz: 0, dy: 0, dirty: false, nest: 0, slide: 0, out: false }; f.gripSlip = 0; f.auto = true; this.lastBar = null; this.stock = null; this.diag = null; this.dynMat = mat;
     if (fed !== null) { f.bar = f.mag.shift()!; f.front = f.base = fed; f.push = f.back; f.st = 'takip'; }
   }
   /** Kurtarma adimi yapildi mi (durumdan okunur). */
@@ -478,7 +500,7 @@ export class Machine {
     switch (id) {
       case 'reset': return !this.alarms.length && !f.diag; case 'manual': return !f.auto; case 'auto': return f.auto; case 'geri': return !f.bar || f.front < Feeder.START + 30;
       case 'capayar': return Math.abs(f.set.cap - d) < 0.11; case 'boyayar': return Math.abs(f.set.boy - this.boyOk) < 0.31; case 'kilit': return f.phys.lock; case 'hizala': return f.phys.dz === 0;
-      case 'pahkir': return !(f.bar?.burr || f.mag.some(b => b.burr)); case 'degistir': return !f.bar || f.bar.bend < 1; case 'pensac': return !this.clampCmd; case 'basinc': return this.setPress >= 25;
+      case 'pahkir': return !(f.bar?.burr || f.mag.some(b => b.burr)); case 'degistir': return !f.bar || f.bar.bend < 1; case 'pensac': return !this.clampCmd; case 'basinc': return this.setPress >= 25; case 'pensdegis': return !colletBad(f.bar?.shape ?? f.mag[0]?.shape ?? this.barDef.shape, this.collet);
       case 'temizle': return f.phys.nest === 0; case 'fotosel': return !f.phys.dirty; case 'ucdegis': return !Object.values(this.broken).some(Boolean); case 'ayir': return !f.fed; case 'yukle': return f.mag.length > 0; case 'geriCek': return this.ax.x1 > 100 && this.ax.z2 > 150; // iki kule de: Kule 2 delikte kalirsa surulen cubuk ona carpar
       case 'progduzelt': return !this.prog.includes('(M11 YOK)'); default: return true;
     }
@@ -492,6 +514,7 @@ export class Machine {
       case 'hiza': fresh(); f.phys.lock = false; f.phys.dz = -7.5; break;
       case 'capak': fresh(); f.mag.forEach(b => { b.burr = 0.8; }); break;
       case 'egri': fresh(); f.mag[0].bend = 7; if (f.mag.length < 2) f.mag.push(...this.newBars(2)); break;
+      case 'pensolcu': fresh(); this.collet = { kind: this.barDef.shape.kind, d: d - 2 }; break;
       case 'pensbasinc': fresh(); this.setPress = 12; break;
       case 'penskapali': fresh(); this.prog = this.prog.replace(/^M11 \(PENS AC\)/m, '(M11 YOK)'); break;
       case 'talas': fresh(); f.phys.nest = 1; break;

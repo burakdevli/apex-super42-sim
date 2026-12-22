@@ -7,6 +7,8 @@ export const NT = 360;
 /** Freze alani satir araligi (mm). */
 export const DM = 0.1;
 export interface AxHole { x: number; y: number; d: number; depth: number; tip: number; thread: number }
+/** 45° egik delik: agiz ekseninin yuzeydeki s konumu, aci, cap; derinlikler egik eksen boyunca. */
+export interface AngHole { s: number; th: number; d: number; depth: number; thread: number; td: number }
 export interface MillBand { i0: number; n: number; m: Float32Array }
 export type Shape = { kind: 'yuvarlak' | 'altikose'; d: number };
 
@@ -18,6 +20,7 @@ export class Stock {
   /** Frezelenen satirlar: satir no -> NT elemanli en kucuk yaricap. */
   readonly mill = new Map<number, Float32Array>();
   holes: AxHole[] = [];
+  angs: AngHole[] = [];
   /** Son islemden beri degisen aralik. */
   lo = 0; hi: number; ver = 0;
   /** Son cagrida kaldirilan hacim (mm3). */
@@ -64,9 +67,15 @@ export class Stock {
     this.removed += vol; return vol;
   }
 
-  /** Donen parcada torna takimi ucu (x yaricap, s) konumunda. comp: G41/G42 etkin. Kaldirilan hacim doner. */
-  turn(t: ToolDef, x: number, s: number, comp: boolean): number {
+  /** Donen parcada torna takimi ucu (x yaricap, s) konumunda. comp: G41/G42 etkin. Kaldirilan hacim doner.
+   *  prev: onceki adimdaki uc konumu. Ucun iki adim arasinda ustunden gectigi profil noktalari tam olcusunde kesilir; yoksa arka kenar 0,03 mm'ye varan artik birakir. */
+  turn(t: ToolDef, x: number, s: number, comp: boolean, prev?: { x: number; s: number }): number {
     const re = comp ? 0 : t.r;
+    if (prev && prev.s !== s && (t.type === 'torna' || t.type === 'delikkater')) {
+      let v = 0; const f = nose(re, (t.a1 ?? 5) * D), i1 = Math.min(this.n - 1, Math.floor((Math.max(prev.s, s) - re) / DS));
+      for (let i = Math.max(0, Math.ceil((Math.min(prev.s, s) - re) / DS)); i <= i1; i++) { const q = i * DS + re, xi = prev.x + ((x - prev.x) * (q - prev.s)) / (s - prev.s); v += t.type === 'torna' ? this.outer(xi, q, re - DS / 2, re + DS / 2, f) : this.inner(xi, q, re - DS / 2, re + DS / 2, f); }
+      return v + this.turn(t, x, s, comp);
+    }
     if (t.type === 'torna') return this.outer(x, s, 0, 12, nose(re, (t.a1 ?? 5) * D));
     if (t.type === 'kesme' || t.type === 'kanal') return this.outer(x, s, 0, t.d, () => 0);
     if (t.type === 'vkanal') return this.outer(x, s, -3.2, 3.4, u => (u < 0 ? -u : u > 0.2 ? u - 0.2 : 0));
@@ -87,7 +96,7 @@ export class Stock {
   }
   /** Radyal takim: ucu eksenden h uzakta, s konumunda, th acisinda (rad), y kacikligi. */
   radial(t: ToolDef, h: number, s: number, th: number, y = 0): number {
-    if (t.type === 'kilavuz' || t.type === 'aci') return 0;
+    if (t.type === 'kilavuz') return 0;
     const R = t.d / 2, tip = t.tip ? R / Math.tan((t.tip / 2) * D) : 0, k0 = Math.max(0, Math.ceil((s - R) / DM)), k1 = Math.min(Math.floor(((this.n - 1) * DS) / DM), Math.floor((s + R) / DM)); let vol = 0, hit = false;
     for (let k = k0; k <= k1; k++) {
       const u = (k + 0.5) * DM - s, ch = R * R - u * u; if (ch <= 0) continue;
@@ -113,6 +122,31 @@ export class Stock {
       }
     }
     if (hit) this.touch(Math.floor((k0 * DM) / DS), Math.ceil(((k1 + 1) * DM) / DS));
+    this.removed += vol; return vol;
+  }
+  /** 45° kafa: ucu (h, s) noktasinda, takim on yuze ve disariya dogru uzanir. Yukseklik alani alt oyugu tutamaz: delik agzindan radyal gorunen yuzey islenir.
+   *  Kilavuz icin acilmis on delik yoksa -1 doner. */
+  angled(t: ToolDef, h: number, s: number, th: number, y = 0): number {
+    const c = Math.SQRT1_2, R = t.d / 2, p = t.pitch ?? 0, tip = t.tip ? R / Math.tan((t.tip / 2) * D) : 0, reach = 2.2 * R + (p ? 3 * p : tip), half = Math.asin(Math.min(1, (R + Math.abs(y)) / Math.max(R, h)));
+    // Eksenin dis yuzeyi deldigi yer
+    let sm = s; for (let n = 0; n < 4; n++) sm = s - (this.r[Math.max(0, Math.min(this.n - 1, Math.round(sm / DS)))] - h);
+    const Rm = this.r[Math.max(0, Math.min(this.n - 1, Math.round(sm / DS)))], dep = (Rm - h) / c; if (dep <= 0 && Rm < h - R) return 0;
+    let H = this.angs.find(q => Math.abs(q.s - sm) < 0.3 && Math.abs(Math.sin((q.th - th) / 2)) < 0.02);
+    if (p) { if (dep <= 0) return 0; if (!H || H.d < t.d - 1.2 * p) return -1; }
+    const k0 = Math.max(0, Math.floor((s - reach) / DM)), k1 = Math.min(Math.floor(((this.n - 1) * DS) / DM), Math.ceil((s + 1.5 * R) / DM)), j0 = Math.floor(((th - half) / (2 * Math.PI)) * NT), j1 = Math.ceil(((th + half) / (2 * Math.PI)) * NT); let vol = 0, hit = false;
+    for (let k = k0; k <= k1; k++) {
+      const sk = (k + 0.5) * DM, i = Math.min(this.n - 1, Math.round(sk / DS)), R0 = this.r[i], ds = sk - s; if (R0 <= 0) continue; let m = this.mill.get(k);
+      for (let j = j0; j <= j1; j++) {
+        const d = (j / NT) * 2 * Math.PI - th, cs = Math.cos(d), sn = Math.sin(d), jj = ((j % NT) + NT) % NT, cur = Math.min(R0, m ? m[jj] : 1e3); if (cs < 0.05 || Math.abs(cur * sn - y) > R) continue;
+        const inn = (q: number): boolean => { const a = q * cs - h, b = q * sn - y, w = (a - ds) * c, v2 = a * a + b * b + ds * ds - w * w; if (w < 0) return false; const e = Math.sqrt(Math.max(0, v2));
+          if (!p) return e <= R && w >= (tip ? (e / R) * tip : 0);
+          const u = ((sk - q * cs) * c) / p + d / (2 * Math.PI), f = Math.abs((((u % 1) + 1) % 1) - 0.5) * 2; return e <= Math.min(R - 0.55 * p * (1 - f), H!.d / 2 - 0.3 + (w / (2.5 * p)) * (R - H!.d / 2 + 0.3)); };
+        if (!inn(cur - 0.01)) continue;
+        let lo = cur - 0.01, q = lo; while (q > 0) { q -= 0.12; if (!inn(q)) break; lo = q; } if (q > 0) for (let n = 0; n < 4; n++) { const mid = (lo + q) / 2; if (inn(mid)) lo = mid; else q = mid; } else lo = 0;
+        if (!m || m === this.hexRow) m = this.row(k); vol += 0.5 * (cur * cur - lo * lo) * ((2 * Math.PI) / NT) * DM; m[jj] = lo; hit = true;
+      }
+    }
+    if (hit) { if (!H && !p) { H = { s: sm, th, d: t.d, depth: 0, thread: 0, td: 0 }; this.angs.push(H); } if (H) { if (p) { H.thread = Math.max(H.thread, dep); H.td = t.d; } else { H.depth = Math.max(H.depth, dep); H.d = Math.max(H.d, t.d); if (dep > 1) H.s = sm; } } this.touch(Math.floor((k0 * DM) / DS), Math.ceil(((k1 + 1) * DM) / DS)); }
     this.removed += vol; return vol;
   }
   /** Eksen disi eksenel canli takim. (x, y) parca koordinati. */
@@ -151,10 +185,10 @@ export class Stock {
   split(s: number): Stock {
     const k = Math.round(s / DS), p = new Stock({ ...this.shape, kind: 'yuvarlak' }, s);
     for (let i = 0; i < p.n; i++) { p.r[i] = i < k ? this.r[i] : 0; p.b[i] = i < k ? this.b[i] : 0; }
-    const km = Math.floor(s / DM); for (const [q, m] of this.mill) if (q < km) p.mill.set(q, m.slice()); p.holes = this.holes; this.holes = [];
+    const km = Math.floor(s / DM); for (const [q, m] of this.mill) if (q < km) p.mill.set(q, m.slice()); p.holes = this.holes; this.holes = []; p.angs = this.angs; this.angs = [];
     return p;
   }
-  clone(): Stock { const c = new Stock({ kind: 'yuvarlak', d: this.shape.d }, (this.n - 1) * DS); c.r.set(this.r); c.b.set(this.b); for (const [k, m] of this.mill) c.mill.set(k, m.slice()); c.holes = this.holes.map(h => ({ ...h })); return c; }
+  clone(): Stock { const c = new Stock({ kind: 'yuvarlak', d: this.shape.d }, (this.n - 1) * DS); c.r.set(this.r); c.b.set(this.b); for (const [k, m] of this.mill) c.mill.set(k, m.slice()); c.holes = this.holes.map(h => ({ ...h })); c.angs = this.angs.map(h => ({ ...h })); return c; }
 }
 const D = Math.PI / 180;
 /** Uc radyuslu kesici alt siniri: programlanan nokta P = (0, 0) teorik uc. */
