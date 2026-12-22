@@ -36,10 +36,11 @@ export default (): void => {
   }
 
   // Ust yataklar
-  const bed = (id: string, name: string, w: number, h: number, d: number, pos: V3, note: string, bx: number[], bz: number[], pockets: [number, number, number, number][] = []): void => {
+  const bed = (id: string, name: string, w: number, h: number, d: number, pos: V3, note: string, bx: number[], bz: number[], pockets: [number, number, number, number][] = [], chan = false): void => {
     part({ id, name, g, node: n, mat: 'gri', pos, dir: [0, 1, 0], dist: 260, note, src: 'VARSAYIM', geo: geo(id, () => {
       let b = box(w, h, d, { rv: 16, f: 5 });
       for (const [x, z, pw, pd] of pockets) b = cut(b, tr(box(pw, h, pd, { rv: 14 }), x, -24, z));
+      if (chan) b = cut(b, tr(box(w + 20, 36, 172), 0, h / 2, 0));
       return b;
     }) });
     const b = shc(16, 60), at: V3[] = [];
@@ -47,8 +48,8 @@ export default (): void => {
     bolts({ id: id + '.v', for: id, geo: b.geo, fast: b.fast, g, node: n, dir: [0, 1, 0], at, dist: 260 });
   };
   const hT = T1.railY - D;
-  bed('yatak1', 'Kule 1 yatağı (Z1)', 960, hT, 520, [85, D + hT / 2, -340], 'Kule 1 Z raylarının oturduğu taşlanmış yatak.', [-440, -150, 150, 440], [-120, 120], [[-240, 0, 380, 160], [240, 0, 380, 160]]);
-  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, 350], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-85, 85], [[-180, 0, 300, 120], [180, 0, 300, 120]]);
+  bed('yatak1', 'Kule 1 yatağı (Z1)', 960, hT, 520, [85, D + hT / 2, -340], 'Kule 1 Z raylarının oturduğu taşlanmış yatak.', [-440, -150, 150, 440], [-135, 135], [[-240, 0, 380, 160], [240, 0, 380, 160]], true);
+  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, 350], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], true);
   const wH = HEAD.x1 - HEAD.x0;
   bed('yatakF', 'Fener mili kaidesi', wH + 30, 390, 400, [(HEAD.x0 + HEAD.x1) / 2, D + 195, 350], 'Fener mili kutusunu taşıyan kaide. Oturma yüzeyi eksen paralelliğini belirler.', [-210, 0, 210], [-184, 184], [[0, 0, 380, 280]]);
 

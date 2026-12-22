@@ -7,11 +7,11 @@ interface Def { c: number; m: number; r: number; /** Kabartma genligi, olcegi (1
 const D: Record<MatId, Def> = {
   beyaz: { c: 0xd9dcd6, m: 0, r: 0.42, bump: [0.05, 0.55], wear: 0.04 },
   krem: { c: 0xd2d0c2, m: 0, r: 0.5, bump: [0.05, 0.5], wear: 0.08 },
-  gri: { c: 0x8f959a, m: 0.05, r: 0.5, bump: [0.05, 0.4], wear: 0.1 },
+  gri: { c: 0x747b81, m: 0.05, r: 0.5, bump: [0.05, 0.4], wear: 0.1 },
   aggri: { c: 0xb3b2a4, m: 0, r: 0.48, bump: [0.06, 0.5], wear: 0.05 },
   siyah: { c: 0x17181a, m: 0.05, r: 0.46, bump: [0.08, 0.6], wear: 0.06 },
   siyahduz: { c: 0x0a0b0c, m: 0, r: 0.6 },
-  dokum: { c: 0x1e2022, m: 0.12, r: 0.62, bump: [0.07, 0.16], wear: 0.14 },
+  dokum: { c: 0x1e2022, m: 0.12, r: 0.62, bump: [0.16, 0.2], wear: 0.14 },
   celik: { c: 0x8a8e93, m: 1, r: 0.36, brush: 0.12, wear: 0.06 },
   taslanmis: { c: 0xc3c7cb, m: 1, r: 0.2, brush: 0.1 },
   krom: { c: 0xe4e6e8, m: 1, r: 0.07 },
@@ -36,7 +36,7 @@ const D: Record<MatId, Def> = {
   isikkirmizi: { c: 0x4a0503, m: 0, r: 0.35, e: 0xff1c10, ei: 3.2 },
   isikyesil: { c: 0x06391a, m: 0, r: 0.35, e: 0x19ff68, ei: 2 },
   isikbeyaz: { c: 0xffffff, m: 0, r: 0.35, e: 0xf2f7ff, ei: 3 },
-  zemin: { c: 0x3a5a66, m: 0, r: 0.5, bump: [0.4, 0.02], wear: 0.5 },
+  zemin: { c: 0x3d5059, m: 0, r: 0.62 },
 };
 
 const NOISE = /* glsl */`
@@ -76,7 +76,7 @@ export const patch = (m: MeshStandardMaterial, d: Partial<Def>, id: string): voi
         ${d.brush ? `{ vec3 a = abs(vObjN); vec3 q = a.y > .6 ? vObj.xzy : (a.x > .6 ? vObj.zyx : vObj); float f = 1. - smoothstep(.4, 2.5, length(fwidth(vObj)) ); roughnessFactor = clamp(roughnessFactor + f*${d.brush.toFixed(3)}*(aN(vec3(q.x*.05, q.y*4., q.z*4.))-.5)*2., .05, 1.); }` : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${d.bump ? `{ vec3 q = vObj*${d.bump[1].toFixed(3)}; float f = 1. - smoothstep(.25, 1.2, length(fwidth(q)));
-          if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)); } }` : ''}`)
+          if (f > 0.) { float e=.35, n0=aN(q); vec3 g = vec3(aN(q+vec3(e,0,0))-n0, aN(q+vec3(0,e,0))-n0, aN(q+vec3(0,0,e))-n0)/e; normal = normalize(normal - f*${d.bump[0].toFixed(3)}*(normalMatrix*g)*.001); } }` : ''}`)
       .replace('#include <opaque_fragment>', /* glsl */`#include <opaque_fragment>
         if (uCap > .5 && !gl_FrontFacing) { float h = step(.5, fract((gl_FragCoord.x + gl_FragCoord.y)/9.)); gl_FragColor.rgb = diffuse*.55 + mix(vec3(.24,.05,.02), vec3(.62,.15,.05), h); }
         if (aGhost > 0.) { float fr = pow(1.-abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.); gl_FragColor.rgb = mix(vec3(.10,.17,.22), vec3(.45,.75,.9), fr); }`);
@@ -108,3 +108,17 @@ export const setSection = (on: boolean): void => {
   }
 };
 export const eachMat = (f: (m: Material) => void): void => cache.forEach(f);
+
+/** Asinmis mavi epoksi zemin; metre uzayinda gurultu. */
+export const floorMat = (): MeshStandardMaterial => {
+  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, envMapIntensity: 0.7 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; float aW;\n${NOISE}`)
+      .replace('#include <color_fragment>', `vec3 q = vObj; float a = aN(q*1.3)*.5 + aN(q*3.7+4.)*.3 + aN(q*11.)*.2, b = aN(q*2.1+9.)*.45 + aN(q*7.+2.)*.3 + aN(q*31.)*.25;
+        aW = smoothstep(.56, .66, b); float sp = smoothstep(.70, .8, aN(q*46.)*.6 + aN(q*120.)*.4);
+        diffuseColor.rgb = mix(vec3(.022,.043,.056), vec3(.05,.088,.106), a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.082,.08,.072), aW*.62); diffuseColor.rgb *= 1. - .3*sp;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.42 + .2*aN(q*5.), .86, aW);');
+  };
+  return m;
+};

@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism, freemem } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deserialize, serialize } from 'node:v8';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
@@ -54,15 +54,17 @@ if (!isMainThread) {
   const t0 = Date.now();
   mkdirSync(cacheDir, { recursive: true });
   const read = (p: string) => readFileSync(p);
-  const shared = createHash('sha1');
-  for (const f of ['kernel.ts', 'hardware.ts', 'registry.ts']) shared.update(read(dir + f));
-  for (const f of readdirSync(root + 'src/spec')) shared.update(read(root + 'src/spec/' + f));
-  shared.update(read(root + 'scripts/build-assets.ts'));
-  const base = shared.digest('hex');
+  // Modul ozeti: modulun kendisi + ozyinelemeli yerel importlari
+  const deps = (f: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(f)) return seen; seen.add(f);
+    for (const m of read(f).toString().matchAll(/from '(\.[^']+)'/g)) deps(fileURLToPath(new URL(m[1], pathToFileURL(f))), seen);
+    return seen;
+  };
+  const hashOf = (m: string): string => { const h = createHash('sha1'); for (const f of [...deps(dir + 'parts/' + m + '.ts')].sort()) h.update(read(f)); return h.digest('hex').slice(0, 16); };
   const mods = readdirSync(dir + 'parts').filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3)).sort();
   const res = new Map<string, ModOut>();
   const todo: string[] = [];
-  const cacheOf = (m: string) => `${cacheDir}${m}-${createHash('sha1').update(base).update(read(dir + 'parts/' + m + '.ts')).digest('hex').slice(0, 16)}.bin`;
+  const cacheOf = (m: string) => `${cacheDir}${m}-${hashOf(m)}.bin`;
   for (const m of mods) { const c = cacheOf(m); if (existsSync(c)) res.set(m, deserialize(read(c))); else todo.push(m); }
   let failed = 0;
   if (todo.length) {
@@ -83,7 +85,7 @@ if (!isMainThread) {
   if (failed) process.exit(1);
 
   // Birlestir ve dogrula
-  const man: Manifest = { version: base.slice(0, 8), parts: [], nodes: [], groups: [], geos: {} };
+  const man: Manifest = { version: createHash('sha1').update(mods.map(hashOf).join()).digest('hex').slice(0, 8), parts: [], nodes: [], groups: [], geos: {} };
   const geoMap = new Map<string, Geo>();
   for (const m of mods) {
     const o = res.get(m)!;

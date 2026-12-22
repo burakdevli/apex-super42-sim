@@ -139,3 +139,20 @@ export const hose = (pts: P3[], d: number, o: { seg?: number; sides?: number; ri
 /** Helis yol (yay, spiral hortum). */
 export const helix = (d: number, pitch: number, turns: number, perTurn = 14): P3[] =>
   Array.from({ length: Math.ceil(turns * perTurn) + 1 }, (_, i) => { const a = (i / perTurn) * Math.PI * 2; return [Math.cos(a) * d / 2, Math.sin(a) * d / 2, (i / perTurn) * pitch]; });
+
+/** (boy, aci) izgarasindan kapali donel ag; r(x, a) yaricap, eksen -X. Normaller sayisal. */
+export const grid = (xs: number[], sides: number, r: (x: number, a: number) => number): RawMesh => {
+  const m: RawMesh = { positions: [], normals: [], indices: [] }, n = xs.length, P: number[] = [];
+  for (const x of xs) for (let s = 0; s < sides; s++) { const a = (s / sides) * Math.PI * 2, q = Math.max(0.001, r(x, a)); P.push(-x, Math.cos(a) * q, Math.sin(a) * q); }
+  const N = new Float64Array(P.length);
+  const tri = (a: number, b: number, c: number): void => {
+    m.indices.push(a, b, c);
+    const u = [0, 1, 2].map(k => P[b * 3 + k] - P[a * 3 + k]), v = [0, 1, 2].map(k => P[c * 3 + k] - P[a * 3 + k]);
+    const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (const i of [a, b, c]) for (let k = 0; k < 3; k++) N[i * 3 + k] += w[k];
+  };
+  for (let i = 0; i < n - 1; i++) for (let s = 0; s < sides; s++) { const a = i * sides + s, b = i * sides + ((s + 1) % sides), c = a + sides, d = b + sides; tri(a, c, b); tri(b, c, d); }
+  for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; m.normals.push(N[i] / l, N[i + 1] / l, N[i + 2] / l); }
+  m.positions = P;
+  return m;
+};

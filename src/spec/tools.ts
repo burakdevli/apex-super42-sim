@@ -1,0 +1,48 @@
+// Takim kutuphanesi. CAD ureticisi, talas motoru ve arayuz ayni tabloyu okur.
+import type { StKind } from './stations.ts';
+
+export type ToolType = 'torna' | 'kanal' | 'vkanal' | 'kesme' | 'dis' | 'matkap' | 'punta' | 'delikkater' | 'rayba' | 'kilavuz' | 'freze' | 'aci';
+export interface ToolDef {
+  id: string; name: string; type: ToolType;
+  /** Takilabilecegi yuva turleri. */
+  fits: StKind[];
+  /** Capi (delik/freze) veya uc genisligi. */
+  d: number;
+  /** Uc radyusu. */
+  r: number;
+  /** Standart cikinti: takim ucunun yuva yuzune uzakligi (mm). Torna katerinde 0. */
+  L: number;
+  /** Torna ucu: kesme koseleri (derece, +X'ten eksenden uzaga). */
+  a1?: number; a2?: number;
+  /** Matkap uc acisi, kilavuz hatvesi, delik katerinin en kucuk deligi. */
+  tip?: number; pitch?: number; min?: number;
+  /** Baslangic kesme verisi: hiz (m/dak) ve ilerleme (mm/dev veya mm/dis), 304 ve pirinc icin. */
+  vc: { inox: number; pirinc: number }; f: { inox: number; pirinc: number }; ap: number;
+  note: string;
+}
+
+export const TOOLS: ToolDef[] = [
+  { id: 'cnmg', name: 'Kaba kater PCLNR 2020 · CNMG 120408', type: 'torna', fits: ['torna'], d: 0, r: 0.8, L: 0, a1: 5, a2: 85, vc: { inox: 160, pirinc: 260 }, f: { inox: 0.18, pirinc: 0.22 }, ap: 2.5, note: '80° eşkenar uç, 95° yaklaşma. Alın ve kaba tornalama içindir; aşağı doğru kopya yapamaz.' },
+  { id: 'vbmt', name: 'Finiş kater SVJBR 2020 · VBMT 160404', type: 'torna', fits: ['torna'], d: 0, r: 0.4, L: 0, a1: 52, a2: 87, vc: { inox: 180, pirinc: 300 }, f: { inox: 0.08, pirinc: 0.1 }, ap: 0.6, note: '35° sivri uç. 50 dereceye kadar iniş yapar; boyun ve koni finişinde kullanılır.' },
+  { id: 'vkanal', name: 'V kanal kateri 90° · 0,2 mm düzlük', type: 'vkanal', fits: ['torna'], d: 0.2, r: 0, L: 0, a1: 45, a2: 135, vc: { inox: 110, pirinc: 200 }, f: { inox: 0.04, pirinc: 0.06 }, ap: 1.2, note: 'İki yanı 45°, dibi 0,2 mm düz özel taşlanmış uç. O-ring kanalını tek dalışta açar.' },
+  { id: 'kesme', name: 'Kesme kateri MGEHR 2020 · 2,5 mm', type: 'kesme', fits: ['torna'], d: 2.5, r: 0.2, L: 0, vc: { inox: 100, pirinc: 180 }, f: { inox: 0.05, pirinc: 0.08 }, ap: 2.5, note: 'Parçayı çubuktan ayırır. Merkeze yaklaşırken devir ve ilerleme düşürülür.' },
+  { id: 'dis60', name: 'Diş kateri SER 2020 · 16ER 60°', type: 'dis', fits: ['torna'], d: 0, r: 0.1, L: 0, a1: 60, a2: 120, vc: { inox: 100, pirinc: 160 }, f: { inox: 0, pirinc: 0 }, ap: 0.2, note: 'G76 veya G92 ile diş açar. İlerleme diş hatvesine eşittir.' },
+  { id: 'kanal3', name: 'Kanal kateri MGEHR 2020 · 3 mm', type: 'kanal', fits: ['torna'], d: 3, r: 0.2, L: 0, vc: { inox: 110, pirinc: 200 }, f: { inox: 0.06, pirinc: 0.09 }, ap: 3, note: 'Düz kanal ve geniş boyun boşaltma için.' },
+  { id: 'fr10r2', name: 'Karbür freze Ø10-R2', type: 'freze', fits: ['radyal', 'eksenel'], d: 10, r: 2, L: 25, vc: { inox: 80, pirinc: 180 }, f: { inox: 0.03, pirinc: 0.05 }, ap: 1, note: 'Teknik resim notu: anahtar ağzı Ø10-R2 freze ile açılır.' },
+  { id: 'fr8', name: 'Karbür freze Ø8', type: 'freze', fits: ['radyal', 'eksenel'], d: 8, r: 0.1, L: 25, vc: { inox: 80, pirinc: 180 }, f: { inox: 0.03, pirinc: 0.05 }, ap: 1, note: 'Altıköşe ve düzlük frezeleme.' },
+  { id: 'm42', name: 'Karbür matkap Ø4,2', type: 'matkap', fits: ['radyal', 'eksenel'], d: 4.2, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.1 }, ap: 0, note: 'M5 kılavuz öncesi delik.' },
+  { id: 'k5', name: 'Kılavuz M5 × 0,8', type: 'kilavuz', fits: ['radyal', 'eksenel'], d: 5, r: 0, L: 25, pitch: 0.8, vc: { inox: 8, pirinc: 20 }, f: { inox: 0.8, pirinc: 0.8 }, ap: 0, note: 'Rijit kılavuz: canlı mil devri ile ilerleme eşlenir.' },
+  { id: 'aci45', name: 'Açılı kafa 45° (opsiyon)', type: 'aci', fits: ['radyal'], d: 6, r: 0, L: 25, tip: 140, vc: { inox: 45, pirinc: 110 }, f: { inox: 0.05, pirinc: 0.08 }, ap: 0, note: 'Şartname opsiyonu: canlı takım kutusuna takılan 45° ünite. Eğik delik ve diş için.' },
+  { id: 'punta', name: 'Punta matkabı Ø12 90°', type: 'punta', fits: ['delik'], d: 12, r: 0, L: 80, tip: 90, vc: { inox: 50, pirinc: 120 }, f: { inox: 0.06, pirinc: 0.1 }, ap: 0, note: 'Matkabın kaçmasını önler; delik ağzına 45° pah da bırakır.' },
+  { id: 'm115', name: 'Karbür matkap Ø11,5', type: 'matkap', fits: ['delik'], d: 11.5, r: 0, L: 80, tip: 140, vc: { inox: 60, pirinc: 140 }, f: { inox: 0.12, pirinc: 0.2 }, ap: 0, note: 'Ø12 delik öncesi; delik kateri için yanakta 0,25 mm bırakır.' },
+  { id: 'dk8', name: 'Delik kateri Ø8 · CCMT 060204', type: 'delikkater', fits: ['delik'], d: 8, r: 0.4, L: 80, min: 10, a1: 5, a2: 85, vc: { inox: 120, pirinc: 220 }, f: { inox: 0.06, pirinc: 0.08 }, ap: 0.5, note: 'En küçük delik Ø10. Çıkıntı 4×çapı geçerse titrer.' },
+  { id: 'dk16', name: 'Delik kateri Ø16 · CCMT 09T304', type: 'delikkater', fits: ['delik'], d: 16, r: 0.4, L: 80, min: 20, a1: 5, a2: 85, vc: { inox: 140, pirinc: 260 }, f: { inox: 0.1, pirinc: 0.12 }, ap: 1, note: 'En küçük delik Ø20.' },
+  { id: 'rayba12', name: 'Rayba Ø12 H7', type: 'rayba', fits: ['delik'], d: 12, r: 0, L: 80, vc: { inox: 12, pirinc: 25 }, f: { inox: 0.15, pirinc: 0.25 }, ap: 0, note: 'Hassas delik bitirme.' },
+  { id: 'm85', name: 'Karbür matkap Ø8,5', type: 'matkap', fits: ['delik'], d: 8.5, r: 0, L: 80, tip: 140, vc: { inox: 55, pirinc: 130 }, f: { inox: 0.1, pirinc: 0.18 }, ap: 0, note: 'M10 kılavuz öncesi delik.' },
+  { id: 'k10', name: 'Kılavuz M10 × 1,5', type: 'kilavuz', fits: ['delik'], d: 10, r: 0, L: 80, pitch: 1.5, vc: { inox: 8, pirinc: 20 }, f: { inox: 1.5, pirinc: 1.5 }, ap: 0, note: 'Fener mili ile eşlenmiş rijit kılavuz (G84).' },
+];
+export const TOOL = new Map(TOOLS.map(t => [t.id, t]));
+/** Fabrika cikis dizilimi: yuva no -> takim. */
+export const DEFAULT_SLOTS: Record<number, string | null> = { 1: 'cnmg', 2: 'vbmt', 3: 'vkanal', 4: 'kesme', 5: 'fr10r2', 6: 'm42', 7: 'k5', 8: null, 9: 'fr8', 10: null, 11: null, 12: null, 13: 'punta', 14: 'm115', 15: 'dk8', 16: 'm85', 17: null };
+/** Takim arabasi rafi. */
+export const RACK = { x: -1250, y: 862, z: 1560, dx: 62, dz: 92, cols: 9 } as const;
