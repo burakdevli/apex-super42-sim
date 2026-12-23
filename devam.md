@@ -80,6 +80,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - İstek: site gözden geçirilsin, üretici görüşmesi için ayrıntılı ihtiyaç listesi PDF olarak verilsin. İlk sürüm (7 sayfa, 43 kalem) verildi: `uretici-belgeleri/ihtiyac-listesi/` (repoya girmez).
 - Sahibi listenin sitenin üç bölümüne göre analizle hazırlanmasını istedi. İlk sürüm parça kaynağı sayımına ve koddaki varsayımlara dayanıyordu; bölüm bölüm inceleme yapılmamıştı.
 - Yapılan: üç bölüm ayrı incelenir, çıkan eksikler PDF'e bölüm bölüm eklenir. PDF kaynağı aynı klasörde `ihtiyac.py` (HTML üretir) ve `pdf2.mjs` (PDF basar; içindeki `S` klasörü geçici klasördür, HTML oraya yazılır).
+- Bulguların özeti `uretici-belgeleri/ihtiyac-listesi/bolum-analizi.md` dosyasında. Bölüm 1 ve 3 bitti; Bölüm 2 raporu gelince oraya eklenir. (D) işaretli sayılar yazılmadan önce koddan doğrulanır.
 - Sıradaki: bulguları `ihtiyac.py` dosyasına işle, PDF'i bas, sayfalara bak, sahibine gönder.
 - Sitede bulunan eski cümle: `genel` dersinde "Kabin içi fotoğrafla doğrulanmadı" artık yanlış; sahibine bildirildi, değiştirilmedi.
 
