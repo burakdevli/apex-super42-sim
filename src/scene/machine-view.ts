@@ -1,5 +1,5 @@
 // Benzetim goruntusunu sahneye uygular: eksenler, lambalar, cubuk, stok, talas, sogutma, temas oklari.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RepeatWrapping, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RepeatWrapping, SRGBColorSpace, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
 import type { StockMsg } from '../cnc-core/client.ts';
 import type { CutMsg, PartMsg, Snap } from '../cnc-core/sim.ts';
 import type { MeshData } from '../machining-csg/mesh.ts';
@@ -159,12 +159,12 @@ export class MachineView {
   private kilif(): void {
     const p = this.store.byId.get('cmotorkap')!;
     if (!this.kl.length) {
-      const cv = document.createElement('canvas'); cv.width = 8; cv.height = 2; const g = cv.getContext('2d')!; const tex = (a: string, b: string): CanvasTexture => { g.fillStyle = a; g.fillRect(0, 0, 8, 2); g.fillStyle = b; g.fillRect(0, 0, 3, 2); const c = document.createElement('canvas'); c.width = 8; c.height = 2; c.getContext('2d')!.drawImage(cv, 0, 0); const t = new CanvasTexture(c); t.wrapS = RepeatWrapping; t.repeat.set(150, 1); t.anisotropy = 4; return t; };
+      const cv = document.createElement('canvas'); cv.width = 8; cv.height = 2; const g = cv.getContext('2d')!; const tex = (a: string, b: string): CanvasTexture => { g.fillStyle = a; g.fillRect(0, 0, 8, 2); g.fillStyle = b; g.fillRect(0, 0, 3, 2); const c = document.createElement('canvas'); c.width = 8; c.height = 2; c.getContext('2d')!.drawImage(cv, 0, 0); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = RepeatWrapping; t.repeat.set(150, 1); t.anisotropy = 4; return t; };
       const kara = follow(new MeshStandardMaterial({ map: tex('#2a2c2f', '#0b0c0d'), roughness: 0.5 })), celik = follow(new MeshStandardMaterial({ map: tex('#a9a89c', '#4a4a45'), metalness: 0.8, roughness: 0.38 }));
       ([[78, 38, 60, 13, 250, 0], [104, 36, 40, 13, 300, 0], [120, 30, 92, 8, 420, 1], [138, 28, 74, 8, 450, 1]] as const).forEach(([x, y, z, r, sark, k]) => { const m = new Mesh(new BufferGeometry(), k ? celik : kara); m.matrixAutoUpdate = false; m.castShadow = true; m.frustumCulled = false; this.group.add(m); this.kl.push({ m, a: new Vector3(x, y, z), b: new Vector3(640, 1120 - sark * 0.25, 60 + z), r, sark }); });
     }
     const vis = !p.hidden && p.ghost === 0 && p.world.elements.every(Number.isFinite), e = p.world.elements, key = `${vis}|${e[12].toFixed(1)}|${e[13].toFixed(1)}|${e[14].toFixed(1)}`; if (key === this.klKey) return; this.klKey = key;
-    for (const k of this.kl) { k.m.visible = vis; if (!vis) continue; const A = k.a.clone().applyMatrix4(p.world), B = k.b, P = Array.from({ length: 9 }, (_, i) => { const t = i / 8, v = A.clone().lerp(B, t * t * (3 - 2 * t) * 0.35 + t * 0.65); v.y -= Math.sin(Math.PI * Math.min(1, t * 1.05)) * k.sark; return v; }); k.m.geometry.dispose(); k.m.geometry = new TubeGeometry(new CatmullRomCurve3(P), 44, k.r, 9, false); }
+    for (const k of this.kl) { k.m.visible = vis; if (!vis) continue; const A = k.a.clone().applyMatrix4(p.world), B = k.b, dip = Math.min(A.y, B.y) - k.sark * 0.35, O = new Vector3(0, 0, 0), P = [A, O.clone().set(A.x + 4, A.y * 0.7 + dip * 0.3, A.z), O.clone().set(A.x + 40, A.y * 0.3 + dip * 0.7, A.z * 0.9 + B.z * 0.1), O.clone().set(A.x * 0.68 + B.x * 0.32, dip + 26, A.z * 0.65 + B.z * 0.35), O.clone().set(A.x * 0.45 + B.x * 0.55, dip, A.z * 0.4 + B.z * 0.6), O.clone().set(A.x * 0.18 + B.x * 0.82, dip * 0.55 + B.y * 0.45, B.z + 6), B]; k.m.geometry.dispose(); k.m.geometry = new TubeGeometry(new CatmullRomCurve3(P), 44, k.r, 9, false); }
   }
   private parts(s: Snap, dt: number): void {
     const tr = this.store.nodes.get('yakalak')!;
