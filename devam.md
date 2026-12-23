@@ -7,11 +7,11 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 | Milestone | Durum |
 |---|---|
 | M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
-| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1581 parça, 687 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
+| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1714 parça, 761 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
 | M3 Panel + takım magazini | **çalışıyor.** 22TB, ST4022T, Robust kumandası; 2B ve 3B pano tarayıcıda tuş tuş sınandı |
 | M4 İşleme + sıkışma motoru | **çalışıyor.** 7 iş, 13 arıza, röntgende temas okları, kurtarma sırası |
 | M5 Eğitim merkezi | **çalışıyor.** 8 modül, 38 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 13 arıza) |
-| M6 Cila, red-team, yayın | red-team turu tamam; son test sonuçları aşağıda |
+| M6 Cila, red-team, yayın | red-team turu tamam; kabin içi fotoğraf düzeltmesi (23.12.2026) yayında; son test sonuçları aşağıda |
 
 ## Doğrulananlar
 
@@ -20,12 +20,11 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `npm run e2e` önizleme sunucusunu 30 saniyede açamazsa testler hiç koşmaz. Önce `npx vite preview --port 4173 --strictPort --host 127.0.0.1` başlatıp `URL=http://127.0.0.1:4173/` ile çalıştırın.
 - `URL=http://127.0.0.1:5173/ npx playwright test <dosya> -g "<ad>"` dev sunucusunda çalıştırır. Parçalara bölerek çalıştırın.
 
-### Son ölçümler (2026-12-23, kılavuz düzeltmesinden sonra)
+### Son ölçümler (2026-12-23, kabin içi fotoğraf düzeltmesinden sonra)
 
-- Birim 92/92, işlevsel tarayıcı testi 62/62, performans 3/3.
-- Intel HD 630, 1440×900, headless Chrome: 57,9–60,1 kare/s, p95 en çok 21,4 ms. Hareket sırasında çözünürlük oranı 0,60–0,90, durunca 1.
-- En uzun kare 53,2 ms: iç bakışta işleme sırasında. Önceki ölçümde en uzun kare 24,7 ms idi; nedeni araştırılmadı.
-- 38 dersin hepsi 820×1180 ve 1024×768 tablet boyunda yatay taşma için tek tek ölçüldü; taşma yok.
+- Birim 96/96, işlevsel tarayıcı testi 62/62, performans 3/3.
+- Intel HD 630, headless Chrome: 55,1–57,8 kare/s, p95 en çok 22 ms, en uzun kare 28,8 ms. En düşük değer iç bakışta işleme sırasında. Önceki ölçüm 57,9–60,1 kare/s idi; yeni kabin ve kule parçaları sahneyi ağırlaştırdı, ayrıntılı neden araştırılmadı.
+- 22TB'nin bütün sayfaları yeni çerçevede tek tek görüntülendi; taşma yok.
 
 ### Kılavuz düzeltmesi (2026-12-23, beş yeni Syntec PDF'i)
 
@@ -61,19 +60,10 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Sınırları: ölçüm bir araç grubu geriden gelir. Oturum saatlerce boşta kalırsa Claude Code bağlamı %90'a varmadan da sıkıştırabilir (bir kez 207.709 tokende oldu); o durumda uyarı gelmez. Bu yüzden `devam.md` her alt adımın sonunda ve yarım iş bırakılırken de güncellenir.
 - Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
-### ŞU ANKİ İŞ: gerçek fotoğraflara göre düzeltme (2026-12-23, başladı)
+### Gerçek fotoğraflara göre düzeltme (2026-12-23, bitti)
 
-- İstek: sahibi 15 yeni fotoğraf verdi (kabin içi, net panel, etiketler). "Klasöre ekle, siteye eklenecekleri ekle, yanlışları düzelt."
-- Fotoğraflar kökte `FOTO_20261223_01`–`15` adıyla duruyor (repoya girmez). Bütün gözlemler ve etiket metinleri: `uretici-belgeleri/notlar/5-sahibin-fotograflari.md`. **İşe başlamadan bu notu ve fotoğraf 01–03'ü oku.**
-- Yapılacaklar, sırayla:
-  1. Kule 1 (`src/cad-assets/parts/tower1.ts`): bakır renkli 4+4 canlı takım kutusu üstte, motor muhafazası onun üstünde, torna kateri bloğu altta.
-  2. Kule 2 (`tower2.ts`): sağda dik kolon, X2 dikey, 5 delik takımı alt alta ve aynaya bakar; dik teleskopik kapaklar.
-  3. Bunlara bağlı her yer: takım ofsetleri ve takım yolu (`src/cnc-core`), çarpışma, kamera açıları, takım magazini, söküm sırası, dersler ("iki kule" dersi), testler.
-  4. Kabin: soğutma manifoldu (4 bakır boru, 2 sarı vana), LED lamba, yarıklı parça oluğu ve tampon, çatı biçimli Z2 kapakları, sarkan hortumlar.
-  5. Etiketler: kapıdaki üçlü, çubuk girişi, ana şalter, yağlama, pano kliması, Robust (metinler notta). Müşteri adı yazılmaz.
-  6. Panel: fotoğraf 04 ile karşılaştır (tuş renkleri, Monitor sayfası, F tuşu yazıları). Yağlama pompası bilgileri (BE2232-210X, 30 dakikada 15–20 s, ISO VG32) derse ve parça notuna girer.
-  7. `docs/DENETIM.md` güncellenir; birim, e2e ve performans testleri çalışır; gönderilir; canlı site kontrol edilir.
-
+- Kaynak: sahibin 15 fotoğrafı, kökte `FOTO_20261223_01`–`15` (repoya girmez). Gözlemler ve etiket metinleri: `uretici-belgeleri/notlar/5-sahibin-fotograflari.md`. Karşılaştırma tablosu: `docs/DENETIM.md`, "Kabin içi fotoğraf denetimi".
+- Yapılanlar: iki kule yeniden kuruldu, 18 yuva; kabin (bakır borular, LED pencere, parça oluğu, hortumlar, teleskopik kapaklar); etiketler gerçek metinleriyle; çalışan ana şalter; iki kanallı Monitor sayfası; el çarkı; yağlama değerleri; MDI seçili kanalda çalışır.
 - **Verilen kararlar (fotoğraflar büyütülerek ölçüldü):**
   - Kule 1 ekseni değişmez: X1 derinlik, Y1 dikeydir (strok 385 yalnız dikeye uyar). Nottaki "X1 dikey" ifadesi yanlıştı. Yalnız dizilim değişir: canlı kutu üstte, torna bloğu altta, motor kutunun üstünde dik.
   - Oran ölçümü: radyal aralık 54, alt radyal ile üst kater arası 87, kater aralığı 34 mm. Toplam 3×54 + 87 + 4×34 = 162 + 87 + 136 = 385, strokla aynı.
@@ -81,17 +71,9 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
   - Kule 2: `t2x` düğümü dünya Y yönünde hareket eder, istasyonlar `o[1]` ile dizilir. Etkilenen yerler: `machine.ts` (`tip`, `aligned`, `crash`), `machine-view.ts` kesme noktası, `tools.ts`, `lab.ts` `NODE`, "1–17" ve "17 yuva" yazıları.
   - Parça kimlikleri korunur: `kater`, `canlikutu`, `cmotor`, `k1koruk`, `k2koruk`, `delikblok`.
   - Sıra: istasyonlar + kuleler + `machine.ts` + görünüm, `npm run assets`, tip denetimi, iş/arıza testleri, `scripts/shot.ts` ile fotoğraf karşılaştırması; sonra kabin, etiket, panel.
-
-- **Durum:** Kuleler bitti (adım 1–3): istasyonlar, `tower1.ts`, `tower2.ts`, `tip/aligned/crash`, teleskopik kapak düğümleri (`t1k1–3`, `t2k1`, `t2k3`, `t2k4`), ders ve `docs/DENETIM.md`. Birim testler 92/92. Flanş işinde freze T09 yerine T12 yuvasında (en üst yuva Y strokunun sınırında, ±22 mm kayamaz).
-- **Sıradaki:** adım 4 (kabin: `periph.ts` meme.blok ve nozzle, `yk.*` yakalayıcı, `enclosure.ts` lamba, sarkan spiral kılıflar), sonra 5–7. Kontrol görüntüsü: `npx vite --port 5173`, `node scripts/shot.ts <çıktı> "0.05,1.35,1.85,0.05,1.13,0.35"`.
-
-- **Kontrol noktası (2026-12-23 09:58):**
-  - Adım 1–6 bitti ve yerel `main`'de: kuleler, kabin, etiketler, çalışan ana şalter, Monitor sayfası (iki kanal, fotoğraftaki yerleşim), el çarkı, EMERGENCY STOP halkası, yağlama değerleri (30 dakika, 18 s, ISO VG 32), dersler, `docs/DENETIM.md`.
-  - Birim testler 93/93, sonra eklenen iki testle pano dosyası 5/5. Üretim yapısı derlendi.
-  - Koşan iş: uçtan uca testler (performans hariç), `http://127.0.0.1:4173/`. Sonra performans testi tek başına (`ISCI=1`).
-  - Sonra: `git push origin main`, CI ve canlı site kontrolü, uzaktaki `kabin-ara` dalını sil, son rapor.
-  - Öğrenilen: Vite aynı proje için ikinci `preview` açtırmaz (`vite:command-lock`). Önce eskisi kapatılır.
-  - Rapor için: beşinci kater T18; gerçek takım numarası eşleşmesi sahibine sorulacak (takım ofseti sayfası fotoğrafı); yağlama göstergesi 50, etiket 30 dakika diyor; bor yağı birikintisi arka sağda da var (fotoğraf 14).
+- **Sahibine sorulacak:** takım ofseti sayfasının fotoğrafı (gerçek T numarası hangi yuvada), ana şalterin yeri, yağlama göstergesindeki 50 değeri (etiket 30 dakika der), bakır borulardan hangisinin hava taşıdığı.
+- Vite aynı proje için ikinci `preview` açtırmaz (`vite:command-lock`). Önce eskisi kapatılır.
+- Ekran sayfalarını topluca görmek için: dev sunucusunda `/src/cnc-core/sim.ts` ve `/src/ui-hud/panel2d.ts` içe aktarılır, her sayfa `drawOps` ile bir tuvale çizilir.
 
 ## Bulunan ve düzeltilen hatalar
 
