@@ -44,7 +44,9 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Üretici: APEX CNC, RED Makine'nin markası. SUPER42 = sitedeki **Super X** (https://apexcnc.com.tr/en/our-products/super-x/). Strok, ağırlık ve dış ölçüler föyle aynı. Sayfanın Türkçe tablosu yanlış (başka modelin değerleri); İngilizce tablo ve broşür doğru. Sitede devir 4500, föyde 5000 dev/dak.
 - Dosyalar `D:\APEX\uretici-belgeleri\` klasöründe: broşürler, Super X fotoğrafları (3 ve 5 kabin içi, 4 sacsız gövde), `notlar/`. Klasör `.git/info/exclude` ile repo dışıdır; hiçbir zaman commit'e girmez.
 - Fotoğraflara göre simülatörün iç yerleşimi yanlış, **henüz düzeltilmedi**: Kule 2 dik kolondur, 5 delik takımı alt alta durur, X2 dikeydir. Kule 1'de canlı takım kutusu üstte, torna katerleri alttadır.
-- Süren dört arama, notlarını `uretici-belgeleri/notlar/` içine yazar: `1-fabrika.md` (asıl Çinli fabrika), `2-robust-apex-medya.md`, `3-syntec-pano-plc.md`, `4-bilesenler.md`. Dosya yoksa o arama bitmemiştir; yeniden başlatılır.
+- Asıl fabrika: **Lichi / 力驰** (Foshan Shunde Lichi Machinery, https://www.lichicnc.com). Kanıt: Super X'in aynasında LICHI yazısı ve gövdesinde LC döküm işareti; Apex'in 2024 Super X fotoğrafı, Lichi LC-L46S sayfasındaki fotoğrafla aynı. Super X'in Lichi model kodu bulunamadı.
+- Biten aramalar: `notlar/1-fabrika.md`, `notlar/3-syntec-pano-plc.md` (ST4022T resmî çizimi ve Syntec PLC kılavuzları indi). Süren aramalar: `2-robust-apex-medya.md`, `4-bilesenler.md`. Oturum koptuysa bu ikisi yeniden başlatılır.
+- Makineye özel ladder, M kodu listesi ve MLC 65+ alarmları internette yok. Makinenin MB yedeğinde bulunmaları beklenir.
 - Sıradaki iş: notları kaynaklarından doğrula, sahibine Türkçe rapor ver. İç yerleşimi düzeltmek ayrı iştir; sahibi isteyince yapılır.
 
 ### Doluluk göstergesi (2026-12-23)
