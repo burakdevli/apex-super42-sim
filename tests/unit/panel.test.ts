@@ -63,3 +63,9 @@ it('Monitor sayfası panel fotoğrafındaki gibi iki kanalı birlikte gösterir 
 it('merkezi yağlama etikete uyar: 30 dakikada bir 15–20 saniye', () => {
   const m = new Machine(); expect(m.plc.yagla).toBe(30); expect(m.plc.yagsure).toBeGreaterThanOrEqual(15); expect(m.plc.yagsure).toBeLessThanOrEqual(20);
 });
+
+it('MDI satırı seçili kanalın kulesini yürütür', () => {
+  const s = new Sim(), a = s.m.ax, x1 = a.x1; tap(s, 'selB'); tap(s, 'mdi'); s.m.mdiText = 'G00 X30. Z60.\nG04 X2.\nM30'; tap(s, 'start'); run(s, 1.5);
+  expect(s.m.ch[1].line).toBe(1); expect(s.m.work(s.m.ch[1])).toMatchObject({ x: 30, z: 60 }); expect(a.x1).toBe(x1); run(s, 3); expect(s.m.state).toBe('Ready');
+  s.m.mdiText = 'T0101'; tap(s, 'start'); run(s, 0.5); expect(s.m.alarms[0]?.code).toBe('MLC-107');
+});

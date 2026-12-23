@@ -91,7 +91,7 @@ Belge telifli olduğu için repoda yok. Aşağıdaki özet davranışı tarif ed
 | F1 Coord. | F1 Switch Coordinate · F2 Half Coordinate · F3 Zero Rel. Coord. · F4 Zero All Rel. Coord. |
 | F2 Program | F1 Execute · F2 Delete Line · F3 Search/Replace · F4 CanCycle · F5 Block Copy · F6 Teach · F7 Simulation · F8 File Manager · ▶ F1 Goto Line |
 | F3 Offset/Setting | F1 Tool Wear Set · F2 Tool Length Set · F3 Tool Nose Set · F4 User Param. · F5 Working Shift · F6 Workpiece Coord. |
-| F4 Monitor | F1 Edit · F2 Simulation Switch · F3 MDI Input · F4 Param. Set · F5 Tool Wear Set · F7 Work Record · F8 Clear Accum. Cycle Time · ▶ F1 Graph Adjust · F2 Set Shift Angle |
+| F4 Monitor | F1 Edit · F2 Simulation Switch · F3 MDI Input · F4 Param. Set · F5 Tool Wear Set · F7 Work Record · F8 Clear Accum. Cycle Time · ▶ F1 Graph Adjust · F2 Set Shift Angle (Sahibin makinesinde AUTO modunda F2, F3 ve F6 boştur; bkz. kabin içi fotoğraf denetimi) |
 | F5 Maintain | F1 Alarm · F2 Set Kernel Server · F3 Fast Diag. · F4 PLC Param. · F5 Sys. Setting · F6 Backup Sys. · F8 Use Time Setting · ▶ F1 Login · F2 Logout · F3 Forget Password · F4 Authority Mgt. · F5 Reset Password · F8 About |
 | F6–F8 | My Favor (kullanıcı tanımlı kısayol) |
 
@@ -316,12 +316,15 @@ Sahibinin 15 yeni fotoğrafından (kabin içi, net panel, etiketler) okunanlar v
 | Ana şalter | Kilitlenebilir kol, JDS-5: I-ON, TRIPPED, O-OFF, RESET; altında DİKKAT etiketi | Çalışır: kapalıyken kontrol açılmaz. Pano kapağındaki yeri VARSAYIM |
 | Etiketler | Kapı (üçlü DİKKAT), Robust panosu, Robust TEHLİKE (Etk-04), yağlama, ana şalter, pano kliması | Gerçek metinleriyle basıldı |
 | Monitor sayfası | İki kanal yan yana, Loading Rate çubukları (0–200 ölçeği), Accu. Time, Run Time, Interrupt Line / Colum NO., Part Count, Param. Set, SpindleStatus, iki program penceresi | Aynı yerleşim ve renkler. Tarih ve saat gerçek saattir |
-| Monitor yazılım tuşları | F1, F4, F5, F7, F8 dolu; AUTO modunda F2, F3, F6 boş | Aynı. MDI Input yalnız MDI modunda çıkar. Sim. Switch, Graph Adjust, Shift Angle ve Block Skip ▶ sayfasındadır (▶ sayfası fotoğrafta yok, kılavuzdan ve VARSAYIM) |
+| Monitor yazılım tuşları | F1, F4, F5, F7, F8 dolu; AUTO modunda F2, F3, F6 boş | Aynı. MDI Input yalnız MDI modunda çıkar. ▶ sayfasında kılavuzdaki sırayla F1 Graph Adjust, F2 Set Shift Angle vardır; simülatörün Sim. Switch ve Block Skip tuşları onların arkasına taşındı (F3, F4: VARSAYIM) |
 | Duran eksen yükleri | X1 %0, Y1 %25, Z1 %3, C1 %0, X2 %7, Z2 %2 | Aynı değerler. Y1 yükü düşey ekseni doğrular. Hareket ve kesme payı VARSAYIM |
 | SpindleStatus | 1st–6th Spindle, hepsi 0 RPM | 1st = fener mili, 2nd = canlı takım (VARSAYIM) |
 | El çarkı | Çelik kadran, sayılar saat yönünün tersine artar, tırtıllı gövde, parmak kolu 50 hizasında | Aynı. Önceki 3B kadranın sayı yönü tersti |
 | Acil duruş | Sarı halkada kırmızı EMERGENCY STOP yazısı | 3B halkaya da basıldı |
+| Interrupt Line / Colum NO. | 89 ve 5 | Çevrimin durduğu satır ve o satırın uzunluğu. Feed Hold da yazar (VARSAYIM) |
 | Merkezi yağlama | Liangsheng BE-3, BE2232-210X, 110–140 ml/dak, 17–20 kgf/cm², ISO VG 32, 30 dakikada bir 15–20 s; hata kodları ERO, ERP, ERS | Aralık 30 dakika, süre 18 s. Önceki değerler (VG 68, 10 dakika, 4 s) yanlıştı. Hazne tüketimi 2 litrelik hazne varsayımıyla |
+
+MDI satırı artık seçili kanalda çalışır: `$2` seçiliyken Kule 2 yürür, Kule 1 takımı çağrılırsa `MLC-107` verir. Önceden kanal ne olursa olsun Kule 1 yürüyordu.
 
 Pano fotoğrafındaki ekranda gerçek bir program açıktır. Müşteri bilgisi içerdiği için metni buraya alınmadı. Programdan doğrulananlar: `G4.1 P1` kanal beklemesi, `T3636` ve `T11` yazımı, `M98 P9001` alt program çağrısı, `$1` ve `$2` bölümleri.
 

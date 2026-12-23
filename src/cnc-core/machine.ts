@@ -222,11 +222,11 @@ export class Machine {
   }
   run(text: string, from = 0): void {
     const nd = dotless(text)[0]; if (nd) this.note(`Satır ${nd.line + 1}: ${nd.w} noktasız, 0,001 mm birimiyle okunur.`);
-    const L = text.split('\n'), ps = this.mode === 'MDI' ? [L.map((_, i) => i), []] : splitPaths(text);
+    const L = text.split('\n'), all = L.map((_, i) => i), ps = this.mode !== 'MDI' ? splitPaths(text) : this.path === 2 ? [[], all] : [all, []];
     ps.forEach((idx, k) => { const c = this.ch[k]; c.mo = null; c.q = []; c.pend = null; c.dwell = 0; c.wait = 0; c.css = false; c.line = -1; if (this.mode !== 'MDI') { c.tool = 0; c.tower = (k + 1) as 1 | 2; } c.st = idx.length ? 'calis' : 'bos'; c.gen = idx.length ? interpret(L, idx, { type: this.gtype, optSkip: () => this.tg.optskip, pos: () => this.work(c), sub: o => this.subs.get(`O${o}`) ?? this.subs.get(`O${String(o).padStart(4, '0')}`) ?? null }, 0, undefined, Math.max(0, idx.findIndex(i => i >= from))) : null; });
     this.state = 'Busy'; this.diag = null; this.cyc.t = 0; this.hist = []; this.hp = 0; this.simBudget = 0;
   }
-  get dual(): boolean { return this.ch[1].st !== 'bos'; }
+  get dual(): boolean { return this.ch.every(c => c.st !== 'bos'); }
   offOf(c: Channel): Offset { return !c.off ? ZERO : (this.state === 'Busy' || this.state === 'FeedHold' || this.state === 'B-Stop') && c.o ? c.o : this.offsets[c.off - 1]; }
   /** Is koordinati (X cap). */
   work(c: Channel): P {
@@ -265,7 +265,7 @@ export class Machine {
         case 'wcs': c.wcs = s.i; break;
         case 'smax': this.sp.max = Math.min(5000, s.v); break;
         case 's': { c.s = s.v; c.css = s.css; if (!s.css) { if (this.lastSp === 'S2') { if (this.lv.cmd) this.lv.cmd = Math.min(5000, s.v); } else if (this.sp.cmd) this.sp.cmd = Math.min(5000, s.v); } break; }
-        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COR-125', `T${s.t} yuvası yok (1–18)`); if (this.dual && st.tower !== c.id) throw new GErr(s.line, 'MLC-107', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
+        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COR-125', `T${s.t} yuvası yok (1–18)`); if ((this.dual || c.id === 2) && st.tower !== c.id) throw new GErr(s.line, 'MLC-107', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
         case 'home': { const t = c.tower, line = s.line; if (s.ax.includes('X')) c.q.push(() => this.motion({ [`x${t}`]: HOME[`x${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Z')) c.q.push(() => this.motion({ [`z${t}`]: HOME[`z${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Y') && t === 1) c.q.push(() => this.motion({ y1: HOME.y1 }, { rapid: true, line })); return this.pump(c); }
         case 'stop': if (!s.opt || this.tg.optstop) c.st = 'dur'; break;
         case 'm': this.mcode(c, s.c, s.p, s.line); break;
@@ -364,7 +364,7 @@ export class Machine {
     else if (f.front !== this.lastFront) { this.z0 += f.front - this.lastFront; this.lastFront = f.front; }
     if (this.diag) while (this.dstep < this.diag.steps.length && this.stepDone(this.diag.steps[this.dstep].id)) this.dstep++;
     for (const k of AXES) this.vel[k] = -this.ax[k];
-    if (this.state === 'Busy') this.ln = this.ch[0].line; else if (this.ln >= 0) { this.brk = [this.ln + 1, ((this.mode === 'MDI' ? this.mdiText : this.prog).split('\n')[this.ln] ?? '').length]; this.ln = -1; }
+    if (this.state === 'Busy') this.ln = Math.max(this.ch[0].line, this.dual ? -1 : this.ch[1].line); else if (this.ln >= 0) { this.brk = [this.ln + 1, ((this.mode === 'MDI' ? this.mdiText : this.prog).split('\n')[this.ln] ?? '').length]; this.ln = -1; }
     this.cut[0].on = this.cut[1].on = 0; this.loadAcc = [0, 0];
     // Elle hareket
     if (this.power && !this.estop) {
