@@ -60,7 +60,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Sınırları: ölçüm bir araç grubu geriden gelir. Oturum saatlerce boşta kalırsa Claude Code bağlamı %90'a varmadan da sıkıştırabilir (bir kez 207.709 tokende oldu); o durumda uyarı gelmez. Bu yüzden `devam.md` her alt adımın sonunda ve yarım iş bırakılırken de güncellenir.
 - Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
-### Arka bölme fotoğrafları (2026-12-23, sürüyor)
+### Arka bölme fotoğrafları (2026-12-23, bitti)
 
 - Sahip, arka sac sökülüyken çekilmiş 6 fotoğraf verdi: kökte `FOTO_20261223_16`–`21` (repoya girmez). İstek: "Makinede eklemen ya da çıkarman gereken şeyler varsa yap."
 - **Okunanlar (arkadan bakış; sol taraf +X):**
@@ -72,11 +72,10 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
   - Arka yüz üç bölüm: siyah pano kapısı (ana şalter **bu kapıda**; menteşeler ortada, iki kilitli kulp dış kenarda), ortada sökülen geniş panjurlu sac, solda (-X) yağlama pompalı dar siyah kapak. Çerçeve beyaz.
   - Hidrolik ünite sandığı pano altında, yerde, arkadan çekilen kulplu kutu. Modelde yanlışlıkla arka sol içerideydi.
   - Chiller pano ile açıklığın arasında, regülatör arka sol köşenin (-X) arkasında durur.
-- **Yapılan (dal `arka-bolme`, henüz `main`e alınmadı):** yeni modül `src/cad-assets/parts/arka.ts`; `tower1.ts`, `base.ts`, `enclosure.ts`, `periph.ts` yeniden düzenlendi; hareketli arka hortumlar `machine-view.ts` `arkaHortum()`; ara duvar düğümü `t1p` = Z1/2; `parts.ts` kapalı kabinde `arka` grubunu da çizmez. Ders metinleri (`genel`, `kule`) ve `docs/DENETIM.md` güncellendi. 1849 parça, 851 bağlantı elemanı. Birim 96/96.
+- **Yapılan (`main`de ve yayında):** yeni modül `src/cad-assets/parts/arka.ts`; `tower1.ts`, `base.ts`, `enclosure.ts`, `periph.ts` yeniden düzenlendi; hareketli arka hortumlar `machine-view.ts` `arkaHortum()`; ara duvar düğümü `t1p` = Z1/2; `parts.ts` kapalı kabinde `arka` grubunu da çizmez. Ders metinleri (`genel`, `kule`) ve `docs/DENETIM.md` güncellendi. 1849 parça, 851 bağlantı elemanı. Birim 96/96.
 - **Doğrulanan (b5848fa kodu):** `npx tsc --noEmit` temiz, birim 96/96, tarayıcı 62/62. Arka ve ön iç görünüm, kapalı arka yüz, ana şalter, hidrolik sandık ve yağ gözü ekran görüntüsüyle fotoğraflara karşılaştırıldı.
-- **Doğrulanmayan:** performans (sınav çalışıyor), X1 ve Z1 uç konumlarında çarpışma (yalnız hesapla bakıldı: en dar aralık Z1 motoru ile yan sac arasında 8 mm), gerçek tablet.
+- Performans 3/3: 54,1–57,9 kare/s, p95 en çok 22,4 ms, en uzun kare 31,8 ms. X1 ve Z1 strok sonunda ekran görüntüsünde çarpışma yok; hesapla en dar aralık 8 mm. Gerçek tablette denenmedi.
 - **Hatalar ve çözümleri:** `arka2` sacında 220 delik derleyiciyi `ERR_WORKER_OUT_OF_MEMORY` ile düşürdü, panjur ayrı geometriye alındı. Ekran görüntüsünde kule görünmüyordu; neden, kabin kapalıyken iç parçaları çizmeyen kural (`store.shut`). Görüntü betiği artık sacı `lab.asm.off` ile sökülmüş sayar.
-- **Sıradaki:** (1) performans sonucu 3/3 ise `git checkout main && git merge --ff-only arka-bolme && git push`; (2) `gh run watch` ile yayını izle; (3) canlı siteyi doğrula: `URL=https://burakdevli.github.io/apex-super42-sim/ npx playwright test tests/e2e/sokum.spec.ts -g "<ad>"`; (4) `arka-bolme` dalını sil; (5) sahibine kısa Türkçe rapor. Performans düşerse önce `arkaHortum()` ve `arka` grubunun gölge maliyetine bak.
 - Rapora girecek uyarılar: fotoğraflarda X1 vidalı mil yatağında ve ray cıvatalarında pas, kızak tepsilerinde yoğun talaş, kolon ve duvarda bor yağı akma izi var; eşik önünde zeminde birikinti görülüyor.
 - Uyarı: yüzlerce deliği tek sacda kesmek varlık derleyicisinin belleğini taşırır. Panjur bölgesi bu yüzden ayrı ve ortak geometridir (`panjurkume`).
 - Kararlar: `t1x` düğümü `makine`ye, `t1z` `t1x`e, `t1y` `t1z`ye bağlanır. Ölçüler VARSAYIM, biçim ve dizilim FOTO.
