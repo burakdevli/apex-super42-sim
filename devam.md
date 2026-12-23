@@ -49,7 +49,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Makineye özel ladder, M kodu listesi ve MLC 65+ alarmları internette yok. Makinenin MB yedeğinde bulunmaları beklenir.
 - Robust 80: kılavuz ve alarm listesi yayımlanmamış. Ölçü resmi, HMI ana sayfası ve arayüz kartının sinyal adları bulundu. Kartları Dağlı Makina yapıyor.
 - Sahibinden beklenen: MB yedeği, tip plakası ve pano içi fotoğrafları. İç yerleşimi düzeltmek ayrı iştir; sahibi isteyince yapılır.
-- Ayrı iş (sürüyor): makinedeki bor yağı kaçağının nedenleri araştırılıyor. Çıktı `uretici-belgeleri/bor-yagi-kacagi/` klasörüne yazılır; sahibine Türkçe PDF olarak gönderilecek.
+- Ayrı iş (bitti): makinedeki bor yağı kaçağı için 4 sayfalık Türkçe PDF hazırlandı, `uretici-belgeleri/bor-yagi-kacagi/` klasöründe. Baş şüphe: sıvı gövde altında tanka dönemiyor (talaş tıkaması ya da yerine oturmamış tank). Kesin neden, pompa açıkken gövde altına bakılınca belli olur; sahibinden video bekleniyor.
 
 ### Doluluk göstergesi (2026-12-23)
 
