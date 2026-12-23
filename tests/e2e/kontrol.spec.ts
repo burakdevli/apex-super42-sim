@@ -51,3 +51,14 @@ test('makine ustundeki 3B kumandalar durumu gercekten degistirir', async ({ page
   }
   expect(bad).toEqual([]); temiz(page);
 });
+
+test('dis hava gostergesinin ibresi hava ayarini izler, valf hatti ayarinda durur', async ({ page }) => {
+  await ac(page, '#calistirma');
+  const aci = (): Promise<number> => page.evaluate(() => (window as any).apex.store.nodes.get('n.hava').v * 180 / Math.PI);
+  const cek = async (v: number): Promise<void> => { await page.evaluate(q => (window as any).apex.sim.cmd({ k: 'air', v: q }), v); };
+  await cek(6); await expect.poll(aci).toBeCloseTo((4.8 - 5) * 27, 1);
+  await cek(3); await expect.poll(aci).toBeCloseTo((3 - 5) * 27, 1);
+  await cek(0); await expect.poll(aci).toBeCloseTo(-135, 1);
+  await cek(6); await expect.poll(aci).toBeCloseTo((4.8 - 5) * 27, 1);
+  temiz(page);
+});

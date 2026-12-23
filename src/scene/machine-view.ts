@@ -55,7 +55,7 @@ export class MachineView {
   private sig = '';
   /** Yeni anlik goruntu. Gorunen bir sey degistiyse true: bos makinede kare cizilmez. */
   apply(s: Snap): boolean {
-    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.main, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.tg.light, s.cab, s.ac, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots), s.collet.d, s.collet.kind].join('|');
+    this.s = s; const F = s.feeder, k = [s.ax.map(v => v.toFixed(3)), s.sA.toFixed(3), s.lA.toFixed(3), s.door, s.cover, s.clamp, s.catcher, s.tilt, s.main, s.power, s.estop, s.leds, s.keySw, s.knob.feed, s.knob.spin, s.knob.rap, s.press.toFixed(1), s.sys.toFixed(1), s.setPress, s.setSys, s.air, s.tg.light, s.cab, s.ac, s.tg.belt, s.tg.coolant, s.tg.air, s.state, s.alarms.length, s.diag?.id, s.job, s.z0, F.push, F.st, F.lid, F.power, F.estop, F.auto, F.eob, F.mag, F.set.cap, F.set.boy, F.set.tork, F.phys.dz, F.phys.slide, F.phys.lock, F.bar?.len, F.bar?.d, F.bar?.mat, Object.values(s.slots), s.collet.d, s.collet.kind].join('|');
     if (k === this.sig) return false; this.sig = k; this.live = 3; return true;
   }
   private hasStock = false;
@@ -103,7 +103,7 @@ export class MachineView {
     this.loadT = F.st === 'yukleniyor' ? this.loadT + dt : 0; this.n('ftabla', this.loadT > 0 ? Math.sin(Math.min(1, this.loadT / 1.4) * Math.PI) * 0.1 : 0);
     this.n('n.ansalter', s.main ? 0 : Math.PI / 2); this.n('n.fsalter', F.power ? 0 : Math.PI / 2); this.n('n.fkilit', F.phys.lock ? 0 : 1.1);
     this.n('n.wheel', this.wheel); this.n('n.feed', FEED_POS[s.knob.feed].a * D2R); this.n('n.spin', SPIN_POS[s.knob.spin].a * D2R); this.n('n.rap', RAP_POS[s.knob.rap].a * D2R); this.n('n.key', s.keySw ? Math.PI / 2 : 0); this.n('n.cover', s.cover * 2.5); this.n('n.estop', s.estop ? -4 : 0);
-    const G = (p: number): number => (-135 + (Math.max(0, Math.min(72, p)) / 70) * 270) * D2R; this.n('n.ibre1', G(s.press)); this.n('n.ibre2', G(s.sys)); this.n('n.reg1', (s.setPress / 70) * 9); this.n('n.reg2', (s.setSys / 70) * 9);
+    const G = (p: number): number => (-135 + (Math.max(0, Math.min(72, p)) / 70) * 270) * D2R; this.n('n.ibre1', G(s.press)); this.n('n.ibre2', G(s.sys)); this.n('n.hava', (Math.max(0, Math.min(4.8, s.air)) - 5) * 27 * D2R); this.n('n.reg1', (s.setPress / 70) * 9); this.n('n.reg2', (s.setSys / 70) * 9);
     this.lab.drawKlima(s.cab, s.ac); this.lights(s, now); this.tools(s); this.material(s); this.parts(s, dt); this.contacts(s, now);
     this.n('fray', F.phys.slide - F.phys.dz);
     // Ekran dokulari: yakinda saniyede ~10, okunamayacak uzaklikta ~1,5 yenileme
