@@ -75,6 +75,14 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Vite aynı proje için ikinci `preview` açtırmaz (`vite:command-lock`). Önce eskisi kapatılır.
 - Ekran sayfalarını topluca görmek için: dev sunucusunda `/src/cnc-core/sim.ts` ve `/src/ui-hud/panel2d.ts` içe aktarılır, her sayfa `drawOps` ile bir tuvale çizilir.
 
+### ŞU ANKİ İŞ: üreticiden istenecekler listesi (2026-12-23)
+
+- İstek: site gözden geçirilsin, üretici görüşmesi için ayrıntılı ihtiyaç listesi PDF olarak verilsin. İlk sürüm (7 sayfa, 43 kalem) verildi: `uretici-belgeleri/ihtiyac-listesi/` (repoya girmez).
+- Sahibi listenin sitenin üç bölümüne göre analizle hazırlanmasını istedi. İlk sürüm parça kaynağı sayımına ve koddaki varsayımlara dayanıyordu; bölüm bölüm inceleme yapılmamıştı.
+- Yapılan: üç bölüm ayrı incelenir, çıkan eksikler PDF'e bölüm bölüm eklenir. PDF kaynağı aynı klasörde `ihtiyac.py` (HTML üretir) ve `pdf2.mjs` (PDF basar; içindeki `S` klasörü geçici klasördür, HTML oraya yazılır).
+- Sıradaki: bulguları `ihtiyac.py` dosyasına işle, PDF'i bas, sayfalara bak, sahibine gönder.
+- Sitede bulunan eski cümle: `genel` dersinde "Kabin içi fotoğrafla doğrulanmadı" artık yanlış; sahibine bildirildi, değiştirilmedi.
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.
