@@ -5,7 +5,10 @@ export const BODY = { x0: -1000, x1: 1000, z0: -990, z1: 990, top: 2210, step: 2
 export const AX = { y: 1150, z: 350 } as const;
 /** Pens on yuzeyi: torna Z sifirinin makine karsiligi. */
 export const FACE_X = -170;
-export const HEAD = { x0: -760, x1: -290 } as const;
+/** Fener mili kutusunun boyu (FOTO 26–28): arkasinda kasnak, fren diski, silindir ve sizinti kutusu sirayla kapiya kadar dizilir. */
+export const HEAD = { x0: -600, x1: -290 } as const;
+/** Cekme borusunun arka ucu; sol kapidaki acikliktan disari tasar (FOTO 24, 27). */
+export const TUBE_X = -1085;
 /** Kule 1: canli takim kutusu + 5 torna kateri. Strok FOY: Y385 X225 Z235. */
 export const T1 = { strokeX: 225, strokeY: 385, strokeZ: 235, railY: 700, railZ: [-150, -530], railX: [-360, 530], screwZ: -340 } as const;
 /** Kule 2: 5 delik takimi, sag onde dik kolon (FOTO). X2 dikeydir. Strok FOY: X220 Z350. */

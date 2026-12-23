@@ -41,8 +41,8 @@ const N: [RegExp, string][] = [
   [/^pi\.kanal/, 'Kabloları ayırır ve düzenler. Güç ve sinyal kabloları ayrı kanaldan geçer.'],
   [/^arabilezik$/, 'Rulman takımları arasındaki mesafeyi ve ön yüklemeyi belirler. İç ve dış bilezik eş boyda taşlanır.'],
   [/^somunF$/, 'Fener mili rulmanlarını kilitler. Gevşerse mil eksenel oynar, parça boyu tutmaz.'],
-  [/^kasnakF$/, 'Kayış torkunu fener miline aktarır. Kanal yüzeyi parlamışsa kayış kaçırır.'],
-  [/^kasnakM$/, 'Fener motorunun tahrik kasnağı. İki kasnağın alın yüzeyi aynı hizada olmalıdır.'],
+  [/^kasnakF$/, 'Dişleriyle motorun torkunu fener miline kaymadan aktarır. Diş tepesi yuvarlanmışsa kayış diş atlar.'],
+  [/^kasnakM$/, 'Fener motorunun dişli tahrik kasnağı. İki kasnağın alın yüzeyi aynı hizada olmalıdır.'],
   [/^cmil\d/, 'Canlı takım tahrik mili. Şartnameye göre rulman, dişli ve milden en az beşer yedek makineyle gelir.'],
   [/^[xyz][12]v\.braket$/, 'Servo motoru vidalı mil eksenine hizalar. Yüzeyi kirli takılırsa kaplin kısa sürede kırılır.'],
 ];

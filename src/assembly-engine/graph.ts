@@ -47,7 +47,7 @@ export const ORDERS: { id: string; t: string; target: string; why: string; view:
   { id: 'somun', t: 'ER25 mili ve rulmanı', target: 'burun5', why: 'ER25 konik ağzı çizilirse takım salgısı artar.', view: [0.5, 1.3, 1.05, -0.12, 1.12, 0.3] },
   { id: 'x1', t: 'Kule 1 X vidalı mili', target: 'x1v.mil', why: 'Boşluk artarsa çap ölçüsü yön değişiminde kayar. Mil, somunuyla birlikte değişir.', view: [0.5, 1.75, -2.5, -0.03, 0.85, -0.5] },
   { id: 'z2', t: 'Kule 2 Z servo motoru', target: 'z2v.motor', why: 'Kaplin gevşerse Z2 konumu kayar, delik boyu değişir.', view: [1.9, 1.5, 1.5, 0.6, 0.75, 0.35] },
-  { id: 'kayis', t: 'Fener mili kayışı', target: 'kayis', why: 'Kayan kayış yüksek torkta devir düşürür ve kauçuk kokusu yapar.', view: [-2.3, 1.7, 1.6, -0.85, 1.05, 0.25] },
+  { id: 'kayis', t: 'Fener mili kayışı', target: 'kayis', why: 'Gevşek triger kayış yüksek torkta diş atlar, mil konumu kayar.', view: [-2.1, 1.65, 1.6, -0.72, 0.95, 0.35] },
   { id: 'rkayis', t: 'Robust itici kayışı', target: 'f.kayis', why: 'Diş atlayan kayış Parça Boyu değerini bozar.', view: [-1.6, 2.1, 2.2, -2.2, 1.1, 0.3] },
   { id: 'fotosel', t: 'Robust fotoseli', target: 'f.fotosel', why: 'Kirli mercek sahte "çubuk yok" alarmı verir.', view: [-0.8, 1.8, 1.3, -1.2, 1.2, 0.35] },
   { id: 'pano', t: 'Syntec 22TB ünitesi', target: 'tb', why: 'Ünite değişiminden önce parametre yedeği alınır.', view: [0.9, 1.6, 2.4, 0.43, 1.45, 1.05] },

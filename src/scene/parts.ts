@@ -18,6 +18,8 @@ interface Fast { key: string; mat: MatId; parts: Part[]; hi: InstancedMesh; lo: 
 const M = new Matrix4(), M2 = new Matrix4(), V = new Vector3(), Q = new Quaternion(), E = new Euler(), ONE = new Vector3(1, 1, 1), C = new Color(), W = new Color(1, 1, 1);
 const D2R = Math.PI / 180;
 
+/** Kabin kapaliyken de sol kapidaki acikliktan gorunen parcalar. */
+const DIS = new Set(['cekmeborusu', 'sizintikap', 'sizintikap.k1', 'sizintikap.k2', 'silindirkapak', 'silindir']);
 const IC = new Set(['fener', 'kule1', 'kule2', 'takim', 'arka']);
 export class PartStore {
   readonly root = new Group();
@@ -151,7 +153,7 @@ export class PartStore {
     const f = viewH / (2 * Math.tan(cam.fov * D2R / 2)), c = this.lodCam;
     const px = (p: Part): number => { const e = p.world.elements; return (p.r * 2 * f) / Math.max(30, Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z)); };
     // Pencere: kapi cami. Kamera cama yakin ve onundeyse ic parcalar cizilir
-    const wx = c.x + 350, wy = c.y - 1350, wz = c.z - 1000, wd = Math.hypot(wx, wy, wz), ic = this.shut && !(wd < 3600 && wz > wd * 0.35), inside = (p: Part): boolean => IC.has(p.def.g) && !p.node.def.id.startsWith('raf.');
+    const wx = c.x + 350, wy = c.y - 1350, wz = c.z - 1000, wd = Math.hypot(wx, wy, wz), ic = this.shut && !(wd < 3600 && wz > wd * 0.35), inside = (p: Part): boolean => IC.has(p.def.g) && !DIS.has(p.def.id) && !p.node.def.id.startsWith('raf.');
     for (const p of this.parts) {
       if (!p.batch || p.hidden) continue;
       if (ic && inside(p)) { if (p.shown) { p.shown = false; p.batch.mesh.setVisibleAt(p.slot, false); } continue; }

@@ -1,5 +1,5 @@
 // Robust 80 kinematigi, sikisma fizigi ve kok neden teshisi. Konumlar torna Z'sinde (0 = pens alni, + disari).
-import { AX, BAR_LEN, FACE_X, FEED } from '../spec/layout.ts';
+import { AX, BAR_LEN, FACE_X, FEED, TUBE_X } from '../spec/layout.ts';
 import type { Shape } from '../machining-csg/stock.ts';
 
 export type MatName = 'inox303' | 'inox304' | 'pirinc';
@@ -19,7 +19,7 @@ export const colletBad = (b: Shape, c: Shape): 'dar' | 'gevsek' | null => {
   return b.kind !== c.kind || b.d < c.d - 0.5 ? 'gevsek' : null;
 };
 /** Kilavuz burc, cekme borusu ve pensin torna Z konumu ve delik yaricapi. */
-export const GATE = { burc: { z: FEED.x1 - 40 - FACE_X, r: 24 }, boru: { z: -1032 - FACE_X, r: 21.3 }, pens: { z: -112, r: 0 } } as const;
+export const GATE = { burc: { z: FEED.x1 - 40 - FACE_X, r: 24 }, boru: { z: TUBE_X - FACE_X, r: 21.3 }, pens: { z: -112, r: 0 } } as const;
 /** Itici, cubugu pensin arka ucundan en az bu kadar geride birakir. */
 const REMNANT = 25;
 /** Pens dudaklarinin basladigi Z: kapali pense surulen cubuk burada durur. */

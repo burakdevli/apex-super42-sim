@@ -95,7 +95,7 @@ export class MachineView {
     const s = this.s; if (!s) return false; const busy = this.particles(s, dt); if (this.live <= 0 && !busy && !this.moving(s)) return false; this.live--;
     this.kilif(); this.arkaHortum(); const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t1p', z1 / 2); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
     // Gorsel mil acisi: ekran yenilemesiyle karismasin diye yuksek devirde sinirli
-    if (s.rpm > 300 && !s.cax) this.ang += (s.dir || 1) * 0.62 * dt * 60; else this.ang = s.sA; this.n('mil', this.ang); this.n('fener.motor', this.ang * 1.4);
+    if (s.rpm > 300 && !s.cax) this.ang += (s.dir || 1) * 0.62 * dt * 60; else this.ang = s.sA; this.n('mil', this.ang); this.n('fener.motor', this.ang * 190 / 134);
     if (s.lrpm > 300) this.lang += 0.71 * dt * 60; else this.lang = s.lA; for (let i = 5; i <= 12; i++) this.n(`ist${i}`, this.lang);
     this.n('kapi', s.door * 500); this.n('cekme', -2.4 * s.clamp); this.n('yakala', s.catcher * 120);
     const F = s.feeder, ease = (a: number, b: number, k: number): number => Math.abs(a - b) < 1e-3 ? b : a + (b - a) * Math.min(1, dt * k);
@@ -126,7 +126,7 @@ export class MachineView {
     const li = s.power && s.tg.light; li ? this.light('lamba.isik', 0xf4f8ff, 5) : this.light('lamba.isik', 0x9aa0a3, 1); this.lamp.intensity = li ? 2.2 : 0;
     if (!s.power) this.light('kule.isik', 0x8b9094, 1); else if (al || s.estop) this.light('kule.isik', 0xff2a1a, bl ? 5 : 1.02); else if (s.state === 'Busy') this.light('kule.isik', 0x2aff6a, 4); else this.light('kule.isik', 0xffb020, 4);
     const F = s.feeder, fp = F.power && !F.estop, L = (id: string, v: unknown, c: number): void => { v && fp ? this.light(id, c, 5) : this.light(id, 0x2b2f33, 1); }; L('pl.alarm', F.st === 'ariza', 0xff2a1a); L('pl.chuck', s.clamp > 0.95, 0x2aff6a); L('pl.eob', F.eob && !F.bar, 0xff2a1a); L('pl.manual', !F.auto, 0x3ab0ff); L('pl.auto', F.auto, 0x2aff6a);
-    F.eob && !F.bar && !F.mag && bl && fp ? this.light('f.sinyal', 0xff5a1a, 5) : this.light('f.sinyal', 0xb0482a, 1); s.tg.belt && s.power ? this.light('pk.rocker', 0x2aff6a, 4) : this.light('pk.rocker', 0x1c4a2c, 1);
+    F.eob && !F.bar && !F.mag && bl && fp ? this.light('f.sinyal', 0xff5a1a, 5) : this.light('f.sinyal', 0xb0482a, 1); s.tg.belt && s.power ? this.light('pk.rocker', 0xff2a1a, 4) : this.light('pk.rocker', 0x5a1410, 1);
     for (const d of ['sfm', 'sct', 'sx1', 'sy1', 'sz1', 'sx2', 'sz2']) s.power ? this.light(`pi.${d}.e`, 0x38e0c0, 3) : this.light(`pi.${d}.e`, 0x1c2526, 1);
   }
   private tools(s: Snap): void {

@@ -77,6 +77,11 @@ export class Labels {
     this.stick([-1100, 1338, 352], [1, 0, 0], 132, 98, this.print(132, 98, 7, g => cell(g, 0.8, 0.8, 130.4, 96.4, whirl, ['Tehlike yaratmaması', 'için iş mili yüksek', 'devirde çalışırken iş', 'milinden uzun çubuk', 'bağlamayın'])));
     this.local('f.kapak', [0, 226.4, 180], [90, 0, 0], 122, 118, plate(122, 118, 'TEHLİKE !', false, ['DÖNEN PARÇALAR TEHLİKELİDİR.', 'DİKKATLİ OLUN.', 'Kurulum ve eğitim yetkili servis', 'personeli tarafından yapılmadan', 'çubuk sürücüyü çalıştırmayın.', ''], 'Etk-04')); for (const x of [-1, 1]) this.local('f.ickapak', [x * ((FEED.x1 - FEED.x0) / 2 - 250), 58.5, 66], [-90, 0, 0], 210, 46, plate(210, 46, '', false));
     // Ana salter ustu: yuksek gerilim ve carpilma sekli, sagda metin; altinda salter yuzu (FOTO)
+    // AirTAC 4V210-08 valfin govde ve bobin yazilari (FOTO 23)
+    this.stick([-1090, 1146, 604], [1, 0, 0], 38, 78, this.print(38, 78, 10, g => {
+      g.fillStyle = '#c9c6bb'; g.fillRect(0, 0, 38, 78); g.save(); g.translate(0, 78); g.rotate(-Math.PI / 2); g.fillStyle = '#1d4f9c'; g.font = `800 8px ${COND}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('AirTAC', 14, 10); g.fillStyle = '#c23a2a'; g.fillRect(12, 15, 54, 0.6); g.fillStyle = '#1b1d20'; g.font = `600 4.6px ${COND}`;
+      g.fillText('Model: 4V210-08', 14, 19); g.fillText('0,15–0,8 MPa', 14, 25); g.font = `700 5px ${COND}`; g.fillText('A', 18, 4); g.fillText('B', 50, 4); g.fillText('R', 10, 34); g.fillText('P', 34, 34); g.fillText('S', 58, 34); g.restore();
+    }));
     this.stick([784, 1290, -3000], [0, 0, 1], 128, 100, this.print(128, 100, 7, g => {
       g.fillStyle = '#f1f2ef'; g.fillRect(0, 0, 128, 100); g.fillStyle = '#bf1f1c'; g.fillRect(56, 0, 72, 18); g.fillStyle = '#1c7a3c'; g.fillRect(56, 50, 72, 11); tri(g, 66, 10, 14, bang(14)); tri(g, 28, 30, 40, bolt(40));
       g.save(); g.translate(28, 74); g.scale(0.95, 0.95); g.strokeStyle = g.fillStyle = '#1b1d20'; head(g, 4, -18, 3.4); limb(g, 4.4, [2, -12, -4, 0]); limb(g, 2.8, [2, -11, 12, -10, 17, -17], [2, -10, -8, -14, -15, -8], [-4, 0, 7, 5, 12, 16], [-4, 0, -2, 12, 6, 18]); g.restore();

@@ -52,7 +52,7 @@ export default (): void => {
   bed('yatak1', 'Kule 1 kaidesi (X1)', 470, hT, 780, [-30, D + hT / 2, -360], 'Kule 1 X raylarının oturduğu taşlanmış kaide. Rayların arasındaki kanalda X vidalı mili, arka ucunda X servosu vardır.', [-207, 207], [-340, -115, 115, 340], [], 2, { mat: 'dokum', src: 'FOTO' });
   bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, T2.screwZ], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], 1);
   const wH = HEAD.x1 - HEAD.x0;
-  bed('yatakF', 'Fener mili kaidesi', wH + 30, 390, 400, [(HEAD.x0 + HEAD.x1) / 2, D + 195, 350], 'Fener mili kutusunu taşıyan kaide. Oturma yüzeyi eksen paralelliğini belirler.', [-210, 0, 210], [-184, 184], [[0, 0, 380, 280]]);
+  bed('yatakF', 'Fener mili kaidesi', wH + 30, 390, 400, [(HEAD.x0 + HEAD.x1) / 2, D + 195, 350], 'Fener mili kutusunu taşıyan kaide. Oturma yüzeyi eksen paralelliğini belirler.', [-157, 157], [-184, 184], [[0, 0, 230, 280]], 0, { mat: 'dokum', src: 'FOTO' });
 
   // Talas teknesi sacı
   part({ id: 'tekne', name: 'Talaş ve soğutma teknesi', g, node: n, mat: 'paslanmaz', pos: [160, D - 40, 350], dir: [0, 1, 0], dist: 420, src: 'VARSAYIM', note: 'Eğimli paslanmaz tekne; talaş ile bor yağını konveyöre yönlendirir.', geo: geo('tekne', () => {

@@ -46,9 +46,9 @@ export default (): void => {
   };
   col('sagkolon', 'Sağ ön kolon', CON.x1, 1000, 1); col('solkolon', 'Sol ön kolon', -1000, -900, -1);
   part({ id: 'sagkolon.oyuk', name: 'Gösterge oyuğu', g, node: n, mat: 'beyaz', pos: [812, 1260, zf - 30], of: 'sagkolon', geo: geo('gostergeoyuk', () => cut(tr(box(134, 784, 62, { rv: 41 }), 0, 0, 0), tr(box(130, 780, 62, { rv: 40 }), 0, 0, 3), ...[260, 142, -80, -198].map((y, i) => tr(cyl(i % 2 ? 20 : 61.4, 90), 0, y, -60)))) });
-  sheet({ id: 'solpanel', name: 'Sol ön panel', f: 'on', w: 500, h: S - 660, pos: [-650, (S - 60 + 600) / 2, zf - 50], holes: [{ x: 0, y: 70, w: 268, h: 568, r: 8 }], note: 'Kapı açılınca bu panelin önüne kayar.', screws: 420, need: ['kapi'] });
-  part({ id: 'bakimkapagi', name: 'Bakım kapağı', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [-650, 1340, zf - 54], dir: [0, 0, 1], dist: 200, note: 'Fener mili kutusuna ve pens ayarına erişim.', geo: geo('bakimkapagi', () => cut(tr(box(262, 562, 14, { rv: 6, f: 2 }), 0, 0, -4), tr(box(56, 62, 20, { rv: 5 }), 0, 40, 4))) });
-  part({ id: 'bakimkapagi.o', name: 'Parmak oyuğu', g, node: n, mat: 'beyaz', pos: [-650, 1380, zf - 62], of: 'bakimkapagi', geo: geo('parmakoyuk', () => cut(box(56, 62, 10, { rv: 5 }), tr(box(52, 40, 10, { rv: 4 }), 0, -12, 3))) });
+  sheet({ id: 'solpanel', name: 'Sol ön panel', f: 'on', w: 500, h: S - 660, pos: [-650, (S - 60 + 600) / 2, zf - 50], holes: [{ x: -40, y: 140, w: 326, h: 586, r: 8 }], note: 'Kapı açılınca bu panelin önüne kayar. Bakım kapağı takılı değilse kapının camından fener mili kutusu görünür.', screws: 420, need: ['kapi'] });
+  part({ id: 'bakimkapagi', name: 'Bakım kapağı', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [-690, 1410, zf - 54], dir: [0, 0, 1], dist: 200, note: 'Fener mili kutusuna, enkodere, fren kaliperine ve kayışa önden erişim.', geo: geo('bakimkapagi', () => cut(tr(box(320, 580, 14, { rv: 6, f: 2 }), 0, 0, -4), tr(box(56, 62, 20, { rv: 5 }), 0, 40, 4))) });
+  part({ id: 'bakimkapagi.o', name: 'Parmak oyuğu', g, node: n, mat: 'beyaz', pos: [-690, 1450, zf - 62], of: 'bakimkapagi', geo: geo('parmakoyuk', () => cut(box(56, 62, 10, { rv: 5 }), tr(box(52, 40, 10, { rv: 4 }), 0, -12, 3))) });
 
   // Alt on etek: siyah serit ve beyaz etek
   part({ id: 'etek', name: 'Ön etek sacı', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [-370, 470, zf], dir: [0, 0, 1], dist: 420, note: 'Taban önünü kapatır; alt kenarı yağ damlaması için içe kıvrıktır.', geo: geo('etek', () => cut(tr(box(1060, 352, 60, { rv: 6, f: 3 }), 0, 0, -30), tr(box(1052, 344, 60, { rv: 4 }), 0, 0, -34))) });
@@ -128,16 +128,26 @@ export default (): void => {
   sheet({ id: 'solust', name: 'Sol üst sac', f: 'sol', w: solW, h: T - 1640, pos: [xL, (T + 1640) / 2, 0], out: [[-988, -284], [988, -284], [988, S - 1640 - 285], [678, S - 1640 - 285], [678, 284], [-988, 284]], holes: [...louvers(-190, 40, 5, 14, 62, 30, 44, 12), ...louvers(280, 40, 4, 14, 62, 30, 44, 12)], note: 'Fener mili ve hidrolik bölümünün hava çıkışı.' });
   elek('solust.elek', 'solust', 'sol', [xL + 6, (T + 1640) / 2 + 40, 45], 880, 440);
   sheet({ id: 'solarka', name: 'Sol arka sac', f: 'sol', w: 318, h: 1300, pos: [xL, 990, -830], screws: 620 });
-  sheet({ id: 'solkapi1', name: 'Sol bakım kapısı', f: 'sol', w: 640, h: 1090, pos: [xL - 2, 1092, -348], r: 3, need: ['solkapi1.m1', 'solkapi1.m2'], note: 'Fener mili kayışı ve motoruna erişim.' });
+  sheet({ id: 'solkapi1', name: 'Sol bakım kapısı', f: 'sol', w: 640, h: 1090, pos: [xL - 2, 1092, -348], r: 3, need: ['solkapi1.m1', 'solkapi1.m2'], note: 'Arkaya menteşelidir. Açılınca iç yan sac, ikinci hava valfi ve fener milinin arka ucu görünür.' });
   for (const [m, y] of [['m1', 1500], ['m2', 690]] as const) hinge({ id: `solkapi1.${m}`, for: 'solkapi1', g, at: [xL - 3, y, -664], rot: [0, -90, 0], dir: [-1, 0, 0] });
   recessHandle('solkapi1.kulp', { of: 'solkapi1', g, at: [xL - 3, 1080, -66], rot: [0, -90, 0] });
-  sheet({ id: 'solkapi2', name: 'Fener mili erişim kapısı', f: 'sol', w: 570, h: 1090, pos: [xL - 2, 1092, 260], r: 3, holes: [{ x: 90, y: AX.y - 1092, w: 180, h: 240, r: 3 }], need: ['solkapi2.m1', 'solkapi2.m2'], note: 'Ortadaki açıklıktan çubuk, çekme borusuna girer.' });
-  for (const [m, y] of [['m1', 1520], ['m2', 760]] as const) hinge({ id: `solkapi2.${m}`, for: 'solkapi2', g, at: [xL - 3, y, 546], rot: [0, -90, 0], dir: [-1, 0, 0] });
-  recessHandle('solkapi2.kulp', { of: 'solkapi2', g, at: [xL - 3, 1080, 10], rot: [0, -90, 0] });
+  sheet({ id: 'solkapi2', name: 'Fener mili erişim kapısı', f: 'sol', w: 570, h: 1292, pos: [xL - 2, 991, 260], r: 3, holes: [{ x: 90, y: AX.y - 991, w: 180, h: 240, r: 3 }, { x: 90, y: 690 - 991, w: 300, h: 300, r: 4 }], need: ['solkapi2.m1', 'solkapi2.m2', 'solpanjur'], note: 'Tabana kadar iner. Üstteki açıklıktan çekme borusu dışarı çıkar ve çubuk içeri girer; alttaki açıklıktan motorun arka ucu panjurlu kutuya uzanır.' });
+  for (const [m, y] of [['m1', 1532], ['m2', 975]] as const) hinge({ id: `solkapi2.${m}`, for: 'solkapi2', g, at: [xL - 3, y, 546], rot: [0, -90, 0], dir: [-1, 0, 0] });
+  recessHandle('solkapi2.kulp', { of: 'solkapi2', g, at: [xL - 3, 1155, 10], rot: [0, -90, 0] });
   sheet({ id: 'solon', name: 'Sol ön sac', f: 'sol', w: 440, h: 1300, pos: [xL, 990, 768], screws: 620, holes: [{ x: -20, y: -170, w: 190, h: 130, r: 4 }], note: 'Parça konveyörü çıkışı ve pnömatik şartlandırıcı bu sacdadır.' });
-  sheet({ id: 'solalt', name: 'Sol alt sac', f: 'sol', w: 1210, h: 200, pos: [xL, 440, -62], screws: 560 });
-  part({ id: 'solpanjur', name: 'Panjurlu küçük kapak', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [xL - 3, 610, 330], rot: [0, -90, 0], dir: [-1, 0, 0], dist: 160, note: 'Hava hazırlama hortumlarını örter.', geo: geo('solpanjur', () => { let b = cut(tr(box(300, 330, 92, { rv: 8, f: 8 }), 0, 0, 40), tr(box(294, 324, 92, { rv: 6 }), 0, 0, 36)); for (const h of louvers(0, -30, 4, 8, 60, 26, 42, 11)) b = cut(b, tr(box(h.w!, h.h!, 30, { rv: h.r }), h.x, h.y, 82)); return b; }) });
-  screwRing({ for: 'solpanjur', g, node: n, at: [xL - 89, 610, 330], rot: [0, -90, 0], w: 300, h: 330, pitch: 260, dir: [-1, 0, 0], inset: 16 });
+  sheet({ id: 'solalt', name: 'Sol alt sac', f: 'sol', w: 640, h: 200, pos: [xL, 440, -348], screws: 560 });
+  // Panjurlu kutu kapiya baglidir; motorun arka ucunu orter (FOTO 24)
+  part({ id: 'solpanjur', name: 'Motor panjur kutusu', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [xL - 3, 690, 350], rot: [0, -90, 0], dir: [-1, 0, 0], dist: 160, note: 'Kapıdan taşan fener motorunun arka ucunu örter. Yarıkları motorun soğutma havasını geçirir; talaş tozuyla kapanırsa motor ısınır.', geo: geo('solpanjur', () => {
+    const o = (e: number): P2[] => [[-210 + e, -6], [210 - e, -6], [210 - e, 10], [152 - e, 94 - e], [-210 + e, 94 - e]], ex = (q: P2[], w: number): any => poly(q).sketchOnPlane('YZ', -w / 2).extrude(w);
+    let b = cut(ex(o(0), 390), tr(ex(o(2.5), 385), 0, 0, -1)); for (const h of louvers(0, -32, 5, 11, 62, 28, 42, 11)) b = cut(b, tr(box(h.w!, h.h!, 30, { rv: h.r }), h.x, h.y, 92)); return b;
+  }) });
+  bolts({ id: 'solpanjur.v', for: 'solpanjur', geo: shc(6, 12).geo, fast: shc(6, 12).fast, g, node: n, dir: [-1, 0, 0], src: 'VARSAYIM', at: [-172, 172].flatMap(z => [498, 826].map(y => [xL - 95, y, 350 + z] as V3)) });
+  // Arka kapinin ic yuzu: iki sacdan takviye ve miknatisli tutucular (FOTO 25)
+  for (const [i, z] of [[1, -520], [2, -250]] as const) part({ id: `solkapi1.t${i}`, name: 'Kapı takviye profili', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [xL + 14, 1092, z], of: 'solkapi1', geo: geo('kapitakviye', () => cut(box(24, 1060, 46, { f: 1.5 }), tr(box(24, 1070, 42), -2, 0, 0))) });
+  for (const [i, y] of [[1, 1622], [2, 562]] as const) part({ id: `solkapi1.y${i}`, name: 'Mıknatıslı kapı tutucu', g, node: n, mat: 'cinko', src: 'FOTO', pos: [xL + 12, y, -52], rot: [0, -90, 0], dir: [-1, 0, 0], dist: 90, need: ['solkapi1'], note: 'Kapıyı kapalı tutar. Zayıflarsa kapı titreşimle aralanır.', geo: geo('kapimiknatis', () => fuse(cut(cyl(26, 8, 1), tr(cyl(9, 20), 0, 0, 5)), tr(box(40, 30, 2), 0, 0, -1))) });
+  // Ic bolme sacinda mil bolmesinden vidalanan kapak (FOTO 27)
+  part({ id: 'icsol.kapak', name: 'İç bölme erişim kapağı', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [-326, 1170, 680], dir: [-1, 0, 0], dist: 200, need: ['bakimkapagi'], note: 'Yakalayıcı milinin ve sensör kablolarının geçişini kapatır. Contası bozulursa bor yağı mil bölmesine geçer.', geo: geo('icsolkapak', () => box(3, 330, 210, { f: 0.8 })) });
+  bolts({ id: 'icsol.kapak.v', for: 'icsol.kapak', geo: shc(6, 12).geo, fast: shc(6, 12).fast, g, node: n, dir: [-1, 0, 0], src: 'FOTO', at: [-92, 0, 92].flatMap(z => [-152, 152].map(y => [-327.5, 1170 + y, 680 + z] as V3)) });
 
   // Cati
   sheet({ id: 'cation', name: 'Ön çatı sacı', f: 'ust', w: 1990, h: 300, pos: [0, S, 835], screws: 640, need: ['ustalin'] });
