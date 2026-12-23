@@ -107,8 +107,8 @@ export function* interpret(lines: string[], idx: number[], env: Env, depth = 0, 
     if (m.inc && (m.cyc || [72, 73, 76, 77, 78].includes(one))) throw new GErr(b.n, 'COR-100', 'G91 ile çevrim simülatörde yok. Çevrimden önce G90 yazın');
     // G91: X Z Y C artimli okunur
     const ek = (a: string, u: string): number | undefined => mm(u) ?? (m.inc ? mm(a) : undefined), X = m.inc ? undefined : mm('X'), Z = m.inc ? undefined : mm('Z'), Y = m.inc ? undefined : mm('Y'), Cc = m.inc ? undefined : mm('C'), Uu = ek('X', 'U'), Ww = ek('Z', 'W'), Vv = ek('Y', 'V'), Hh = M.includes(98) ? undefined : ek('C', 'H'); // M98 satirinda H, baslangic sira numarasidir
-    // F: devir basina ilerleme ve hatve noktasiz yazilirsa 0,001 mm; mm/dak oldugu gibi okunur
-    const dis = one === 78 || m.cyc === 21 || m.cyc === 84 || m.cyc === 88 || (m.g === 33 && !m.cyc && one < 0), Fw = word('F'); if (Fw) m.f = m.perRev || dis ? boy(Fw) : Fw.v;
+    // Noktasiz F: dis acmada (G33, G21, G78) 0,0001 mm/dev, devir basina ilerleme ve kilavuzda 0,001 mm/dev; mm/dak oldugu gibi okunur
+    const dis = one === 78 || m.cyc === 21 || (m.g === 33 && !m.cyc && one < 0), kil = m.cyc === 84 || m.cyc === 88, Fw = word('F'); if (Fw) m.f = dis ? (Fw.i ? Fw.v / 10000 : Fw.v) : m.perRev || kil ? boy(Fw) : Fw.v;
     const S = get('S');
     if (S !== undefined) yield one === 92 ? { k: 'smax', line: b.n, v: S } : { k: 's', line: b.n, v: S, css: m.css };
     if (one === 92 && S === undefined) throw new GErr(b.n, 'COR-100', 'Koordinat atama (X, Z) simülatörde yok. G54 kullanın');

@@ -39,6 +39,11 @@ describe('ondalık nokta', () => {
     expect(steps('G04 P500').find(s => s.k === 'dwell')).toMatchObject({ t: 0.5 }); expect(steps('G04 X0.5').find(s => s.k === 'dwell')).toMatchObject({ t: 0.5 }); expect(code('G04 P0.5')).toBe('COR-023');
   });
   it('Q8.0 ile Q8000 aynı gagayı verir', () => { const h = (q: string): Step[] => moves(`G95 F0.1\nG00 X0. Z2.\nG76 R1.\nG76 Z-20. Q${q} F0.12`); expect(h('8.0')).toEqual(h('8000')); expect(h('8.').length).toBe(7); });
+  it('noktasız diş hatvesi 0,0001 mm/dev, noktasız kılavuz hatvesi 0,001 mm/dev', () => {
+    const h = (s: string): number[] => moves(s).filter(q => q.f && q.perRev).map(q => q.f as number);
+    expect(h('G97 S500 M03\nG00 X20. Z2.\nG33 Z-10. F15000').at(-1)).toBeCloseTo(1.5, 9); expect(h('G97 S500 M03\nG00 X20. Z2.\nG33 Z-10. F1.5').at(-1)).toBeCloseTo(1.5, 9);
+    expect(h('G97 S500 M03\nG00 X20. Z2.\nG21 X18. Z-10. F15000')).toContain(1.5); expect(h('G97 S500 M03\nG00 X0. Z5.\nG84 Z-10. R-3. F500')).toContain(0.5);
+  });
   it('noktasız ölçüleri bulur; sayaç, bekleme ve sıfırı saymaz', () => { expect(dotless('G00 X20 Z0\nG28 U0 W0\nG04 P200\nG73 P10 Q20 U0.4\nM98 P7000 L2\nG01 Z-5')).toEqual([{ line: 0, w: 'X20' }, { line: 5, w: 'Z-5' }]); for (const j of JOBS) expect(dotless(j.prog)).toEqual([]); });
   it('T01 aynı numaralı ofseti, T0305 beşinci ofseti seçer', () => { expect(steps('T01').find(s => s.k === 'tool')).toMatchObject({ t: 1, o: 1 }); expect(steps('T0305').find(s => s.k === 'tool')).toMatchObject({ t: 3, o: 5 }); });
 });

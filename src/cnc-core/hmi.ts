@@ -233,7 +233,7 @@ export class Hmi {
     // Giris, durum, menu
     R(0, 480, 800, 28, '#0a0f13'); T(10, 500, this.page === 'login' ? '>' : `> ${this.buf}`, 17, C.hi); if (this.shift) T(330, 500, 'SHIFT', 14, C.cy); if (this.tips && this.hint) T(790, 500, this.hint.slice(0, 74), 14, C.cy, 2);
     R(0, 508, 800, 30, '#17232c'); const sc = { 'Not Ready': C.bad, Ready: C.ok, Busy: C.cy, FeedHold: C.hi, 'B-Stop': C.hi }[m.state]; T(10, 529, m.state, 17, sc); T(120, 529, m.mode, 17); T(210, 529, [m.tg.sbk ? 'SBK' : '', m.tg.optskip ? 'SKIP' : '', m.tg.optstop ? 'M01' : '', m.tg.mpgsim ? 'MPG' : ''].filter(Boolean).join(' '), 14, C.dim);
-    if (m.alarms.length) { R(330, 510, 470, 26, '#5c1a14'); T(340, 529, `ALARM  ${m.alarms[0].code}  ${m.alarms[0].text}`.slice(0, 52), 15, '#ffd9d3'); } else if (m.notes[0] && m.time - m.notes[0].t < 6) T(790, 529, m.notes[0].s.slice(0, 60), 14, C.dim, 2);
+    if (m.alarms.length) { R(330, 510, 470, 26, '#5c1a14'); T(340, 529, `ALARM  ${m.alarms[0].code}  ${m.alarms[0].text}`.slice(0, 50), 15, '#ffd9d3'); } else if (m.notes[0] && m.time - m.notes[0].t < 6) T(790, 529, m.notes[0].s.slice(0, 60), 14, C.dim, 2);
     R(0, 538, 800, 62, '#0a0f13'); const I = this.items().slice(this.more ? 8 : 0, this.more ? 16 : 8);
     for (let i = 0; i < 8; i++) { const it = I[i], x = 29 + i * 93; R(x, 543, 90, 52, it ? C.key : '#10171d'); if (!it) continue; const w = it[0].split(/ (?=\S+$)|(?<=\/)/); w.length > 1 && it[0].length > 10 ? w.forEach((s, k) => T(x + 45, 565 + k * 19, s, 14, C.txt, 1)) : T(x + 45, 575, it[0], 14, C.txt, 1); T(x + 5, 555, `F${i + 1}`, 10, C.dim); }
     T(14, 576, '◀', 16, C.dim, 1); T(786, 576, this.items().length > 8 ? '▶' : '', 16, C.hi, 1);

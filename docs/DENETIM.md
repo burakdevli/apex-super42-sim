@@ -138,7 +138,7 @@ Syntec tornada kod tablosunu `Pr3201` seçer: 0 freze, **1 Tip C**, **2 Tip A**,
 | mm/dak, mm/dev | G94, G95 | G98, G99 | G94, G95 |
 | Delik çevriminde dönüş | G98 başlangıç, G99 R | yok | G98, G99 |
 
-- **Ondalık:** noktalı değer mm veya saniye; noktasız değer en küçük birim (0,001 mm, ms). `X20` = 0,020 mm. `G95 F150` = 0,150 mm/dev. `G94 F150` = 150 mm/dak.
+- **Ondalık:** noktalı değer mm veya saniye; noktasız değer en küçük birim (0,001 mm, ms). `X20` = 0,020 mm. `G95 F150` = 0,150 mm/dev. `G94 F150` = 150 mm/dak. Diş açmada (G33, G21, G78) noktasız `F` birimi 0,0001 mm/dev: `F15000` = 1,5 mm hatve. Kılavuzda (G84, G88) noktasız `F` için ayrı tablo yok; 0,001 mm/dev kabul edildi.
 - **Delik çevrimi:** R, başlangıç seviyesinden R seviyesine uzaklıktır. Q yoksa tek dalış. `|R|` delik boyunu aşarsa MAR-011, dip verilmezse MAR-012. G84/G88'de F hatvedir.
 - **G73 kaba:** X ve Z tek yönde ilerlemezse MAR-002, başlangıç çapı küçükse MAR-005, Q satırı yoksa COR-010.
 - **Çift kanal:** `$1` M30, `$2` M99 ile biter. Kanallar `G04.1 P` ile, aynı sayıda ve artan sırada buluşur; uyuşmazsa COR-137. İkinci mil M63/M64/M65.
