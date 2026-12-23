@@ -40,6 +40,7 @@ Mühendislik verisi ve kaynakları: [docs/DENETIM.md](docs/DENETIM.md). Kullanı
 
 - Kabin içi yerleşim, takım yuvası sırası ve bazı pano tuşlarının PLC görevi fotoğrafta yoktur; bunlar varsayımdır ve denetim dosyasında işaretlidir.
 - G kodları Fanuc tarzı A tipi torna düzenindedir; Syntec programlama kılavuzuyla karşılaştırılmadı. Alarm numaralarının bir kısmı simülatöre özeldir.
+- 45° delik, ağzından görünen çukur olarak işlenir; eğik kanalın alt oyuğu modellenmez.
 - Kesme verileri ve bakım süreleri genel atölye değeridir.
 
 Bu proje bağımsız bir eğitim çalışmasıdır; Syntec firmasının ürünü değildir. Makine başında daima üretici kılavuzu geçerlidir.

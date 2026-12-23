@@ -45,6 +45,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Denetim tablosu kodla karşılaştırıldı: 173E pens seçimi, ER25 pens seçimi, yedek raf ve çalışan 45° kafa yazılıydı ama kodda yoktu. Dördü de yapıldı (`sartname.test.ts`, `sartname.spec.ts`).
 - Torna ucu 4 ms'de profil aralığının (0,05 mm) yarısı kadar ilerliyor ve örneklerin üstünden atlıyordu; finiş yüzeyde yarıçapta 0,03 mm'ye varan basamak kalıyordu. `Stock.turn` artık iki adım arasını süpürür (`yuzey.test.ts`).
 - Reddedilen takım takma işlemi takımı eski yuvasından siliyordu. Denetimler artık önce yapılır, formdaki seçim de korunur.
+- Torna izi halkaları altıköşe düzlüklerinde de çıkıyordu. `mesh.ts` tornalanmamış hücrede normal boyunu 0,5 verir, gölgelendirici halkayı orada çizmez.
 - Pano sıcaklığı hesaplanıyor ama gösterilmiyordu. Klima artık 3B'de açılıp kapanır, sınırı aşınca MLC-131 gelir.
 
 ## Kesin kurallar

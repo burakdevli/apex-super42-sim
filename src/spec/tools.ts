@@ -56,8 +56,8 @@ export const CART = { x: -1000, z: 1650 } as const;
 export const ACI = { a: 22, L: 52, c: Math.SQRT1_2 } as const;
 /** Takim ucunun yuva yuzune gore yeri: x yuva ekseninde ileri, z aynaya dogru. */
 export const reach = (t: ToolDef | null | undefined): { x: number; z: number } => t?.type === 'aci' ? { x: ACI.a + ACI.L * ACI.c, z: -ACI.L * ACI.c } : { x: t?.L ?? 0, z: 0 };
-/** ER25 pensler (DIN 6499): Ø1-16, her pens anma capindan 1 mm asagisina kadar sikar. */
-export const ER25 = Array.from({ length: 16 }, (_, i) => i + 1);
+/** ER25 pensler (DIN 6499): listede Ø2-16, her pens anma capindan 1 mm asagisina kadar sikar. */
+export const ER25 = Array.from({ length: 15 }, (_, i) => i + 2);
 export const sapOf = (t: ToolDef): number => t.sap ?? t.d;
 /** Canli yuvada pens ister mi (acili kafanin kendi pensi vardir). */
 export const needsEr = (t: ToolDef): boolean => t.fits.includes('eksenel');

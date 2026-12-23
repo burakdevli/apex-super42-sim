@@ -56,7 +56,7 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
     const c = P.length / 3; for (let t = 0; t <= NT; t++) { const a = (t / NT) * TAU, R = eff(q, t); v(-q * DS, Math.cos(a) * k.b[q], Math.sin(a) * k.b[q], sg, 0, 0); v(-q * DS, Math.cos(a) * R, Math.sin(a) * R, sg, 0, 0); }
     for (let t = 0; t < NT; t++) { const d = c + t * 2; if (sg > 0) I.push(d, d + 1, d + 2, d + 1, d + 3, d + 2); else I.push(d, d + 2, d + 1, d + 1, d + 2, d + 3); }
   }
-  /** Frezeli bolge: satir satir (s, aci) izgarasi, fark normali. */
+  /** Frezeli bolge: satir satir (s, aci) izgarasi, fark normali. Tornalanmamis hucrelerde normal boyu 0,5: golgelendirici torna izini orada cizmez. */
   function dense(j0: number, j1: number): void {
     // Ayni kesitli ardisik satirlari birlestir (altikose cubuk hizli kalsin)
     const rows: number[] = []; let last: Float32Array | undefined;
@@ -66,7 +66,7 @@ export const meshStock = (k: Stock, sMax: number, seg = 96): MeshData => {
     rows.forEach((q, y) => { for (let t = 0; t <= W; t++) {
       const a = (t / W) * TAU, r = R[y][t % W], rt = R[y][(t + 1) % W] - R[y][(t - 1 + W) % W], y0 = Math.max(0, y - 1), y1 = Math.min(rows.length - 1, y + 1), rs = (R[y1][t % W] - R[y0][t % W]) / Math.max(1e-6, (rows[y1] - rows[y0]) * DS), da = (2 * TAU) / W;
       const nr = 1, nt = Math.max(-4, Math.min(4, -(rt / da) / Math.max(0.3, r))), ns = Math.max(-4, Math.min(4, rs)), L = Math.hypot(nr, nt, ns), c = Math.cos(a), s = Math.sin(a);
-      v(-q * DS, c * r, s * r, ns / L, (c * nr - s * nt) / L, (s * nr + c * nt) / L);
+      const u = (r < k.r[Math.min(n - 1, Math.round(q))] - 1e-4 ? 0.5 : 1) / L; v(-q * DS, c * r, s * r, ns * u, (c * nr - s * nt) * u, (s * nr + c * nt) * u);
     } });
     for (let y = 0; y < rows.length - 1; y++) for (let t = 0; t < W; t++) {
       const q = Math.min(n - 1, Math.round(rows[y])), bb = k.b[q] + 1e-3; if (R[y][t] <= bb && R[y + 1][t] <= bb && R[y][(t + 1) % W] <= bb) continue;

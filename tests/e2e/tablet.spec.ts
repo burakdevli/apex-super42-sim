@@ -16,7 +16,7 @@ for (const [ad, w, h] of [['yatay', 1180, 820], ['dikey', 820, 1180], ['kucuk ya
   test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   test('duzen: tasma ve ust uste binme yok', async ({ page }) => {
     await ac(page, '#sokum'); const bad: string[] = [], bak = async (t: string): Promise<void> => { bad.push(...(await duzen(page)).map(q => `${t}: ${q}`)); }; await bak('sokum'); await page.tap('[data-t="emir"]'); await bak('emir'); await page.tap('#yan-sag'); await bak('kart');
-    await page.tap('#bolum-2'); await bak('pano'); for (const t of ['prog', 'olcu', 'pano']) { await page.tap(`[data-t="${t}"]`); await bak(t); } await page.tap('#pano-buyut'); await page.waitForTimeout(200); await bak('buyuk pano'); await page.tap('#pano-buyut'); await page.tap('#yan-sol'); for (const t of ['is', 'takim', 'besleyici', 'ariza']) { await page.tap(`[data-t="${t}"]`); await bak(t); }
+    await page.tap('#bolum-2'); await bak('pano'); for (const t of ['prog', 'olcu', 'pano']) { await page.tap(`[data-t="${t}"]`); await bak(t); } await page.tap('#pano-buyut'); await page.waitForTimeout(200); await bak('buyuk pano'); await page.tap('#pano-buyut'); await page.tap('#yan-sol'); for (const t of ['is', 'takim', 'besleyici', 'ariza']) { await page.tap(`[data-t="${t}"]`); await bak(t); if (t === 'takim') { await page.tap('[data-yuva="8"]'); await expect(page.locator('#er-kutu')).toBeVisible(); await bak('ER25 formu'); } }
     await page.tap('#bolum-3'); await bak('ders'); await page.tap('#yan-sol'); await bak('ders listesi'); expect(bad).toEqual([]); temiz(page);
   });
   test('dokunma: tek parmak doner, iki parmak yaklasir ve kaydirir, dokunus secer', async ({ page }) => {

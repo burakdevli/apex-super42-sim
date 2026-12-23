@@ -264,6 +264,7 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 | Pens boşluğu | Çubuk pensten 0,35 mm'den fazla büyükse girmez, 0,5 mm'den fazla küçükse tutulmaz; pens 0,5 mm adımlı |
 | Yedek raf | Yedeklerin takım arabasında durduğu varsayıldı |
 | 45° kafa | Takım ucu 59 mm önde ve 37 mm aynaya doğru; ölçüler üretici çiziminden değil |
+| 45° delik | Yüzey alanı alt oyuk tutamaz: delik, ağzından radyal görünen çukur olarak işlenir; yağ deliğine açılan eğik kanalın alt yüzü çizilmez. Diş, havşa açılmadığı için ağızda tırtıklı görünür |
 | O7000 işi | Gresörlük burcu bu proje için tasarlandı; müşteri parçası değildir |
 | Toleransı yazılmamış ölçüler | ±0,10 mm |
 | Kesme verileri, bakım süreleri | Genel atölye değerleri |
