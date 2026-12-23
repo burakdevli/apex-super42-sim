@@ -72,6 +72,9 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
   - Arka yüz üç bölüm: siyah pano kapısı (ana şalter **bu kapıda**; menteşeler ortada, iki kilitli kulp dış kenarda), ortada sökülen geniş panjurlu sac, solda (-X) yağlama pompalı dar siyah kapak. Çerçeve beyaz.
   - Hidrolik ünite sandığı pano altında, yerde, arkadan çekilen kulplu kutu. Modelde yanlışlıkla arka sol içerideydi.
   - Chiller pano ile açıklığın arasında, regülatör arka sol köşenin (-X) arkasında durur.
+- **Yapılan (dal `arka-bolme`, henüz `main`e alınmadı):** yeni modül `src/cad-assets/parts/arka.ts`; `tower1.ts`, `base.ts`, `enclosure.ts`, `periph.ts` yeniden düzenlendi; hareketli arka hortumlar `machine-view.ts` `arkaHortum()`; ara duvar düğümü `t1p` = Z1/2; `parts.ts` kapalı kabinde `arka` grubunu da çizmez. `npx tsc` temiz, `npm run assets` çalıştı (1844 parça, 847 bağlantı elemanı). Arkadan görünüm fotoğrafla karşılaştırıldı, uyuyor.
+- **Kalan:** (1) `npm run assets`; (2) kapalı arka yüzü, ana şalteri, hidrolik üniteyi, yağ gözünü, önden iç görünümü ve X1/Z1 uç konumlarını görüntüle; (3) birim testleri (PowerShell, `npx vitest run`), sonra tarayıcı testleri ve performans; (4) `docs/DENETIM.md` ve ders metinleri (Kule 1 eksen sırası, ana şalterin yeri, hidrolik ünitenin yeri); README parça sayıları; (5) `main`e al, yayını doğrula; (6) sahibine Türkçe rapor.
+- Görüntü almak için: scratchpad `kota/cek.sh <ad> "<kameralar>" "<gizlenecek parça regex>"`; dev sunucusu 5173'te bu oturumda açık.
 - Kararlar: `t1x` düğümü `makine`ye, `t1z` `t1x`e, `t1y` `t1z`ye bağlanır. Ölçüler VARSAYIM, biçim ve dizilim FOTO.
 
 ### Gerçek fotoğraflara göre düzeltme (2026-12-23, bitti)

@@ -10,7 +10,7 @@ import { TOOL, TOOLS } from '../spec/tools.ts';
 import { drawRobust } from '../ui-hud/panel2d.ts';
 import type { Labels } from './labels.ts';
 import { follow, mat, patch } from './materials.ts';
-import type { PartStore } from './parts.ts';
+import type { Part, PartStore } from './parts.ts';
 
 const METAL: Record<string, number> = { inox303: 0xb9bec2, inox304: 0xb2b8bd, pirinc: 0xd9ad4c }, D2R = Math.PI / 180;
 const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), V = new Vector3(), S = new Vector3(), UPV = new Vector3(0, 1, 0), HID = new Matrix4().makeScale(0, 0, 0);
@@ -93,7 +93,7 @@ export class MachineView {
   /** Kare islemi; hareket surerse true. */
   tick(dt: number, now: number): boolean {
     const s = this.s; if (!s) return false; const busy = this.particles(s, dt); if (this.live <= 0 && !busy && !this.moving(s)) return false; this.live--;
-    this.kilif(); const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
+    this.kilif(); this.arkaHortum(); const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t1p', z1 / 2); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
     // Gorsel mil acisi: ekran yenilemesiyle karismasin diye yuksek devirde sinirli
     if (s.rpm > 300 && !s.cax) this.ang += (s.dir || 1) * 0.62 * dt * 60; else this.ang = s.sA; this.n('mil', this.ang); this.n('fener.motor', this.ang * 1.4);
     if (s.lrpm > 300) this.lang += 0.71 * dt * 60; else this.lang = s.lA; for (let i = 5; i <= 12; i++) this.n(`ist${i}`, this.lang);
@@ -165,6 +165,25 @@ export class MachineView {
     }
     const vis = !p.hidden && p.ghost === 0 && p.world.elements.every(Number.isFinite), e = p.world.elements, key = `${vis}|${e[12].toFixed(1)}|${e[13].toFixed(1)}|${e[14].toFixed(1)}`; if (key === this.klKey) return; this.klKey = key;
     for (const k of this.kl) { k.m.visible = vis; if (!vis) continue; const A = k.a.clone().applyMatrix4(p.world), B = k.b, dip = Math.min(A.y, B.y) - k.sark * 0.35, O = new Vector3(0, 0, 0), P = [A, O.clone().set(A.x + 4, A.y * 0.7 + dip * 0.3, A.z), O.clone().set(A.x + 40, A.y * 0.3 + dip * 0.7, A.z * 0.9 + B.z * 0.1), O.clone().set(A.x * 0.68 + B.x * 0.32, dip + 26, A.z * 0.65 + B.z * 0.35), O.clone().set(A.x * 0.45 + B.x * 0.55, dip, A.z * 0.4 + B.z * 0.6), O.clone().set(A.x * 0.18 + B.x * 0.82, dip * 0.55 + B.y * 0.45, B.z + 6), B]; k.m.geometry.dispose(); k.m.geometry = new TubeGeometry(new CatmullRomCurve3(P), 44, k.r, 9, false); }
+  }
+  /** Arka bolmenin kiliflari ve yag hortumlari (FOTO 18-21): uclari parcalara baglidir, eksen yurudukce yeniden kurulur. */
+  private ar: { m: Mesh; a: Part; b: Part | null; r: number; key: string; yol: (a: Vector3, b: Vector3) => Vector3[] }[] = [];
+  private arkaHortum(): void {
+    if (!this.ar.length) {
+      const [spiral] = [this.kl[0].m.material], duz = follow(new MeshStandardMaterial({ color: 0x141517, roughness: 0.55 })), v = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z), P = (id: string): Part => this.store.byId.get(id)!;
+      const ekle = (a: string, b: string | null, r: number, mat: Material, yol: (a: Vector3, b: Vector3) => Vector3[]): void => { const m = new Mesh(new BufferGeometry(), mat); m.matrixAutoUpdate = false; m.castShadow = true; m.frustumCulled = false; this.group.add(m); this.ar.push({ m, a: P(a), b: b ? P(b) : null, r, key: '', yol }); };
+      ekle('k1dirsek', null, 24, spiral as Material, a => { const x = a.x, y = a.y, z = a.z - 44; return [v(x, y - 60, z), v(x - 2, y - 300, z - 10), v(x - 20, y - 440, z - 50), v(x - 70, y - 480, z - 90), v(-280, y - 420, Math.min(z - 110, -470)), v(-300, 1500, Math.min(z - 120, -500)), v(-250, 1800, -640), v(-240, 2094, -700)]; });
+      ekle('k1rakor', null, 25, spiral as Material, a => { const { x, y, z } = a; return [v(x, y, z - 30), v(x - 4, y - 40, z - 90), v(x - 30, y - 70, z - 130), v(x - 74, y + 10, z - 140), v(x - 60, y + 300, z - 110), v(x - 20, y + 520, z - 100), v(-310, 1600, -600), v(-300, 1850, -690), v(-296, 2094, -720)]; });
+      ekle('yag.dagitici', 'yag.te1', 4.5, duz, (a, b) => [v(a.x - 60, a.y, a.z), v(a.x - 100, a.y + 14, a.z - 30), v(a.x * 0.5 + b.x * 0.5 - 30, a.y + 70, a.z - 60), v(b.x + 60, b.y + 60, b.z - 50), v(b.x + 34, b.y, b.z)]);
+      ekle('yag.te1', 'yag.te2', 4.5, duz, (a, b) => [v(a.x - 34, a.y, a.z), v(a.x - 60, a.y - 60, a.z - 30), v((a.x + b.x) / 2 - 20, 600, (a.z + b.z) / 2), v(b.x + 60, b.y - 200, b.z + 20), v(b.x + 34, b.y, b.z)]);
+      for (const [id, x, k] of [['tahliye1', 330, 332], ['tahliye2', -404, -376]] as const) ekle(id, null, 13, duz, a => [v(x + a.x, 1906, a.z - 462), v(x + a.x, 1940, a.z - 462), v(k, 1975, (a.z - 462) * 0.6 - 160), v(k, 1996, -404)]);
+    }
+    const A = new Vector3(), B = new Vector3();
+    for (const h of this.ar) {
+      const vis = !this.store.shut && !h.a.hidden && h.a.ghost === 0 && (!h.b || (!h.b.hidden && h.b.ghost === 0)) && h.a.world.elements.every(Number.isFinite); A.setFromMatrixPosition(h.a.world); if (h.b) B.setFromMatrixPosition(h.b.world);
+      const key = `${vis}|${A.x.toFixed(0)}|${A.y.toFixed(0)}|${A.z.toFixed(0)}|${B.x.toFixed(0)}|${B.z.toFixed(0)}`; if (key === h.key) continue; h.key = key; h.m.visible = vis; if (!vis) continue;
+      h.m.geometry.dispose(); h.m.geometry = new TubeGeometry(new CatmullRomCurve3(h.yol(A, B), false, 'centripetal'), 36, h.r, h.r > 10 ? 10 : 6, false);
+    }
   }
   private parts(s: Snap, dt: number): void {
     const tr = this.store.nodes.get('yakalak')!;

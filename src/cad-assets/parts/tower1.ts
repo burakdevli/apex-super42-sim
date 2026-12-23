@@ -11,35 +11,38 @@ import { bolts, geo, group, node, part } from '../registry.ts';
 export default (): void => {
   const g = 'kule1', M = 'makine';
   group({ id: g, name: 'Kule 1 (X, Y, Z ve canlı takım)', dir: [0, 1, 0], dist: 0, note: 'Üstte 4+4 ER25 canlı takım, altta beş torna kateri taşır. Takım seçimi indeksleme ile değil, Y ekseninin kaymasıyla yapılır.' });
-  node({ id: 't1z', parent: M, pos: [0, 0, 0], axis: [1, 0, 0], kind: 'lin' });
-  node({ id: 't1x', parent: 't1z', pos: [0, 0, 0], axis: [0, 0, -1], kind: 'lin' });
-  node({ id: 't1y', parent: 't1x', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' });
-  node({ id: 't1k1', parent: 't1x', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' }); node({ id: 't1k2', parent: 't1x', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' }); node({ id: 't1k3', parent: 't1x', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' });
+  // Eksen sirasi (FOTO 18-20): altta derinlik ekseni X1, ustunde boyuna Z1, kolonun onunde dik Y1
+  node({ id: 't1x', parent: M, pos: [0, 0, 0], axis: [0, 0, -1], kind: 'lin' });
+  node({ id: 't1z', parent: 't1x', pos: [0, 0, 0], axis: [1, 0, 0], kind: 'lin' }); node({ id: 't1p', parent: 't1x', pos: [0, 0, 0], axis: [1, 0, 0], kind: 'lin' });
+  node({ id: 't1y', parent: 't1z', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' });
+  for (const k of ['t1k1', 't1k2', 't1k3']) node({ id: k, parent: 't1z', pos: [0, 0, 0], axis: [0, 1, 0], kind: 'lin' });
   const cx = -110, U: V3 = [0, 1, 0], F: V3 = [0, 0, 1];
 
-  // Z ekseni
-  const zAt: V3 = [(T1.railX[0] + T1.railX[1]) / 2, T1.railY, -340], uz = cx - zAt[0];
-  rails({ id: 'z1', name: 'Kule 1 Z', g, node: M, mov: 't1z', axis: 'x', at: zAt, len: 890, gap: 380, car: [uz - 110, uz + 110], carGap: 220 });
-  ballScrew({ id: 'z1v', name: 'Kule 1 Z', g, node: M, mov: 't1z', axis: 'x', at: [zAt[0] - 45, T1.railY + 24, T1.screwZ], len: 700, nutU: uz + 45, side: 1, base: 0, cover: 'k1koruk', motor: { f: 130, len: 210, name: 'Kule 1 Z servo motoru 2,4 kW', note: 'Kule 1 boyuna ilerleme servosu. 25 m/dk hızlı hareket sağlar.' } });
-  part({ id: 'z1tabla', name: 'Kule 1 Z tablası', g, node: 't1z', mat: 'gri', pos: [cx, 788, -325], dir: U, dist: 200, need: ['x1.ray1', 'x1.ray2', 'x1v.mil', 'x1v.yatakA', 'x1v.yatakB', 'x1v.braket'], src: 'VARSAYIM', note: 'Z arabalarının taşıdığı döküm tabla; üst yüzünde X rayları vardır.',
-    geo: geo('z1tabla', () => { let b = box(380, 80, 630, { rv: 14, f: 4 }); b = cut(b, tr(box(172, 36, 650), 0, 40, 0), tr(box(150, 40, 260, { rv: 12 }), 0, -40, -60)); return b; }) });
-  carriageBolts({ for: 'z1tabla', g, mov: 't1z', axis: 'x', at: [zAt[0], 0, -340], gap: 380, car: [uz - 110, uz + 110], top: 828 });
+  // X ekseni (dunya -Z): raylar kaidede, servo arkada
+  const xr = -30, xAt: V3 = [xr, T1.railY, -330], zAt: V3 = [5, 828, -190], uz = cx - zAt[0];
+  rails({ id: 'x1', name: 'Kule 1 X', g, node: M, mov: 't1x', axis: 'z', at: xAt, len: 640, gap: 280, car: [55, 225], carGap: 170, src: 'FOTO' });
+  ballScrew({ id: 'x1v', name: 'Kule 1 X', g, node: M, mov: 't1x', axis: 'z', at: [xr, T1.railY + 24, -350], len: 520, nutU: 180, side: -1, base: 0, cover: 'arka2', motor: { f: 130, len: 210, name: 'Kule 1 X servo motoru 2,4 kW', need: ['arka2'], note: 'Kule 1 çap ekseni servosu. Arka bölmenin altında durur, arka sac sökülünce ulaşılır. 0,001 mm komut, çapta 0,002 mm demektir.' } });
+  part({ id: 'x1tabla', name: 'Kule 1 X arabası', g, node: 't1x', mat: 'dokum', pos: [-39, 788, -190], dir: U, dist: 200, need: ['z1.ray1', 'z1.ray2', 'z1v.mil', 'z1v.yatakA', 'z1v.yatakB', 'z1v.braket', 'k1payanda1', 'k1payanda2', 'k1yan.sag'], src: 'FOTO', note: 'X arabalarının taşıdığı geniş döküm. Üst yüzünde Z1 rayları, iki ucunda iç duvarın taşıyıcı levhaları vardır.',
+    geo: geo('x1tabla', () => { let b = box(702, 80, 440, { rv: 14, f: 4 }); b = cut(b, tr(box(730, 36, 172), 0, 40, 0), tr(box(172, 40, 460), 9, -40, 0)); return b; }) });
+  carriageBolts({ for: 'x1tabla', g, mov: 't1x', axis: 'z', at: [xr, 0, -330], gap: 280, car: [55, 225], top: 828 });
 
-  // X ekseni (dunya -Z)
-  const xAt: V3 = [cx, 828, -330];
-  rails({ id: 'x1', name: 'Kule 1 X', g, node: 't1z', mov: 't1x', axis: 'z', at: xAt, len: 640, gap: 280, car: [0, 180], carGap: 180 });
-  ballScrew({ id: 'x1v', name: 'Kule 1 X', g, node: 't1z', mov: 't1x', axis: 'z', at: [cx, 852, -340], len: 520, nutU: 60, side: -1, base: 0, cover: 'k1koruk', motor: { f: 130, len: 210, name: 'Kule 1 X servo motoru 2,4 kW', note: 'Kule 1 çap ekseni servosu. 0,001 mm komut, çapta 0,002 mm demektir.' } });
-  part({ id: 'x1kolon', name: 'Kule 1 kolonu', g, node: 't1x', mat: 'gri', pos: [cx, 1208, -150], dir: U, dist: 420, need: ['y1.ray1', 'y1.ray2', 'y1v.mil', 'y1v.yatakA', 'y1v.yatakB', 'y1v.braket'], src: 'VARSAYIM', note: 'X arabaları üzerinde duran rijit kolon; ön yüzünde dikey Y rayları vardır.',
-    geo: geo('x1kolon', () => {
-      let b = fuse(tr(box(370, 32, 440, { rv: 10, f: 3 }), 0, -316, -40), tr(box(300, 650, 232, { rv: 10, f: 4 }), 0, 0, 116), rot(tr(cut(box(300, 260, 26), tr(rot(box(360, 360, 40), 45, [0, 0, 1]), 170, 150, 0)), 0, 0, 0), -90, [0, 1, 0]).translate([-110, -180, -120]), rot(cut(box(300, 260, 26), tr(rot(box(360, 360, 40), 45, [0, 0, 1]), 170, 150, 0)), -90, [0, 1, 0]).translate([110, -180, -120]));
-      b = cut(b, tr(box(110, 700, 36), 0, 0, 232), tr(box(240, 560, 150, { rv: 20 }), 0, 20, 90), tr(box(160, 420, 80, { rv: 30 }), 0, 30, 0));
+  // Z ekseni (dunya X): servo ayna tarafinda
+  rails({ id: 'z1', name: 'Kule 1 Z', g, node: 't1x', mov: 't1z', axis: 'x', at: zAt, len: 600, gap: 300, car: [uz - 110, uz + 110], carGap: 220, src: 'FOTO' });
+  ballScrew({ id: 'z1v', name: 'Kule 1 Z', g, node: 't1x', mov: 't1z', axis: 'x', at: [0, 852, -190], len: 560, nutU: cx, side: -1, base: 0, cover: 'arka2', motor: { f: 130, len: 210, name: 'Kule 1 Z servo motoru 2,4 kW', need: ['arka2', 'k1yan.sol'], note: 'Kule 1 boyuna ilerleme servosu. Ayna tarafındadır; arka bölmeden ulaşılır. 25 m/dk hızlı hareket sağlar.' } });
+  part({ id: 'k1kolon', name: 'Kule 1 kolonu', g, node: 't1z', mat: 'dokum', pos: [cx, 876, 0], dir: U, dist: 420, need: ['y1.ray1', 'y1.ray2', 'y1v.mil', 'y1v.yatakA', 'y1v.yatakB', 'y1v.braket', 'k1dirsek', 'yag.dagitici', 'duvar.ksol', 'duvar.ksag'], src: 'FOTO', note: 'Z arabaları üzerinde duran raflı ve pencereli döküm kolon. Tabanı geniştir, omuzdan yukarı daralır; ön yüzünde dikey Y rayları vardır.',
+    geo: geo('k1kolon', () => {
+      const on = poly([[-190, 0], [190, 0], [190, 190], [150, 300], [150, 560], [112, 657], [-112, 657], [-150, 560], [-150, 300], [-190, 190]]).sketchOnPlane('XY', -390).extrude(480);
+      const yan = rot(poly([[-82, 0], [-82, 657], [60, 657], [235, 545], [235, 300], [385, 190], [385, 0]]).sketchOnPlane('XY', -200).extrude(400), 90, [0, 1, 0]);
+      let b: any = on.intersect(yan);
+      b = cut(b, tr(box(320, 130, 390), 0, 97, -195), tr(box(250, 84, 420), 0, 238, -210), tr(box(250, 98, 250), 0, 366, -140), tr(box(250, 98, 250), 0, 480, -140), tr(box(110, 760, 36), 0, 340, 82));
+      b = cut(b, tr(rot(box(150, 76, 500, { rv: 32 }), 90, [0, 1, 0]), 0, 97, -220)); for (const y of [366, 480]) b = cut(b, tr(rot(box(96, 60, 500, { rv: 28 }), 90, [0, 1, 0]), 0, y, -130));
       return b;
     }) });
-  carriageBolts({ for: 'x1kolon', g, mov: 't1x', axis: 'z', at: [cx, 0, -330], gap: 280, car: [180], top: 908 });
+  carriageBolts({ for: 'k1kolon', g, mov: 't1z', axis: 'x', at: [zAt[0], 0, zAt[2]], gap: 300, car: [uz - 110, uz + 110], top: 908 });
   // Y ekseni
   const yAt: V3 = [cx, AX.y + 5, 82];
-  rails({ id: 'y1', name: 'Kule 1 Y', g, node: 't1x', mov: 't1y', axis: 'y', at: yAt, len: 650, gap: 200, car: [-80, 80], carGap: 160 });
-  ballScrew({ id: 'y1v', name: 'Kule 1 Y', g, node: 't1x', mov: 't1y', axis: 'y', at: [cx, AX.y + 20, 106], len: 600, nutU: 10, side: 1, base: 0, cover: 'k1koruk', motor: { f: 130, len: 230, rot: [0, -90, 90], name: 'Kule 1 Y servo motoru 2,4 kW (frenli)', note: 'Dikey eksen olduğu için frenlidir. Fren tutmazsa enerji kesilince kule aşağı kayar.' } });
+  rails({ id: 'y1', name: 'Kule 1 Y', g, node: 't1z', mov: 't1y', axis: 'y', at: yAt, len: 650, gap: 200, car: [-80, 80], carGap: 160 });
+  ballScrew({ id: 'y1v', name: 'Kule 1 Y', g, node: 't1z', mov: 't1y', axis: 'y', at: [cx, AX.y + 20, 106], len: 600, nutU: 10, side: 1, base: 0, cover: 'k1koruk', motor: { f: 130, len: 230, rot: [0, -90, 90], name: 'Kule 1 Y servo motoru 2,4 kW (frenli)', note: 'Dikey eksen olduğu için frenlidir. Fren tutmazsa enerji kesilince kule aşağı kayar.' } });
   part({ id: 'y1plaka', name: 'Kule 1 Y plakası', g, node: 't1y', mat: 'celik', pos: [cx, AX.y + 15, 145], dir: F, dist: 260, need: ['kater', 'canlikutu', 'k1koruk'], src: 'FOTO', note: 'Kater bloğu ile canlı takım kutusunu Y arabalarına bağlayan taşlanmış plaka.', geo: geo('y1plaka', () => { const b = box(280, 500, 30, { rv: 4, f: 1.5 }); return cut(b, tr(cyl(90, 60), 0, 15, -30)); }) });
   carriageBolts({ for: 'y1plaka', g, mov: 't1y', axis: 'y', at: [cx, AX.y + 5, 0], gap: 200, car: [-80, 80], top: 160 });
 
@@ -55,8 +58,8 @@ export default (): void => {
   kap('k1koruk.a3', 'Kule 1 alt kapak kademesi 1', 't1y', 768, 914, 280, 160, 126, { dir: F, dist: 380 });
   kap('k1koruk.a2', 'Kule 1 alt kapak kademesi 2', 't1k3', 703, 853, 274, 154, 126, { dir: F, dist: 340 });
   kap('k1koruk.a1', 'Kule 1 alt kapak kademesi 3', 't1k1', 639, 789, 268, 148, 126, { dir: F, dist: 300 });
-  kap('k1koruk.a0', 'Kule 1 alt kapak kademesi 4', 't1x', 575, 725, 262, 142, 126, { dir: F, dist: 260 });
-  kap('k1koruk', 'Kule 1 teleskopik koruma', 't1x', 1620, 1965, 296, 174, 30, { lid: true, dir: U, dist: 380, need: ['k1koruk.u1', 'k1koruk.u2', 'k1koruk.a0', 'k1koruk.a1', 'k1koruk.a2', 'k1koruk.a3'] });
+  kap('k1koruk.a0', 'Kule 1 alt kapak kademesi 4', 't1z', 575, 725, 262, 142, 126, { dir: F, dist: 260 });
+  kap('k1koruk', 'Kule 1 teleskopik koruma', 't1z', 1620, 1965, 296, 174, 30, { lid: true, dir: U, dist: 380, need: ['k1koruk.u1', 'k1koruk.u2', 'k1koruk.a0', 'k1koruk.a1', 'k1koruk.a2', 'k1koruk.a3'] });
 
   // Torna kateri blogu: bes kater alt alta, yuvalar aynaya (sola) acik, her kateri iki vidali kama sikar
   const X: V3 = [1, 0, 0], KT = STATIONS.filter(s => s.kind === 'torna'), kz = AX.z - 190;

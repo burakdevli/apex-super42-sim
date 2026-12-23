@@ -102,7 +102,7 @@ export const eul = (e: V3, v: V3): V3 => {
 };
 
 /** Vidali mil takimi: mil, somun, iki yatak, kaplin. at: mil ekseni orta noktasi. motor yonu +u veya -u. */
-export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string; rot?: V3 }; base: number; cover?: string }): void => {
+export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string; rot?: V3; need?: string[] }; base: number; cover?: string }): void => {
   const R = AX_ROT[o.axis], U = up(o.axis), L = o.len, d = 32;
   const gs = geo(`vidalimil${L}`, () => {
     // Bilya yuvalari halka kanal olarak modellenir (hatve 10 mm)
@@ -139,7 +139,7 @@ export const ballScrew = (o: { id: string; name: string; g: string; node: string
   const mu = o.side * (L / 2 + 132);
   const rotS: V3 = o.motor.rot ?? (o.side > 0 ? R : o.axis === 'x' ? [0, 180, 0] : o.axis === 'z' ? [0, 90, 0] : [0, -90, -90]);
   const dir: V3 = o.axis === 'x' ? [o.side, 0, 0] : o.axis === 'z' ? [0, 0, o.side] : [0, o.side, 0];
-  servo({ id: o.id + '.motor', name: o.motor.name, g: o.g, node: o.node, f: o.motor.f, len: o.motor.len, pos: mapAxis(o.axis, o.at, mu, 0, 0), rot: rotS, dir, note: o.motor.note });
+  servo({ id: o.id + '.motor', name: o.motor.name, g: o.g, node: o.node, f: o.motor.f, len: o.motor.len, pos: mapAxis(o.axis, o.at, mu, 0, 0), rot: rotS, dir, need: o.motor.need, note: o.motor.note });
   void o.base;
 };
 

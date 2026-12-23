@@ -19,6 +19,7 @@ export default (): void => {
       b = cut(b, tr(box(1560, 330, 420, { rv: 40 }), 260, 60, 370));
       b = cut(b, tr(box(500, 240, 380, { rv: 20 }), 800, 0, 370));
       for (const x of [-680, -230, 220, 670]) for (const z of [-880, 880]) b = cut(b, tr(rot(box(300, 190, 60, { rv: 34 }), 0, [1, 0, 0]), x, -30, z));
+      b = cut(b, tr(box(480, 500, 440), 740, 0, -690)); // sag arka kose bos: hidrolik unite pano altinda yerde durur (FOTO)
       for (const z of [-520, -120]) b = cut(b, tr(rot(box(260, 190, 120, { rv: 30 }), 90, [0, 1, 0]), -950, -30, z));
       return b;
     }),
@@ -27,7 +28,7 @@ export default (): void => {
   const lug = geo('ayakkulak', () => fuse(tr(box(150, 40, 130, { rv: 10, f: 3 }), 0, 0, 0), tr(box(16, 110, 110, { f: 2 }), -60, 70, 0), tr(box(16, 110, 110, { f: 2 }), 60, 70, 0)));
   const hb = hexBolt(24, 120), nt = nut(24);
   let k = 0;
-  for (const x of [-860, 0, 860]) for (const z of [-820, 780]) {
+  for (const [x, z] of [[-860, -820], [-860, 780], [0, -820], [0, 780], [420, -820], [860, 780]] as const) {
     const id = `ayak${++k}`;
     part({ id, name: `Terazi ayağı ${k}`, g, node: n, mat: 'oksit', geo: pad, pos: [x, 0, z], dir: [0, -1, 0], dist: 90, src: 'FOTO', note: 'Ayar cıvatası ile makine terazilenir. Hedef: iki yönde 0,02 mm/m.' });
     part({ id: id + '.kulak', name: 'Ayak kulağı', g, node: n, mat: 'dokum', geo: lug, pos: [x, 110, z], of: 'taban' });
@@ -36,11 +37,11 @@ export default (): void => {
   }
 
   // Ust yataklar
-  const bed = (id: string, name: string, w: number, h: number, d: number, pos: V3, note: string, bx: number[], bz: number[], pockets: [number, number, number, number][] = [], chan = false): void => {
-    part({ id, name, g, node: n, mat: 'gri', pos, dir: [0, 1, 0], dist: 260, note, src: 'VARSAYIM', geo: geo(id, () => {
+  const bed = (id: string, name: string, w: number, h: number, d: number, pos: V3, note: string, bx: number[], bz: number[], pockets: [number, number, number, number][] = [], chan: 0 | 1 | 2 = 0, o: { mat?: 'dokum' | 'gri'; src?: 'FOTO' | 'VARSAYIM' } = {}): void => {
+    part({ id, name, g, node: n, mat: o.mat ?? 'gri', pos, dir: [0, 1, 0], dist: 260, note, src: o.src ?? 'VARSAYIM', geo: geo(id, () => {
       let b = box(w, h, d, { rv: 16, f: 5 });
       for (const [x, z, pw, pd] of pockets) b = cut(b, tr(box(pw, h, pd, { rv: 14 }), x, -24, z));
-      if (chan) b = cut(b, tr(box(w + 20, 36, 172), 0, h / 2, 0));
+      if (chan) b = cut(b, tr(chan > 1 ? box(172, 36, d + 20) : box(w + 20, 36, 172), 0, h / 2, 0));
       return b;
     }) });
     const b = shc(16, 60), at: V3[] = [];
@@ -48,8 +49,8 @@ export default (): void => {
     bolts({ id: id + '.v', for: id, geo: b.geo, fast: b.fast, g, node: n, dir: [0, 1, 0], at, dist: 260 });
   };
   const hT = T1.railY - D;
-  bed('yatak1', 'Kule 1 yatağı (Z1)', 960, hT, 520, [85, D + hT / 2, -340], 'Kule 1 Z raylarının oturduğu taşlanmış yatak.', [-440, -150, 150, 440], [-135, 135], [[-240, 0, 380, 160], [240, 0, 380, 160]], true);
-  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, T2.screwZ], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], true);
+  bed('yatak1', 'Kule 1 kaidesi (X1)', 470, hT, 780, [-30, D + hT / 2, -360], 'Kule 1 X raylarının oturduğu taşlanmış kaide. Rayların arasındaki kanalda X vidalı mili, arka ucunda X servosu vardır.', [-207, 207], [-340, -115, 115, 340], [], 2, { mat: 'dokum', src: 'FOTO' });
+  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, T2.screwZ], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], 1);
   const wH = HEAD.x1 - HEAD.x0;
   bed('yatakF', 'Fener mili kaidesi', wH + 30, 390, 400, [(HEAD.x0 + HEAD.x1) / 2, D + 195, 350], 'Fener mili kutusunu taşıyan kaide. Oturma yüzeyi eksen paralelliğini belirler.', [-210, 0, 210], [-184, 184], [[0, 0, 380, 280]]);
 

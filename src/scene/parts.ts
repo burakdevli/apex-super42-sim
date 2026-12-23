@@ -18,7 +18,7 @@ interface Fast { key: string; mat: MatId; parts: Part[]; hi: InstancedMesh; lo: 
 const M = new Matrix4(), M2 = new Matrix4(), V = new Vector3(), Q = new Quaternion(), E = new Euler(), ONE = new Vector3(1, 1, 1), C = new Color(), W = new Color(1, 1, 1);
 const D2R = Math.PI / 180;
 
-const IC = new Set(['fener', 'kule1', 'kule2', 'takim']);
+const IC = new Set(['fener', 'kule1', 'kule2', 'takim', 'arka']);
 export class PartStore {
   readonly root = new Group();
   readonly parts: Part[] = [];

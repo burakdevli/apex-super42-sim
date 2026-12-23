@@ -45,7 +45,7 @@ export const ORDERS: { id: string; t: string; target: string; why: string; view:
   { id: 'fener', t: 'Fener mili ön rulmanı', target: 'rul1', why: 'Isınma veya yüzeyde dalga izi varsa ön rulman takımı değiştirilir. Rulmanlar yağ filmi bozulmadan, ısıtılarak takılır.', view: [0.7, 1.9, 1.5, -0.4, 1.15, 0.35] },
   { id: 'canli', t: 'Canlı takım tahrik dişlisi', target: 'cdisli1', why: 'Şartname en az 5 yedek ister. Aşınan dişli kılavuzda hatve hatası yapar.', view: [1.1, 1.5, 0.9, -0.05, 1.05, 0.2] },
   { id: 'somun', t: 'ER25 mili ve rulmanı', target: 'burun5', why: 'ER25 konik ağzı çizilirse takım salgısı artar.', view: [0.5, 1.3, 1.05, -0.12, 1.12, 0.3] },
-  { id: 'x1', t: 'Kule 1 X vidalı mili', target: 'x1v.mil', why: 'Boşluk artarsa çap ölçüsü yön değişiminde kayar. Mil, somunuyla birlikte değişir.', view: [1.5, 1.9, 0.6, -0.05, 0.85, -0.3] },
+  { id: 'x1', t: 'Kule 1 X vidalı mili', target: 'x1v.mil', why: 'Boşluk artarsa çap ölçüsü yön değişiminde kayar. Mil, somunuyla birlikte değişir.', view: [0.5, 1.75, -2.5, -0.03, 0.85, -0.5] },
   { id: 'z2', t: 'Kule 2 Z servo motoru', target: 'z2v.motor', why: 'Kaplin gevşerse Z2 konumu kayar, delik boyu değişir.', view: [1.9, 1.5, 1.5, 0.6, 0.75, 0.35] },
   { id: 'kayis', t: 'Fener mili kayışı', target: 'kayis', why: 'Kayan kayış yüksek torkta devir düşürür ve kauçuk kokusu yapar.', view: [-2.3, 1.7, 1.6, -0.85, 1.05, 0.25] },
   { id: 'rkayis', t: 'Robust itici kayışı', target: 'f.kayis', why: 'Diş atlayan kayış Parça Boyu değerini bozar.', view: [-1.6, 2.1, 2.2, -2.2, 1.1, 0.3] },

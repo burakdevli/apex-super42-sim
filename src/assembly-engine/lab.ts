@@ -13,7 +13,7 @@ const SEL = 0xffb347, HOV = 0xffe3b8, BAD = 0xff5a44, NEXT = 0xffc861;
 const V = new Vector3();
 /** Patlatma: grubun parca aciklik katsayisi ve kizak zincirinin eklenen otelemesi (mm). */
 const SPREAD: Record<string, number> = { kabin: 2.3, kule1: 1.1, kule2: 1.1, fener: 1.1 };
-const NODE: Record<string, [number, number, number]> = { t1z: [0, 260, 0], t1x: [0, 330, 0], t1y: [0, 0, 330], t2z: [0, 200, 60], t2x: [-160, 0, 260], fener: [-120, 240, 0] };
+const NODE: Record<string, [number, number, number]> = { t1x: [0, 260, 0], t1z: [0, 330, 0], t1y: [0, 0, 330], t2z: [0, 200, 60], t2x: [-160, 0, 260], fener: [-120, 240, 0] };
 export class Lab {
   readonly asm: Assembly; readonly groups: Map<string, GroupDef>; sel: Part | null = null; hov: Part | null = null; explode = 0; keep = false; iso: Set<string> | null = null; hist: string[] = [];
   /** Vurgulanan siradaki parcalar (is emri). */

@@ -96,23 +96,32 @@ export default (): void => {
   }
   for (const [id, z, w] of [['sagdikmeon', 902, 172], ['sagdikmearka', -362, 152]] as const) sheet({ id, name: 'Sağ yan dikme sacı', f: 'sag', w, h: 996, pos: [xR, 1140, z], screws: 480 });
 
-  // Elektrik panosu (arka sag)
-  const zc = -715;
-  sheet({ id: 'panoyan', name: 'Elektrik panosu yan sacı', f: 'sag', w: 548, h: T - 122, pos: [xR, (T + 122) / 2, zc], mat: 'siyah', screws: 700, need: ['klima', 'ansalter'], holes: [{ x: 0, y: 1262 - (T + 122) / 2, w: 124, h: 150, r: 2 }], note: '24 saat çalışmada pano sıcaklığı 40 °C altında kalmalıdır.' });
-  // Ana salter: egik tabanli gomme cepte, JDS-5 doner kol (FOTO). Hangi sac uzerinde oldugu fotografta gorunmez: yeri VARSAYIM.
-  part({ id: 'ansalter.cep', name: 'Ana şalter cebi', g, node: n, mat: 'siyah', src: 'FOTO', pos: [xR, 1262, zc], of: 'ansalter', geo: geo('ansaltercep', () => cut(tr(box(62, 154, 128), -33.5, 0, 0), tr(box(62, 150, 124), -31, 0, 0)).fuse(rot(prism([[-60, -75], [-3, -75], [-60, -30]], 124), 0, [0, 0, 1]).translate([0, 0, -62]))) });
-  part({ id: 'ansalter', name: 'Ana şalter (JDS-5)', g, node: n, mat: 'gri', src: 'FOTO', pos: [xR - 58, 1276, zc], dir: [1, 0, 0], dist: 160, need: ['ansalter.kol'], note: 'Makinenin bütün enerjisini keser. Üstte I-ON, solda O-OFF; attığında TRIPPED konumuna gelir, önce RESET yönüne çevrilir. Islak elle dokunulmaz.', geo: geo('ansalter', () => fuse(box(12, 92, 92, { f: 1.5 }), tr(alongX(cyl(56, 10, 1)), 5, 0, 0))) });
-  node({ id: 'n.ansalter', parent: n, pos: [xR - 58, 1276, zc], axis: [1, 0, 0], kind: 'rot' });
-  part({ id: 'ansalter.kol', name: 'Ana şalter kolu', g, node: 'n.ansalter', mat: 'siyahduz', src: 'FOTO', pos: [14, 0, 0], dir: [1, 0, 0], dist: 90, note: 'Kapalı konumda asma kilit takılır (LOTO).', geo: geo('ansalterkol', () => tr(box(30, 58, 26, { f: 3 }), 14, 6, 0)) });
-  sheet({ id: 'panokapi', name: 'Elektrik panosu kapısı', f: 'arka', w: 456, h: T - 122, pos: [770, (T + 122) / 2, -990], mat: 'siyah', need: ['panokapi.m1', 'panokapi.m2', 'panokapi.m3'], note: 'Ana şalter kapalı olmadan açılmaz.' });
-  ([1950, 1300, 700] as const).forEach((y, i) => hinge({ id: `panokapi.m${i + 1}`, for: 'panokapi', g, at: [544, y, -993], rot: [0, 180, 0], dir: [0, 0, -1] }));
-  recessHandle('panokapi.kulp', { of: 'panokapi', g, at: [960, 1700, -993], rot: [0, 180, 0] });
+  // Elektrik panosu (arka sag). Kapi ve ana salter arkadadir (FOTO 17)
+  const zc = -715, pk = 675, sy = 1152;
+  sheet({ id: 'panoyan', name: 'Elektrik panosu yan sacı', f: 'sag', w: 548, h: T - 300, pos: [xR, (T + 300) / 2, zc], mat: 'siyah', screws: 700, need: ['klima'], note: '24 saat çalışmada pano sıcaklığı 40 °C altında kalmalıdır.' });
+  sheet({ id: 'panokapi', name: 'Elektrik panosu kapısı', f: 'arka', w: 648, h: T - 480, pos: [pk, (T + 480) / 2, -990], mat: 'siyah', need: ['panokapi.m1', 'panokapi.m2', 'panokapi.m3', 'ansalter'], holes: [{ x: pk - 784, y: sy - (T + 480) / 2, w: 124, h: 150, r: 2 }], note: 'Ana şalter bu kapının üstündedir; kapalı konuma çevrilmeden kapı açılmaz. İki kilitli kulpu vardır.' });
+  ([2010, 1330, 660] as const).forEach((y, i) => hinge({ id: `panokapi.m${i + 1}`, for: 'panokapi', g, at: [350, y, -993], rot: [0, 180, 0], dir: [0, 0, -1] }));
+  recessHandle('panokapi.kulp', { of: 'panokapi', g, at: [944, 1840, -993], rot: [0, 180, 0] }); recessHandle('panokapi.kulp2', { of: 'panokapi', g, at: [944, 775, -993], rot: [0, 180, 0] });
+  part({ id: 'panokapi.anahtar', name: 'Pano anahtarı', g, node: n, mat: 'krom', src: 'FOTO', pos: [944, 738, -1000], of: 'panokapi', geo: geo('panoanahtar', () => fuse(tr(cyl(16, 10, 1), 0, 0, -6), tr(box(3, 20, 26, { f: 0.6 }), 0, 0, -18))) });
+  sheet({ id: 'panoetek', name: 'Pano altı etek sacı', f: 'arka', w: 648, h: 176, pos: [pk, 390, -990], mat: 'siyah', screws: 420, note: 'Altından hidrolik ünite çekilir.' });
+  part({ id: 'panotaban', name: 'Elektrik panosu taban sacı', g, node: n, mat: 'siyah', src: 'VARSAYIM', pos: [pk, 532, -716], dir: [0, -1, 0], dist: 160, note: 'Kablo geçişleri contalıdır; conta eksikse panoya yağ buharı girer.', geo: geo('panotaban', () => box(640, 3, 540)) });
+  // Ana salter: kapida, egik tabanli gomme cepte, JDS-5 doner kol
+  const sr: V3 = [0, 90, 0], sd: V3 = [0, 0, -1], sx = 784;
+  part({ id: 'ansalter.cep', name: 'Ana şalter cebi', g, node: n, mat: 'siyah', src: 'FOTO', pos: [sx, sy, -990], rot: sr, of: 'ansalter', geo: geo('ansaltercep', () => cut(tr(box(62, 154, 128), -33.5, 0, 0), tr(box(62, 150, 124), -31, 0, 0)).fuse(rot(prism([[-60, -75], [-3, -75], [-60, -30]], 124), 0, [0, 0, 1]).translate([0, 0, -62]))) });
+  part({ id: 'ansalter', name: 'Ana şalter (JDS-5)', g, node: n, mat: 'gri', src: 'FOTO', pos: [sx, sy + 14, -932], rot: sr, dir: sd, dist: 160, need: ['ansalter.kol'], note: 'Makinenin bütün enerjisini keser. Üstte I-ON, solda O-OFF; attığında TRIPPED konumuna gelir, önce RESET yönüne çevrilir. Islak elle dokunulmaz.', geo: geo('ansalter', () => fuse(box(12, 92, 92, { f: 1.5 }), tr(alongX(cyl(56, 10, 1)), 5, 0, 0))) });
+  node({ id: 'n.ansalter', parent: n, pos: [sx, sy + 14, -932], axis: sd, kind: 'rot' });
+  part({ id: 'ansalter.kol', name: 'Ana şalter kolu', g, node: 'n.ansalter', mat: 'siyahduz', src: 'FOTO', pos: [0, 0, -14], rot: sr, dir: sd, dist: 90, note: 'Kapalı konumda asma kilit takılır (LOTO).', geo: geo('ansalterkol', () => tr(box(30, 58, 26, { f: 3 }), 14, 6, 0)) });
 
-  // Arka panjurlu saclar
-  ([[-745, 508], [-233, 512], [281, 512]] as const).forEach(([x, w], i) => sheet({ id: `arka${i + 1}`, name: `Arka panjurlu sac ${i + 1}`, f: 'arka', w, h: T - 122, pos: [x, (T + 122) / 2, -990], mat: 'siyah', screws: 520, holes: louvers(0, 330, 6, 22, 58, 28, 40, 11), note: 'Motor ve hidrolik ünitesi ısısını atan panjur. Tozla kapanırsa kabin ısınır.' }));
+  // Arka saclar (FOTO 11, 16, 17): genis panjurlu sac kizak bolmesini, dar sac yaglama gozunu kapatir. Yarik sirasi 4-3 sasirtmali.
+  // Yarikli bolge ayri ve ortak geometridir: iki yuzden cok delik tek sacda kesilirse derleyicinin bellegi yetmez.
+  const PY = (T + 480) / 2 + 120, yarik: Hole = { x: 0, y: 120, w: 236, h: 604 };
+  const panjur = geo('panjurkume', () => plate(236, 604, 2.5, { holes: Array.from({ length: 21 }, (_, r) => (r % 2 ? [-55, 0, 55] : [-82, -27, 27, 82]).map(x => ({ x, y: 270 - r * 27, w: 40, h: 11, r: 5 }))).flat() }));
+  sheet({ id: 'arka1', name: 'Yağlama gözü sacı', f: 'arka', w: 376, h: T - 480, pos: [-811, (T + 480) / 2, -990], mat: 'siyah', screws: 520, dep: 108, need: ['yag.pompa'], holes: [yarik, { x: 9, y: 800 - (T + 480) / 2, w: 236, h: 300, r: 6 }], note: 'Yağlama pompası bu sacın alt gözündedir. Panjuru sürücü tarafının ısısını atar.' });
+  sheet({ id: 'arka2', name: 'Geniş arka sac', f: 'arka', w: 966, h: T - 480, pos: [-138, (T + 480) / 2, -990], mat: 'siyah', screws: 470, dep: 108, holes: [{ ...yarik, x: -300 }, yarik, { ...yarik, x: 300 }, { x: -330, y: -780, w: 70, h: 34, r: 3 }, { x: 330, y: -780, w: 70, h: 34, r: 3 }], note: 'Sökülünce Kule 1 kızaklarına, X1 ve Z1 motorlarına ve yağ dağıtıcısına ulaşılır. Altındaki iki el deliğinden kaldırılır.' });
+  part({ id: 'yag.cep', name: 'Yağlama pompası gözü', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-820, 800, -920], of: 'arka1', geo: geo('yagcep', () => cut(tr(box(236, 300, 136), 0, 0, 0), tr(box(232, 296, 136), 0, 0, -3))) });
   // Panjur arkasi toz elegi: fotografta yariklar koyu gorunur
   const elek = (id: string, of: string, f: Face, pos: V3, w: number, h: number): void => { part({ id, name: 'Panjur toz eleği', g, node: n, mat: 'siyahduz', src: 'VARSAYIM', pos, rot: ROT[f], dir: DIR[f], of, geo: geo(`elek${w}x${h}`, () => plate(w, h, 2)) }); };
-  ([-745, -233, 281] as const).forEach((x, i) => elek(`arka${i + 1}.elek`, `arka${i + 1}`, 'arka', [x, (T + 122) / 2 + 330, -984], 380, 640));
+  for (const [i, x, of] of [[1, -811, 'arka1'], [2, 162, 'arka2'], [3, -138, 'arka2'], [4, -438, 'arka2']] as const) { elek(`arka.elek${i}`, of, 'arka', [x, PY, -984], 230, 600); part({ id: `arka.panjur${i}`, name: 'Panjur bölgesi', g, node: n, mat: 'siyah', src: 'FOTO', pos: [x, PY, -987.5], rot: ROT.arka, of, geo: panjur }); }
 
   // Sol yan
   const xL = -1000, solW = 1980;
@@ -144,7 +153,7 @@ export default (): void => {
   // Cekirdek iskelet
   part({ id: 'iskelet', name: 'Kabin iskeleti', g, node: n, mat: 'siyah', src: 'VARSAYIM', pos: [0, 0, 0], dir: [0, 1, 0], dist: 0, note: 'Sacların bağlandığı 50×50 profil iskelet.', geo: geo('iskelet', () => {
     const P: any[] = [], v = (x: number, z: number, y1: number): number => P.push(tr(cut(box(50, y1 - 535, 50, { f: 0 }), box(44, y1, 44)), x, (y1 + 535) / 2, z));
-    v(-960, 640, S - 10); v(960, 640, T - 10); v(-960, -940, T - 10); v(960, -940, T - 10); v(540, -940, T - 10); v(960, -420, T - 10);
+    v(-960, 640, S - 10); v(960, 640, T - 10); v(-960, -940, T - 10); v(960, -940, T - 10); v(-960, -420, T - 10); v(960, -420, T - 10);
     for (const [z, y] of [[640, T - 30], [-940, T - 30]]) P.push(tr(box(1870, 46, 46), 0, y, z));
     for (const x of [-960, 960]) P.push(tr(box(46, 46, 1530), x, T - 30, -150));
     return fuse(...P);
