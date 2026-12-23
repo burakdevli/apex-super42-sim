@@ -367,6 +367,6 @@ Kaynak: sahibinin gönderdiği 7 fotoğraf (FOTO 22–28). Biçim ve dizilim fot
 
 Varsayımlar: kaliperin görevi (C ekseninde mili kilitlemek) ve basınç kaynağı, dış valfin yakalayıcıyı sürmesi, iç valfin hava memesini açması, kalın siyah hortumun meme bloğunu beslemesi, saydam hortumların alt uçları ve motor kasnağının diş sayısı. Fren için benzetime işlev ya da M kodu eklenmedi.
 
-Dıştaki regülatörün göstergesi yaklaşık 0,48 MPa okur. Bu, yalnız yanındaki valfin ayarıdır; benzetimdeki 6 bar ana hat basıncı değiştirilmedi. Fotoğrafta camın arkasında görünen turuncu delikli yüzey eldiven yansıması sayıldı, modele alınmadı. Bakım kapağı fotoğraflarda takılı değildir; modelde takılı durur, sökülebilir.
+Dıştaki regülatörün göstergesi yaklaşık 0,48 MPa okur. Bu, yalnız yanındaki valfin ayarıdır; benzetimdeki 6 bar ana hat basıncı değiştirilmedi. İbre hava ayarını izler: ana hat 4,8 barın altına inerse gösterge de düşer, üstünde 0,48 MPa'da kalır. Fotoğrafta camın arkasında görünen turuncu delikli yüzey eldiven yansıması sayıldı, modele alınmadı. Bakım kapağı fotoğraflarda takılı değildir; modelde takılı durur, sökülebilir.
 
 Kule 1 X = 225 ve Z = 235 strok sonlarında yeni parçalarla çakışma bulunmadı (ağ kesişimi hesabı).

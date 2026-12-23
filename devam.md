@@ -7,7 +7,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 | Milestone | Durum |
 |---|---|
 | M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
-| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1924 parça, 873 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
+| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1925 parça, 873 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
 | M3 Panel + takım magazini | **çalışıyor.** 22TB, ST4022T, Robust kumandası; 2B ve 3B pano tarayıcıda tuş tuş sınandı |
 | M4 İşleme + sıkışma motoru | **çalışıyor.** 7 iş, 13 arıza, röntgende temas okları, kurtarma sırası |
 | M5 Eğitim merkezi | **çalışıyor.** 8 modül, 38 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 13 arıza) |
@@ -174,17 +174,15 @@ Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıka
 - Yakalayıcı: AirTAC silindir, iki sensör, iki kılavuz mil. Dış yandaki 4V210-08 valfin iki çıkışı geçiş rakorlarından bu silindire gider.
 - Dış hava göstergesi yaklaşık 0,48 MPa okuyor (site 6 bar diyor).
 - Testler: birim 96/96; tarayıcı 62 testin 61'i ilk turda geçti, düşen not denetimi `pk.flans` notu eklenince geçti; hız 53,6–58 kare/s, en uzun kare 39,2 ms. Gerçek tablette denenmedi.
-- Kule 1 strok sonlarında ağ kesişimi hesabıyla çakışma yok. 3B hava göstergesinin ibresi sabittir (0,48 MPa), arayüzdeki hava ayarını izlemez.
+- Kule 1 strok sonlarında ağ kesişimi hesabıyla çakışma yok. 3B hava göstergesinin ibresi (`pn.gosterge.i`, düğüm `n.hava`) arayüzdeki hava ayarını izler; valf hattı ayarı olan 4,8 barda durur.
 - Diğer: hava tabancası, konveyör geçiş flanşı, kırmızı rocker, büyük konveyör motor kutusu, kumandada MANUAL LED'i mavi.
 
-## Tam kontrol noktası (2026-12-23, bağlam %90)
+## Hava göstergesi ve ihtiyaç listesi (2026-12-23, bitti)
 
-- **Biten ve yayında (`main` = `de77539`):** sol yan ve fener mili arkası (FOTO 22–28). CI başarılı, canlı site 1924 parçayla açılıyor. Ayrıntı üstteki bölümde ve `docs/DENETIM.md` son bölümünde.
-- **Bu turdaki hatalar ve çözümleri:** (1) Panjur kutusu Robust ekranına giriyordu; ekran 40 mm sola alındı (`feeder.ts` `hx`). (2) Kaliper kayışa ve silindire değiyordu; alt ayakları daraltıldı. (3) Hortumlar iskelet dikmesine giriyordu; sol dikme z 640'tan 585'e alındı. (4) `pk.flans` notsuzdu, `sokum.spec.ts:30` yakaladı.
-- **Sahibinin yeni isteği (sürüyor):** eksik kalanları tamamla ve ihtiyaç listesi PDF'ini yenile.
-  1. 3B hava göstergesinin ibresi `src/scene/labels.ts` içinde sabit çiziliyor (`A(4.8)`). Yapılacak: ibre `Snap.air` değerini izlesin, valf hattı ayarı 4,8 barla sınırlı kalsın (`min(air, 4.8)`).
-  2. `uretici-belgeleri/ihtiyac-listesi/ihtiyac.py` ve `bolum-analizi.md` (git dışı): parça sayıları, yanıtlanan maddeler ve yeni sorular (fren kaliperi, ikinci valf, kayış ve kasnak ölçüsü, sızıntı hortumları, bant süzdürmesi, iç duvar sıyırıcıları) işlenecek. PDF `pdf2.mjs` ile üretilir. Üretici firmaya gider: kişi, müşteri ve seri no yazılmaz.
-- **Sıradaki komut:** `git status`; sonra `grep -n "4.8" src/scene/labels.ts`, düzelt, `npx tsc --noEmit`, `npx vitest run`, `npm run build`, tarayıcı testleri, `main`e gönder. Ardından `ihtiyac.py`yi düzenleyip PDF'i yeniden üret.
+- Dış hava göstergesinin ibresi artık ayrı parça: `periph.ts` `pn.gosterge.i`, `machine-view.ts` `n.hava`. Açı `(min(air, 4.8) - 5) * 27` derece. `kontrol.spec.ts` içinde testi var. Model 1925 parça. Tarayıcı testleri 63/63.
+- İhtiyaç listesi yenilendi (git dışı, `uretici-belgeleri/ihtiyac-listesi/`): 9 sayfa, 51 madde. Yeni maddeler M14 (fener mili freni) ve M15 (arka bölme sızdırmazlığı); M3, M8, H2, H4, H5, C1 genişledi. Önceki sürüm `ihtiyac-v2.py`.
+- PDF üretimi: `python ihtiyac.py <scratchpad>/kota/ihtiyac.html`, sonra `node pdf2.mjs`. Sayılar elle yazılıdır; model değişirse yeniden sayılmalı.
+- Önceki turun hataları: panjur kutusu Robust ekranına giriyordu (ekran 40 mm sola alındı); kaliper kayışa değiyordu (ayakları daraltıldı); hortumlar iskelet dikmesine giriyordu (dikme z 640'tan 585'e alındı); `pk.flans` notsuzdu.
 
 ## Sıradaki adım
 
