@@ -53,7 +53,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Satır her istemde ve her yeni %10 basamağında gelir. %90'da "devam.md yaz, commit et, gönder" uyarısına döner ve `devam.md` yazılana kadar 3 dakikada bir yinelenir.
 - Bağlam, oturum kaydındaki son yanıtın token sayısıdır. Tavan 367.000 token: otomatik sıkıştırma orada çalışır. %90 = 330.300 token.
 - Kota, `claude -p "/usage"` çıktısından okunur (ücretsiz, model çağrısı yok) ve 5 dakikada bir yenilenir. Git Bash'te elle çalıştırırken başına `MSYS_NO_PATHCONV=1` yazılır.
-- Otomatik devam: kota %80'e gelince hook, sıfırlanmadan 3 dakika sonrasına tek seferlik `CronCreate` görevi kurdurur (istem `KOTA-DEVAM` ile başlar). %90'da `devam.md` yazılır, yeni iş başlatılmaz; görev oturumu uyandırır ve iş bu dosyadan sürer. Görev yalnızca oturum ve bilgisayar açıkken çalışır.
+- Otomatik devam: kota %90'a gelince `devam.md` yazılır, yeni iş başlatılmaz ve hook, sıfırlanmadan 3 dakika sonrasına tek seferlik `CronCreate` görevi kurdurur (istem `KOTA-DEVAM` ile başlar). Görev oturumu uyandırır ve iş bu dosyadan sürer. Görev yalnızca oturum ve bilgisayar açıkken çalışır.
 - Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
 ## Bulunan ve düzeltilen hatalar
