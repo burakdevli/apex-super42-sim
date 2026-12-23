@@ -11,7 +11,7 @@ import { h } from './dom.ts';
 
 export type Sec = 1 | 2 | 3;
 export const VIEWS: Record<string, { t: string; v: View; x?: boolean }> = {
-  genel: { t: 'Genel', v: { p: [2.9, 2.0, 5.2], t: [-0.35, 0.95, 0] } }, ic: { t: 'İç bölge', v: { p: [0.35, 1.5, 1.25], t: [0, 1.12, 0.25] }, x: true }, takim: { t: 'Takım ucu', v: { p: [0.1, 1.24, 0.66], t: [-0.14, 1.15, 0.34] }, x: true },
+  genel: { t: 'Genel', v: { p: [2.9, 2.0, 5.2], t: [-0.35, 0.95, 0] } }, ic: { t: 'İç bölge', v: { p: [0.35, 1.5, 1.25], t: [0, 1.12, 0.25] }, x: true }, takim: { t: 'Takım ucu', v: { p: [0.1, 1.24, 0.66], t: [-0.14, 1.15, 0.34] }, x: true }, kule2: { t: 'Kule 2', v: { p: [-0.02, 1.3, 0.2], t: [-0.115, 1.15, 0.335] }, x: true },
   klima: { t: 'Pano kliması', v: { p: [2.25, 1.95, -0.15], t: [1.16, 1.75, -0.7] } }, pano: { t: 'Pano', v: { p: [0.43, 1.42, 2.1], t: [0.43, 1.33, 1.06] } }, besleyici: { t: 'Besleyici', v: { p: [-1.5, 1.7, 3.6], t: [-2.1, 0.95, 0.3] } }, ray: { t: 'Zemin rayı', v: { p: [-4.4, 1.7, 3.1], t: [-2.5, 0.5, 0.1] } }, arka: { t: 'Arka', v: { p: [-2.6, 2.3, -4.6], t: [-0.2, 1.0, -0.2] } },
 };
 export class App {

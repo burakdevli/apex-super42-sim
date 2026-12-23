@@ -4,7 +4,7 @@ import { colletBad, Feeder, GATE, type Bar, type Diag, type FixId, type MatName 
 import { Stock, type Shape } from '../machining-csg/stock.ts';
 import { FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
 import { LIM, LIVE, STATIONS, T2_FRONT, type Station } from '../spec/stations.ts';
-import { DEFAULT_SLOTS, defaultEr, erFor, needsEr, reach, sapOf, TOOL, type ToolDef } from '../spec/tools.ts';
+import { DEFAULT_SLOTS, defaultEr, erFor, icKater, needsEr, reach, sapOf, TOOL, type ToolDef, ucOfs } from '../spec/tools.ts';
 import type { GType } from './dialect.ts';
 import { dotless, GErr, interpret, splitPaths, type P, type Step } from './gcode.ts';
 
@@ -75,11 +75,11 @@ export class Machine {
     if (s.kind === 'torna') return { x: 0, y: s.o[1], z: 0 };
     if (s.kind === 'radyal') return { x: -(LIVE.boxFront + LIVE.nose + e.x), y: s.o[1], z: LIVE.radialX + e.z };
     if (s.kind === 'eksenel') return { x: -LIVE.axialZ, y: s.o[1], z: LIVE.boxX0 - LIVE.nose - L };
-    return { x: s.o[1] + (t?.type === 'delikkater' ? t.min! / 2 - 0.2 : 0), y: 0, z: T2_FRONT - L };
+    return { x: s.o[1] + (icKater(t) ? ucOfs(t!) : 0), y: 0, z: T2_FRONT - L };
   }
   resetOffsets(): void { this.offsets = Array.from({ length: 32 }, () => ({ x: 0, y: 0, z: 0, r: 0, tip: 3, wx: 0, wz: 0 })); for (const s of STATIONS) this.touchOff(s.no); }
   /** Takim olcme: geometri ofsetini gercek uc konumundan yazar, asinmayi sifirlar. */
-  touchOff(n: number): void { const t = this.toolAt(n), g = this.tip(n), o = this.offsets[n - 1]; Object.assign(o, { x: r3(-2 * g.x), y: r3(-g.y), z: r3(-g.z), r: t?.r ?? 0, tip: t?.type === 'delikkater' ? 2 : 3, wx: 0, wz: 0 }); }
+  touchOff(n: number): void { const t = this.toolAt(n), g = this.tip(n), o = this.offsets[n - 1]; Object.assign(o, { x: r3(-2 * g.x), y: r3(-g.y), z: r3(-g.z), r: t?.r ?? 0, tip: icKater(t) ? 2 : 3, wx: 0, wz: 0 }); }
   /** Canli yuvalardaki ER25 pensler (anma capi) ve pens aynasindaki 173E pens. */
   er: Record<number, number> = defaultEr(); collet: Shape = { kind: 'yuvarlak', d: 18 };
   /** er verilmezse sapa uyan pens kullanilir (is kurulumu). */
@@ -442,7 +442,8 @@ export class Machine {
     if (s.kind === 'torna') { if (x > R + 0.01) return; const xt = Math.max(x, tl.type === 'kesme' ? 0 : -0.8); v = k.turn(tl, xt, sp, comp, this.sweep(t, n, xt, sp)); if (v > 1e-4 && S.rpm < 30) return this.crashAlarm(`T${n} dönmeyen çubuğa çarptı`, tl.id); }
     else if (s.kind === 'delik') {
       if (sp <= 0) return;
-      if (tl.type === 'delikkater') { if (x > 0.2) { const bz = k.bore(Math.min(sp - 1, k.front() + 0.5)); if (sp > k.front() + 1.5 && bz < tl.d / 2 - 0.3) return this.crashAlarm(`T${n} kater gövdesi deliğe sığmıyor`, tl.id); v = k.turn(tl, x, sp, comp, this.sweep(t, n, x, sp)); } }
+      if (tl.ofs) { if (x > 0.2) { if (this.govdeSigmaz(k, tl, x, sp)) return this.crashAlarm(`T${n} kater gövdesi delik ağzına değdi (X${(2 * x).toFixed(2)})`, tl.id); v = k.turn(tl, x, sp, comp); } }
+      else if (tl.type === 'delikkater') { if (x > 0.2) { const bz = k.bore(Math.min(sp - 1, k.front() + 0.5)); if (sp > k.front() + 1.5 && bz < tl.d / 2 - 0.3) return this.crashAlarm(`T${n} kater gövdesi deliğe sığmıyor`, tl.id); v = k.turn(tl, x, sp, comp, this.sweep(t, n, x, sp)); } }
       else { if (Math.abs(x) > 0.15) { if (k.rad(sp) > 0) return this.crashAlarm(`T${n} eksen dışında parçaya girdi (X${(2 * x).toFixed(2)})`, tl.id); return; } v = k.drill(tl, sp); if (tl.type === 'kilavuz') this.tapWork(k, tl, sp, S.rpm, rapid, n); }
       if (v > 1e-4 && S.rpm < 30) return this.crashAlarm(`T${n} dönmeyen çubuğa girdi`, tl.id);
     } else {
@@ -459,6 +460,8 @@ export class Machine {
     if (this.press < 20 && this.clamp > 0.5 && W > 60) { const d = dt * (20 - this.press) * 0.6; this.feeder.gripSlip += d; this.feeder.front -= d; if (this.feeder.gripSlip > 0.8) { this.pressDrop = false; this.sp.cmd = 0; this.feeder.fault('kayma'); } }
     if (tl.type === 'kesme' || x < k.bore(sp) + 0.05) this.checkOff(k, tl, sp);
   }
+  /** Ic kanal kateri: Ø d boynun on yuzden uca kadar gectigi her kesitte iki yandan da delige sigmasi gerekir. */
+  private govdeSigmaz(k: Stock, t: ToolDef, x: number, sp: number): boolean { const c = x - ucOfs(t), q = Math.abs(c) + t.d / 2; for (let s = k.front() + 0.05; s < sp - (t.w ?? 0.2); s += 0.2) { if (k.rad(s) > 0 && k.bore(s) < q - 0.02) return true; } return false; }
   /** Acili kafada kilavuz: yol ilerlemesi devir x hatveden %15'ten cok, 0,3 s'den uzun saparsa dogru doner. */
   private tapBad = 0;
   private tapFeed(t: ToolDef, rpm: number, dt: number): boolean { const e = this.mv[0].d / dt / ((rpm / 60) * t.pitch!); this.tapBad = Math.abs(e - 1) > 0.15 ? this.tapBad + dt : 0; return this.tapBad > 0.3; }

@@ -77,7 +77,10 @@ export class Stock {
       return v + this.turn(t, x, s, comp);
     }
     if (t.type === 'torna') return this.outer(x, s, 0, 12, nose(re, (t.a1 ?? 5) * D));
-    if (t.type === 'kesme' || t.type === 'kanal') return this.outer(x, s, 0, t.d, () => 0);
+    if (t.type === 'kesme') return this.outer(x, s, 0, t.d, () => 0);
+    if (t.type === 'kanal') return this.outer(x, s, 0, t.d, kose(t.d, t.r));
+    if (t.type === 'ickanal') return this.inner(x, s, 0, t.w!, kose(t.w!, t.r));
+    if (t.type === 'icprofil') return this.inner(x, s, -0.6, 0.2, tirtil(t.r));
     if (t.type === 'vkanal') return this.outer(x, s, -3.2, 3.4, u => (u < 0 ? -u : u > 0.2 ? u - 0.2 : 0));
     if (t.type === 'dis') return 0;
     if (t.type === 'delikkater') return this.inner(x, s, 0, 6, nose(re, (t.a1 ?? 5) * D));
@@ -191,6 +194,14 @@ export class Stock {
   clone(): Stock { const c = new Stock({ kind: 'yuvarlak', d: this.shape.d }, (this.n - 1) * DS); c.r.set(this.r); c.b.set(this.b); for (const [k, m] of this.mill) c.mill.set(k, m.slice()); c.holes = this.holes.map(h => ({ ...h })); c.angs = this.angs.map(h => ({ ...h })); return c; }
 }
 const D = Math.PI / 180;
+/** Duz dipli kanal ucu: genislik w, iki kosede R. Referans u = 0 aynaya bakan kenardir. */
+const kose = (w: number, R: number): ((u: number) => number) => u => { const e = R - Math.min(u, w - u); return e > 0 ? R - Math.sqrt(Math.max(0, R * R - e * e)) : 0; };
+/** Tirtil ucu: R yayi, on yuze bakan yan dikten 7 derece, aynaya bakan yan eksenden 37 derece. Referans: yayin tepesi. */
+export const TIRTIL = { dik: 7, yatik: 37 } as const;
+export const tirtil = (R: number): ((u: number) => number) => {
+  const a = (90 - TIRTIL.dik) * D, b = TIRTIL.yatik * D, ua = R * Math.sin(a), ub = R * Math.sin(b), ha = R * (1 - Math.cos(a)), hb = R * (1 - Math.cos(b));
+  return u => (u > ua ? ha + (u - ua) / Math.tan(TIRTIL.dik * D) : u < -ub ? hb + (-u - ub) * Math.tan(b) : R - Math.sqrt(R * R - u * u));
+};
 /** Uc radyuslu kesici alt siniri: programlanan nokta P = (0, 0) teorik uc. */
 const nose = (re: number, a: number): ((u: number) => number) => {
   const ut = re + re * Math.sin(a), ht = re - re * Math.cos(a), t = Math.tan(a);

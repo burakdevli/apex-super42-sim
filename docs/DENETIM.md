@@ -390,3 +390,25 @@ Kule 1 X = 225 ve Z = 235 strok sonlarında yeni parçalarla çakışma bulunmad
 | Acil duruş | Hidrolik pompadan söz edilmiyordu | Pompanın da durduğu yazıldı | Simülatör davranışı |
 
 Gerçek programdaki `M98 P9001`, `T3636` ve `$2` içinde `T11` hâlâ çalışmaz. Bunlar metin çelişkisi değildir; üreticinin alt programı ve takım tablosu gerekir.
+
+## Kona M28-12 işi (23.12.2026)
+
+Kaynak: çizim fotoğrafı. Sitede firma, müşteri, kod, resim numarası ve kişi alanları kapatılmış hâli gösterilir (`public/resim/kona-cizim.jpg`). Özgün fotoğraf git dışındadır.
+
+| Konu | Resimdeki bilgi | Simülatördeki karşılığı |
+|---|---|---|
+| Malzeme, ham çubuk | CW603, 607, 608; el yazısı Ø25 | Pirinç, Ø25, pens Ø25 |
+| Zincir kontrolü | Ø21,9, 4 mm, 15° ve (Ø24) | 21,9 + 2 × 4 × tan 15° = 24,04 |
+| İç koni | 25°, Ø18 ve Ø12,2, 2,35 ve 10 | 7,65 − 2,9 × tan 25° = 6,298; resimde 6,3 |
+| Tırtıl grubu | 1,94; adım 0,52; diş 0,37 | 3 × 0,52 + 0,387 = 1,947 |
+| Çevrim | el yazısı 60 sn | ilk parça 55,4 s, sonraki 50,3 s |
+| Net ağırlık | el yazısı 18 g | 2022 mm³ × 8,5 g/cm³ = 17,2 g |
+
+Varsayımlar:
+
+- 10,5 ile 13 mm arasındaki delik çapı resimde yazılı değildir; çizim ölçeğinden Ø12,2 alındı.
+- İşlem sırası, devir, ilerleme ve takımlar fabrikadan alınmadı. `vbmt2`, `kanal15`, `m11`, `ickanal`, `icprofil` takımları bu iş için tasarlandı.
+- Dış kanal derinliği ve tırtıl adımı için resimde tolerans yoktur; ±0,05 alındı. Diğer toleranssız ölçülerde ISO 2768-m tablosu geçerlidir.
+- R0,08 uç, 0,2 derinlik ve 7°/37° yanlar dişi 0,387 mm genişletir; resim 0,37 yazar. Fark R toleransı (±0,05) içinde kapanır.
+
+Sınır: stok profili 0,05 mm adımla tutulur. Bu yüzden 0,15 mm diş arası ve 0,37 mm diş genişliği ölçüm tablosunda yoktur; adet, dip çapı ve adım ölçülür. `tests/unit/kona.test.ts` işlenen profilin resimden sapmasını 0,03 mm ile sınırlar.

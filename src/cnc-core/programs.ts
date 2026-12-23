@@ -1,6 +1,6 @@
 // Ogretici isler: ham malzeme, takim dizilimi, G kodu ve olcu tablosu.
 // Programlar Tip C (Pr3201 = 1) yazilir; diger tiplere dialect.emit cevirir.
-// "ornek" teknik resimdeki 1/2 IC PARCA'dir. Digerleri egitim icin tasarlandi.
+// "ornek" teknik resimdeki 1/2 IC PARCA, "kona" cizim fotografindaki pirinc konadir. Digerleri egitim icin tasarlandi.
 import type { MatName } from '../fault-engine/feeder.ts';
 import type { Feature } from '../machining-csg/gauge.ts';
 import type { Shape } from '../machining-csg/stock.ts';
@@ -15,6 +15,10 @@ export interface Job {
 const cut = 2.5, face = 0.3, grip = 8.5;
 const z = (len: number): number => len + cut + grip, boy = (len: number): number => Math.round((len + cut + face) * 10) / 10;
 const F = (id: string, name: string, kind: Feature['kind'], nom: number, lo: number, hi: number, s: number, s2: number, tool: string, note?: string): Feature => ({ id, name, kind, nom, lo, hi, s, s2, tool, note });
+/** Profil yayi: merkez (s, cap), yaricap R; aci s ekseninden (derece). */
+const yay = (s: number, d: number, R: number, a0: number, a1: number, n = 6): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [s + R * Math.cos(a), d + 2 * R * Math.sin(a)]; });
+/** Konadaki ic tirtil dislerinin burun tarafindaki baslangiclari. */
+export const TIRTIL_S = [0.5, 1.02, 1.54, 2.06, 3.56, 4.08, 4.6, 5.12];
 const FEED = 'M11 (PENS AC)\nM60 (CUBUK SUR)\nM10 (PENS KAPA)';
 
 export const JOBS: Job[] = [
@@ -609,6 +613,140 @@ M30
 %`,
     feats: [F('d18', 'Dış çap Ø18', 'cap', 18, 17.95, 18.05, 2, 8, 'vbmt'), F('d85', 'Delik Ø8,5', 'delik', 8.5, 8.45, 8.6, 2, 27, 'm85'), F('egz', '45° delik ağzı', 'egik', 14, 13.9, 14.1, 14, 14, 'aci45'), F('egd', 'Eğik diş M6', 'egikdis', 6, 6, 6, 14, 14, 'aci45k'), F('L', 'Toplam boy', 'boy', 28, 27.9, 28.1, 0, 28, 'kesme')],
     out: [[0, 16], [1, 18], [27.5, 18], [28, 17]], bore: [[0, 8.5], [28, 8.5]], obl: { s: 14, d: 6, r: 4.25 }, extra: ['45° eğik delik Ø5, M6 × 1, deliğe açılır. Ağız ekseni alından 14 mm.'],
+  },
+  {
+    id: 'kona', o: 'O8000', name: 'Kona M28-12 (teknik resim)', short: 'CW603N / 607N / 608N · Ø25 · 9 takım', level: 3, mat: 'pirinc', shape: { kind: 'yuvarlak', d: 25 }, len: 14, boy: boy(14), z: z(14),
+    tools: { 1: 'cnmg', 2: 'vbmt2', 3: 'kanal15', 4: 'kesme', 13: 'punta', 14: 'm11', 15: 'dk8', 16: 'ickanal', 17: 'icprofil' },
+    desc: 'Çizim fotoğrafındaki pirinç kona. Ø18 iç kanal yalnız Ø12,2 delikten girilerek açılır; bu yüzden ince burun dışarıda, geniş uç aynada kalır.',
+    learn: ['Delik arkasında iç kanal açma', 'Uç radyüsünü elle telafi etme', 'Özel profil uçla iç tırtıl', 'İnce cidarı bozmadan işlem sırası'],
+    prog: `%
+O8000 (KONA M28-12  PIRINC D25)
+(Z0 = BURUN ALNI  GENIS UC AYNA TARAFINDA)
+G71 G40 G97 G95 G80
+G54
+${FEED}
+G92 S4500
+N1 T0101 (ALIN VE KABA)
+G96 S260 M03
+M08
+G00 X27. Z0.
+G01 X-1.6 F0.15
+G00 X24.5 Z1.
+G01 Z-17. F0.22
+G00 X26. Z1.
+X20.
+G01 Z-5.9
+G00 X21. Z1.
+X15.
+G01 Z-5.9
+X24.6
+G00 X27. Z2.
+N2 T1313 (PUNTA)
+G97 S3500 M03
+G00 X0. Z2.
+G01 Z-3. F0.1
+G00 Z5.
+N3 T1414 (MATKAP 11)
+G97 S4000 M03
+G00 X0. Z2.
+G01 Z-18.6 F0.2
+G00 Z5.
+N4 T1515 (DELIK 12.2 VE 30 DERECE DIP)
+G97 S4000 M03
+G00 X11.7 Z1.
+G01 Z-13. F0.12
+G00 X11.
+Z1.
+X12.2
+G41
+G01 Z-13. F0.08
+X11. Z-13.346
+G40
+G00 X10.6
+Z5.
+N5 T1616 (IC KANAL D18  UC 2 MM R0.3)
+(KOSE R0.3 PROGRAMDA TELAFI EDILDI)
+G97 S2800 M03
+G00 X11.8 Z2.
+Z-9.9
+G01 X17.8 F0.05
+G00 X11.8
+Z-9.
+G01 X14.6
+G00 X11.8
+Z-8.142
+G01 X12. F0.1
+X18. Z-9.541 F0.05 (25 DERECE KONI)
+Z-10.
+X13.552
+X12.376 Z-10.588 (PAH 0.5X45)
+X12. Z-10.776
+G00 X11.8
+Z5.
+N6 T1717 (IC TIRTIL 8 DIS)
+G97 S2800 M03
+G00 X11.8 Z2.
+${TIRTIL_S.map((s, i) => `Z-${(s + 0.095).toFixed(3)}\nG01 X12.6${i ? '' : ' F0.03'}\nG00 X11.8`).join('\n')}
+Z5.
+M01
+N7 T0202 (DIS FINIS  UC R0.2)
+G96 S300 M03
+G00 X26. Z-7.
+G42
+G01 X24.5 Z-7.574 F0.2
+X23.2 Z-10. F0.1
+Z-17.
+G00 X26.
+Z1.
+X13.1
+G01 Z0. F0.08
+X14.5 Z-2.612
+Z-3.932
+X13.7 Z-5.425
+Z-5.7
+G02 X14.3 Z-6. R0.3
+G01 X24.043
+X21.9 Z-10.
+Z-17.
+G40
+G00 X27.
+Z2.
+N8 T0303 (KANAL 1.5  D21.4)
+G97 S2800 M03
+G00 X24. Z-13.3
+G01 X21.4 F0.05
+G04 P100
+G00 X26.
+N9 T0404 (PAH VE KESME)
+G97 S2600 M03
+M33 (YAKALAYICI GEL)
+G00 X26. Z-16.5
+G01 X20. F0.08
+G00 X22.4
+Z-16.3
+G01 X21.9 F0.05
+X21.5 Z-16.5
+X10.6 F0.06
+G00 X27.
+M34 (YAKALAYICI GIT)
+M09
+M05
+G28 U0 W0
+M30
+%`,
+    feats: [
+      F('d131', 'Burun ucu Ø13,10', 'cap', 13.1, 13.045, 13.155, 0, 0, 'vbmt2'), F('d145', 'Burun sırtı Ø14,50', 'cap', 14.5, 14.4, 14.6, 2.8, 3.8, 'vbmt2'), F('d137', 'Boyun Ø13,70', 'kanal', 13.7, 13.645, 13.755, 5, 5.9, 'vbmt2'),
+      F('d24', 'Omuz Ø24', 'tepe', 24, 23.8, 24.2, 6, 6.5, 'vbmt2', 'Resimde parantez içinde: bilgi ölçüsü. 15° koni ile 4 mm boydan Ø24,04 çıkar.'), F('d219', 'Arka silindir Ø21,90', 'cap', 21.9, 21.835, 21.965, 10.3, 11.6, 'vbmt2'), F('d214', 'Dış kanal dibi Ø21,40', 'kanal', 21.4, 21.3, 21.5, 11.9, 13.2, 'kanal15', 'Resim derinliği 0,25 verir, tolerans yazmaz. Yarıçapta ±0,05 varsayıldı.'),
+      { ...F('w15', 'Dış kanal genişliği 1,50', 'gen', 1.5, 1.4, 1.6, 11.4, 13.7, 'kanal15'), at: 21.85 }, F('L', 'Toplam boy 14', 'boy', 14, 13.8, 14.2, 0, 14, 'kesme', 'Tolerans resimdeki ISO 2768-m tablosundan: ±0,2.'), { ...F('l6', 'Omuz yeri 6', 'yer', 6, 5.9, 6.1, 5, 7, 'vbmt2'), at: 19 },
+      { ...F('l4', 'Arka silindir boyu 4', 'kesisim', 4, 3.9, 4.1, 7, 9, 'vbmt2', 'Koni doğrusunun Ø21,90 silindiri kestiği yer, arka alından.'), at: 21.9, arka: true }, F('a15', 'Burun konisi 15°', 'aci', 15, 14, 16, 0.4, 2.4, 'vbmt2', 'Açı toleransı ISO 2768-m: ±1°.'), F('a15b', 'Arka koni 15°', 'aci', 15, 14, 16, 7, 9.5, 'vbmt2'),
+      F('d122', 'Delik Ø12,20', 'delik', 12.2, 12.145, 12.255, 2.6, 3.4, 'dk8', 'İki tırtıl grubunun arasındaki düz yerden ölçülür.'), F('d122b', 'Arka delik Ø12,20', 'delik', 12.2, 12, 12.4, 10.8, 12.7, 'dk8', 'Bu çap resimde yazılı değil. Çizim ölçeğinden Ø12,2 alındı.'), F('d18', 'İç kanal Ø18', 'delik', 18, 17.8, 18.2, 8.2, 9.5, 'ickanal'),
+      { ...F('w10', 'İç kanal duvarı 10', 'yer', 10, 9.8, 10.2, 9, 10.4, 'ickanal'), at: 15, ic: true }, { ...F('l765', 'Kanalın koni kenarı 7,65', 'kesisim', 7.65, 7.45, 7.85, 6.6, 7.3, 'ickanal', '10 − 2,35 = 7,65: koni doğrusunun Ø18’i kestiği yer.'), at: 18, ic: true }, { ...F('a25', 'İç koni 25°', 'aci', 25, 24, 26, 6.6, 7.3, 'ickanal', 'Eksene dik düzlemden ölçülür.'), ic: true, dik: true },
+      { ...F('l13', 'Dip konisi yeri 13', 'kesisim', 13, 12.9, 13.1, 13.05, 13.3, 'dk8'), at: 12.2, ic: true }, F('d11', 'Arka ağız Ø11', 'delik', 11, 10.8, 11.2, 13.5, 13.9, 'm11'), F('tn', 'Tırtıl diş adedi', 'tirtil', 8, 8, 8, 0.2, 5.8, 'icprofil'),
+      F('td', 'Tırtıl dibi Ø12,60', 'tirtildip', 12.6, 12.5, 12.7, 0.2, 5.8, 'icprofil', 'Diş derinliği 0,2 ±0,05: çapta ±0,10.'), F('tp', 'Tırtıl adımı 0,52', 'tirtiladim', 0.52, 0.47, 0.57, 0.2, 5.8, 'icprofil', 'İlk dört dişin ortalaması. Resimde adım toleransı yok; ±0,05 varsayıldı.'),
+    ],
+    out: [[0, 13.1], [2.612, 14.5], [3.932, 14.5], [5.425, 13.7], ...yay(5.7, 14.3, 0.3, -90, 0), [6, 24.043], [10, 21.9], [11.8, 21.9], ...yay(12, 21.8, 0.2, 180, 270), ...yay(13.1, 21.8, 0.2, 270, 360), [13.3, 21.9], [13.8, 21.9], [14, 21.5]],
+    bore: [[0, 12.2], ...TIRTIL_S.flatMap((s): [number, number][] => [[s, 12.2], ...yay(s + 0.095, 12.44, 0.08, 173, 53), [s + 0.387, 12.2]]), [6.298, 12.2], ...yay(7.841, 17.4, 0.3, 155, 90), ...yay(9.7, 17.4, 0.3, 90, 0), [10, 13.2], [10.5, 12.2], [13, 12.2], [13.346, 11], [14, 11]],
+    extra: ['Tolerans yazılmayan ölçüler: ISO 2768-m (0,5–2: ±0,1; 2–30: ±0,2).', 'El yazısı notlar: 350 adet, ham malzeme Ø25, 60 sn, net 18 g.', 'Resim ölçülerinden hesaplanan hacim 2022 mm³; 8,5 g/cm³ ile 17,2 g.', '10,5 ile 13 mm arasındaki delik çapı resimde yazılı değil; ölçekten Ø12,2 alındı.'],
   },
 ];
 export const JOB = new Map(JOBS.map(j => [j.id, j]));

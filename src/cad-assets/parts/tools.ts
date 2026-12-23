@@ -62,7 +62,7 @@ const collet = (d: number) => (): any => { let b = cut(alongX(tr(rev([[0, 0], [1
 const sleeve = (d: number) => (): any => cut(alongX(tr(rev([[0, 0], [19, 0], [19, 7], [12.5, 8], [12.5, 104], [0, 104]]), 0, 0, -8)), alongX(tr(cyl(d, 160), 0, 0, -20)), tr(box(60, 6, 20), 60, 12, 0));
 const rotary = (t: ToolDef): Body[] => {
   const o: Body[] = [], sl = t.fits[0] === 'delik';
-  if (sl) o.push(['kovan', 'celik', sleeve(Math.min(16, Math.max(8, t.d)))]); else if (t.type !== 'aci') o.push(['pens', 'krom', collet(sapOf(t))]);
+  if (sl) o.push(['kovan', 'celik', sleeve(Math.min(16, Math.max(8, sapOf(t))))]); else if (t.type !== 'aci') o.push(['pens', 'krom', collet(sapOf(t))]);
   if (t.type === 'freze') o.push(['uc', 'oksit', () => twist(t, 4, 35, 0.34, 20)]);
   else if (t.type === 'matkap') o.push(['uc', 'karbur', () => twist(t, 2, 28, 0.42, t.L > 40 ? 62 : 22)]);
   else if (t.type === 'punta') o.push(['uc', 'karbur', () => twist(t, 2, 10, 0.3, 26)]);
@@ -73,6 +73,11 @@ const rotary = (t: ToolDef): Body[] => {
     // Kesme ucu +Z yonunde (Kule 2 X+ tarafi), uc y = 0'da
     o.push(['govde', 'oksit', () => cut(fuse(alongX(tr(cyl(t.d, L + 26), 0, 0, -L + 2.5)), tr(flat([[-L + 0.6, f - 1.2], [-L + 9, f - 2], [-L + 16, R * 0.6], [-L + 16, -R * 0.6], [-L + 2.5, -R * 0.7]], -R * 0.7, -2.5), 0, 0, 0)), tr(box(16, R + 1, t.d + 6), -L + 6, (R + 1) / 2 - 0.02, 0))]);
     o.push(['uc', 'karbur', () => { const s = t.d < 10 ? 5.6 : 8.4; return flat([[-L, f], [-L + s, f - s * Math.sin(5 * D)], [-L + s * 1.09, f - s * 1.08], [-L + s * 0.09, f - s]], -2.4, 0); }]);
+  } else if (t.type === 'ickanal' || t.type === 'icprofil') {
+    // Ø16 sap, 22 mm uzunlukta Ø8 boyun, ucta yana cikan kesici. Uc +Z yonunde, kesme duzlemi y = 0
+    const f = t.ofs!, L = t.L, R = t.d / 2, kanal = t.type === 'ickanal', on = kanal ? 0.4 : -1.2;
+    o.push(['govde', 'oksit', () => cut(fuse(alongX(tr(rev([[0, 0], [R, 0], [R, 20 - on], [8, 24 - on], [8, L + 26 - on], [0, L + 26 - on]]), 0, 0, -L + on)), flat([[-L + on, f - 2.6], [-L + on + (kanal ? 1.2 : 3.2), f - 2.6], [-L + 7, R * 0.5], [-L + 7, -R * 0.5], [-L + on, -R * 0.5]], -R * 0.75, -2.4)), tr(box(9, R + 1, t.d + 8), -L + 3, (R + 1) / 2 - 0.02, 0))]);
+    o.push(['uc', 'karbur', () => flat(kanal ? [[-L + 0.3, f], [-L + 1.7, f], [-L + 2, f - 0.3], [-L + 1.85, 1.5], [-L + 0.15, 1.5], [-L, f - 0.3]] : [[-L + 0.06, f - 0.01], [-L - 0.05, f - 0.01], [-L - 1.5, f - 1.1], [-L - 1.5, 1], [-L + 2.2, 1], [-L + 2.2, f - 1.5], [-L + 0.27, f - 1.5]], -2.4, 0)]);
   } else if (t.type === 'aci') {
     // Egik mil: (-a, 0, 0) noktasindan (-c, 0, -c) yonunde; govde, mil burnu ve ER16 somunu ayni eksende
     const egik = (b: any): any => tr(rot(alongX(b), 135, [0, 1, 0]), -ACI.a, 0, 0);

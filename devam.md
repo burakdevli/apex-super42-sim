@@ -7,7 +7,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 | Milestone | Durum |
 |---|---|
 | M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
-| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1925 parça, 873 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
+| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1939 parça, 873 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
 | M3 Panel + takım magazini | **çalışıyor.** 22TB, ST4022T, Robust kumandası; 2B ve 3B pano tarayıcıda tuş tuş sınandı |
 | M4 İşleme + sıkışma motoru | **çalışıyor.** 7 iş, 13 arıza, röntgende temas okları, kurtarma sırası |
 | M5 Eğitim merkezi | **çalışıyor.** 8 modül, 38 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 13 arıza) |
@@ -190,6 +190,25 @@ Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıka
 - `academy.test.ts` içine iki test eklendi: ders kodları ve sınırları simülatörle aynı mı; `M01` duruşunda STOP, kapı ve Cycle Start sırası çalışıyor mu. Birim testleri 98/98.
 - İhtiyaç listesi PDF'inde bu konuları anlatan 5 satır yenilendi.
 - Açık: sistem basıncı pens basıncının altına indirilince pens göstergesi düşmüyor (`machine.ts`, `pt = setPress`). `M98 P9001`, `T3636` ve `$2` içinde `T11` üretici bilgisi bekliyor.
+
+## Kona M28-12 işi (2026-12-23, bitti)
+
+İstek: çizim fotoğrafındaki kona APEX'te işlensin; teknik çizim bölümünde hem fotoğraf hem kendi çizimimiz görünsün. Sahibi, fotoğrafta firma, müşteri, kod, resim numarası ve kişi adlarının kapatılmasını seçti. Bu adlar hiçbir dosyaya, başlığa ya da commit mesajına yazılmaz.
+
+- İş: `kona`, `O8000`, çubuk Ø25 pirinç (CW603N/607N/608N), boy 14, el yazısı notlar: 350 adet, 60 sn, net 18 g. Burun (küçük uç) dışarıda işlenir; Ø18 iç kanala yalnız Ø12,2 delikten girilebilir.
+- Dış profil (s = burun alnından, çap): 0/13,1; 2,612/14,5; 3,932/14,5; 5,425/13,7; 6/13,7 (R0,3); 6/24,04; 10/21,9; kanal 11,8–13,3 Ø21,4 (R0,2); 13,8/21,9; 14/21,5.
+- İç profil: 0/12,2; 6,298/12,2; 7,65/18; 10/18 (iki köşe R0,3); 10/13,2; 10,5/12,2; 13/12,2; 13,346/11; 14/11. 10,5–13 arası çap resimde yazılı değil; ölçekten Ø12,2 alındı.
+- Tırtıl: 8 kanal, dip Ø12,6, uç R0,08, buruna bakan yan 7° (dikten), aynaya bakan yan 37° (eksenden). Başlangıçlar 0,5; 1,02; 1,54; 2,06; 3,56; 4,08; 4,60; 5,12.
+- Hesaplanan hacim 2022 mm³, 8,5 g/cm³ ile 17,2 g (not 18 g).
+- Yeni takımlar: `vbmt2` (R0,2), `kanal15`, `m11`, `ickanal`, `icprofil`. Takım arabası 12 sütun.
+- Dosyalar: `programs.ts` (iş), `stock.ts` (`kose`, `tirtil`), `machine.ts` (`govdeSigmaz`), `gauge.ts` (konum, açı, tırtıl ölçüleri), `ui-hud/kona-resim.ts` (teknik çizim), `ui-hud/resim-ac.ts` (iki resim ve büyük pencere), `public/resim/kona-cizim.jpg` (kapatılmış fotoğraf). Ders `resim`, rehber `is-kona`, yeni görünüş `kule2`.
+- Sonuç: 23 ölçünün hepsi toleransta, çevrim 50,3 s (ilk parça 55,4 s), profil sapması en çok 0,0024 mm.
+- Model 1939 parça oldu (5 yeni takım). İhtiyaç listesi PDF'lerindeki 1925 sayısı değişmedi.
+- Test notu: betikte görünüş `s2.look()` ile açılmalı. `app.go()` röntgeni açmaz ve kapalı kabinde iç parçalar çizilmez.
+
+- Testler: birim 102/102, tarayıcı 67/67, hız 3/3 (54,0–58,1 kare/s, 100 ms üstü duraklama yok). Sonradan eklenen `Kule 2` düğmesi ve dik tablet araç çubuğu için `resim` ve `tablet` testleri yeniden çalıştı: 12/12. Gerçek tablette denenmedi.
+- Hatalar: `is-kona` derste yoktu (eklendi); `raykilidi` yalnız tarayıcı testleriyle aynı anda çalışınca zaman aşımına uğradı; `VIEWS` kaydı düğme oluşturmaz, liste `section2.ts` içinde elle yazılıdır; dik tablette `×10` düğmesi taşıyordu (araç çubuğu aralığı daraltıldı).
+- Bilinen, dokunulmadı: `Takım ucu` ve `İç bölge` görünüşlerinde Kule 2 çalışırken kolon parçayı kapatır; öteki işlerin rehberleri bu görünüşleri kullanır.
 
 ## Sıradaki adım
 
