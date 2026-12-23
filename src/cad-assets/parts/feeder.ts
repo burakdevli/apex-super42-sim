@@ -90,7 +90,7 @@ export default (): void => {
   for (const [i, x] of [[1, -480], [2, 480]] as const) part({ id: `f.piston${i}`, name: `Tabla kaldırma silindiri ${i}`, g, node: N, mat: 'aluminyum', src: 'FOTO', pos: [X0 - 40 + x, 560, z0 - 290], rot: [-28, 0, 0], dir: [0, 0, -1], dist: 320, note: 'Magazin eğimini ayarlayan pnömatik silindir.', geo: geo('fpiston', () => rot(fuse(cyl(50, 300, 2), tr(cyl(20, 180), 0, 0, 290), tr(rot(cyl(28, 34), 90, [0, 1, 0]), -17, 0, 0)), -90, [1, 0, 0])) });
 
   // Kumanda kutusu (Delta HMI + E-stop) ve ana salter
-  const hx = FEED.x1 - 90, hy = 872, hz = z0 + 236;
+  const hx = FEED.x1 - 130, hy = 872, hz = z0 + 236;
   part({ id: 'f.hmi', name: 'Robust dokunmatik ekran kutusu', g, node: N, mat: 'siyah', src: 'FOTO', pos: [hx, hy, hz], rot: [-32, 0, 0], dir: F, dist: 220, note: 'Parça boyu, çubuk çapı ve kalan adet buradan girilir.', geo: geo('fhmi', () => cut(tr(box(270, 160, 60, { rv: 8, f: 4 }), 0, 0, -30), tr(box(166, 126, 8, { rv: 3 }), -34, 0, 0))) });
   part({ id: 'f.hmi.cam', name: 'Ekran', g, node: N, mat: 'siyahduz', pos: [hx, hy, hz], rot: [-32, 0, 0], of: 'f.hmi', geo: geo('fhmicam', () => tr(box(164, 124, 2, { rv: 2 }), -34, 0, -3)) });
   part({ id: 'f.hmi.kol', name: 'Ekran taşıyıcı kolu', g, node: N, mat: 'siyah', pos: [hx, hy - 40, hz - 80], of: 'f.hmi', geo: geo('fhmikol', () => box(120, 50, 120, { f: 3 })) });

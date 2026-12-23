@@ -21,7 +21,7 @@ export default (): void => {
     geo: geo('fkutu', () => {
       const pr = (e: number): P2[] => [[-176, -165 + e], [-176, 165 - e], [118 - e * 0.4, 165 - e], [165 - e, 118 - e * 0.4], [165 - e, -118 + e * 0.4], [118 - e * 0.4, -165 + e]];
       const ex = (o: P2[], x: number, l: number): any => poly(o).sketchOnPlane('YZ', x).extrude(l), w = L - 40;
-      let b = fuse(ex(pr(0), -w / 2, w), tr(box(L - 24, 34, 372, { f: 3 }), 0, -193, 0));
+      let b = fuse(ex(pr(0), -w / 2, w), tr(box(L - 30, 34, 372, { f: 3 }), 0, -193, 0));
       for (let i = 0; i < 5; i++) b = cut(b, cut(tr(ex([[-170, -180], [-170, 180], [180, 180], [180, -180]], -6, 12), -108 + i * 54, 0, 0), tr(ex([[-190, -151], [-190, 151], [112, 151], [151, 112], [151, -112], [112, -151]], -8, 16), -108 + i * 54, 0, 0)));
       return cut(b, tr(alongX(cyl(210, L + 40)), -L / 2 - 20, 20, 0));
     }) });
@@ -51,9 +51,8 @@ export default (): void => {
   part({ id: 'arabilezik', name: 'Rulman ara bileziği', g, node: 'mil', mat: 'celik', pos: [x0 + 74, 0, 0], dir: X, dist: 500, need: ['fkapakon'], geo: geo('arabilezik', () => alongX(cut(cyl(96, L - 210, 1), tr(cyl(76, L), 0, 0, -10)))) });
   part({ id: 'somunF', name: 'Rulman kilit somunu', g, node: 'mil', mat: 'oksit', pos: [x0 - 8, 0, 0], dir: Xn, dist: 420, need: ['kasnakF'], geo: geo('somunF', () => alongX(cut(cyl(104, 20, 2), tr(cyl(64, 40), 0, 0, -10), ...ring(4, 104).map(([x, y]) => tr(cyl(12, 40), x, y, -10))))) });
 
-  part({ id: 'fkapakar', name: 'Arka rulman kapağı', g, node: E, mat: 'oksit', src: 'FOTO', pos: [x0 + 6, 0, 0], dir: Xn, dist: 260, need: ['kasnakF', 'enk.kafa'], note: 'Arka rulmanları yerinde tutar ve gresi içeride saklar.', geo: geo('fkapakar', () => alongX(cut(cyl(236, 14, 2), tr(cyl(110, 40), 0, 0, -10), ...ring(6, 214).map(([x, y]) => tr(cyl(9, 40), x, y, -10))))) });
-  const b8 = shc(8, 25);
-  bolts({ id: 'fkapakar.v', for: 'fkapakar', geo: b8.geo, fast: b8.fast, g, node: E, dir: Xn, src: 'FOTO', at: ring(6, 214).map(([y, z]) => [x0 + 6, -y, z] as V3) });
+  part({ id: 'fkapakar', name: 'Arka rulman kapağı', g, node: E, mat: 'oksit', src: 'FOTO', pos: [x0 - 20, 0, 0], dir: Xn, dist: 260, need: ['kasnakF', 'enk.halka'], note: 'Arka rulmanları yerinde tutar ve gresi içeride saklar.', geo: geo('fkapakar', () => alongX(cut(cyl(240, 39, 2), tr(cyl(110, 60), 0, 0, -10), tr(cyl(211, 40), 0, 0, 13), ...ring(6, 225).map(([x, y]) => tr(cyl(6.6, 60), x, y, -10))))) });
+  bolts({ id: 'fkapakar.v', for: 'fkapakar', geo: b6.geo, fast: b6.fast, g, node: E, dir: Xn, src: 'FOTO', at: ring(6, 225).map(([y, z]) => [x0 - 20, -y, z] as V3) });
 
   // Disli kasnak ve triger kayis (FOTO 28: kasnagin disleri kayisin kenarinda gorunur)
   const xk = x0 - 108, pulley = (d: number, bore: number, n: number): any => {
@@ -84,8 +83,8 @@ export default (): void => {
   // Fren diski ve kaliper: braket kutunun ustune yarikli deliklerden baglanir
   part({ id: 'fren.disk', name: 'Fener mili fren diski', g, node: 'mil', mat: 'taslanmis', src: 'FOTO', pos: [x0 - 122, 0, 0], dir: Xn, dist: 360, need: ['arafl', 'fren.kaliper'], note: 'Mille birlikte döner. Yüzeyine yağ bulaşırsa fren tutmaz; çizik ve renk değişimi balatanın sürttüğünü gösterir.', geo: geo('frendisk', () => alongX(cut(cyl(240, 8, 1), tr(cyl(66, 30), 0, 0, -10)))) });
   part({ id: 'fren.kaliper', name: 'Fren kaliperi', g, node: E, mat: 'kirmizi', src: 'FOTO', pos: [x0 - 118, 142, 0], dir: [0, 1, 0], dist: 200, need: ['h.fren'], note: 'Diski iki yandan sıkar. Görevi fotoğraftan kesin okunmaz; C ekseni konumlanınca mili kilitlediği varsayılır.', geo: geo('frenkaliper', () => {
-    let b = poly([[-46, -42], [-46, 42], [16, 48], [42, 30], [42, -30], [16, -48]]).sketchOnPlane('YZ', -27).extrude(54);
-    b = fuse(b, tr(box(48, 34, 104, { f: 3 }), 0, -8, 0));
+    let b = poly([[-26, -46], [-26, 46], [16, 48], [42, 30], [42, -30], [16, -48]]).sketchOnPlane('YZ', -27).extrude(54);
+    b = fuse(b, tr(box(34, 30, 96, { f: 2 }), 0, -21, 0));
     return cut(b, tr(box(12, 60, 140), 0, -32, 0), ...[-14, 14].flatMap(x => [tr(cyl(6, 30), x, -4, 40), tr(rot(cyl(9, 20), -90, [1, 0, 0]), x, 30, 0)]));
   }) });
   part({ id: 'fren.braket', name: 'Kaliper braketi', g, node: E, mat: 'dokum', src: 'FOTO', pos: [x0 - 90, 145, 0], dir: [0, 1, 0], dist: 240, need: ['fren.kaliper', 'fren.disk'], note: 'Yarıklı delikleri kaliperi diske göre ortalar. Ortalanmazsa tek balata aşınır.', geo: geo('frenbraket', () => cut(fuse(tr(box(14, 92, 118, { f: 1.5 }), 7, 6, 0), tr(box(286, 16, 128, { f: 1.5 }), 146, 8, 0)), ...[[70, 30], [96, -34], [236, 30], [236, -34]].flatMap(([x, z]) => [tr(box(48, 40, 13), x, 8, z)]))) });
@@ -94,14 +93,14 @@ export default (): void => {
   bolts({ id: 'fren.kaliper.v', for: 'fren.kaliper', geo: b10.geo, fast: b10.fast, g, node: E, dir: X, src: 'FOTO', at: [-26, 26].map(z => [x0 - 76, 178, z] as V3), dist: 60 });
   const hat = (id: string, name: string, mat: 'kaucuk' | 'seffaf', d: number, pts: P3[], of: string | null, note: string, o: any = {}): void => { part({ id, name, g, node: 'makine', mat, src: 'FOTO', pos: [0, 0, 0], dir: [0, 0, 1], dist: 220, need: o.need ?? ['solkapi2'], of: of ?? undefined, note, geo: geo(id, () => hose(pts, d, o)) }); };
   part({ id: 'h.fren.r', name: 'Pirinç dirsek rakor', g, node: E, mat: 'pirinc', src: 'FOTO', pos: [x0 - 132, 190, 8], of: 'h.fren', geo: geo('frenrakor', () => fuse(tr(rot(hexPrism(15, 24), -90, [1, 0, 0]), 0, -8, 0), tr(box(17, 17, 17, { f: 2 }), 0, 14, 0), tr(alongX(cyl(13, 34, 1)), -40, 14, 0), tr(alongX(hexPrism(17, 12)), -32, 14, 0))) });
-  hat('h.fren', 'Fren hortumu', 'kaucuk', 15, [[x0 - 168, 1354, 358], [x0 - 210, 1356, 352], [x0 - 262, 1330, 300], [x0 - 280, 1220, 225], [x0 - 284, 1000, 205], [x0 - 280, 760, 200], [x0 - 270, 545, 205]], null, 'Kaliperin basınç hattı. Nereden geldiği fotoğrafta görünmez.', { sides: 12 });
+  hat('h.fren', 'Fren hortumu', 'kaucuk', 15, [[x0 - 168, 1354, 358], [x0 - 204, 1358, 344], [x0 - 228, 1332, 288], [x0 - 230, 1230, 224], [x0 - 228, 1000, 220], [x0 - 226, 760, 228], [x0 - 224, 545, 232]], null, 'Kaliperin basınç hattı. Nereden geldiği fotoğrafta görünmez.', { sides: 12 });
 
   // Enkoder: kasnagin onunde ince halka, kutuya bagli okuma kafasi
   part({ id: 'enk.halka', name: 'Mil enkoder halkası', g, node: 'mil', mat: 'taslanmis', src: 'FOTO', pos: [x0 - 44, 0, 0], dir: Xn, dist: 280, need: ['kasnakF', 'enk.kafa'], note: 'Okuma kafası bu halkadan milin açısını sayar. Diş çekme ve C ekseni bu ölçüye dayanır.', geo: geo('enkhalka', () => alongX(cut(fuse(cyl(206, 8, 0.8), tr(cyl(150, 14, 1), 0, 0, -3)), tr(cyl(66, 40), 0, 0, -10)))) });
-  part({ id: 'enk.kafa', name: 'Enkoder okuma kafası', g, node: E, mat: 'aluminyum', src: 'FOTO', pos: [x0 - 40, 12, 118], dir: [0, 0, 1], dist: 160, note: 'Halkaya olan boşluğu sentille ayarlanır. Boşluk artarsa ya da araya talaş girerse mil konumu kaybolur, diş bozulur.', geo: geo('enkkafa', () => fuse(cut(box(26, 62, 24, { f: 1.5 }), tr(box(40, 6, 14), 12, 22, 6)), tr(box(40, 40, 8), 30, 0, -4), tr(box(6, 62, 46, { f: 1 }), 53, 0, 6))) });
+  part({ id: 'enk.kafa', name: 'Enkoder okuma kafası', g, node: E, mat: 'aluminyum', src: 'FOTO', pos: [x0 - 40, 12, 118], dir: [0, 0, 1], dist: 160, note: 'Halkaya olan boşluğu sentille ayarlanır. Boşluk artarsa ya da araya talaş girerse mil konumu kaybolur, diş bozulur.', geo: geo('enkkafa', () => fuse(cut(box(26, 62, 24, { f: 1.5 }), tr(box(40, 6, 14), 12, 22, 6)), tr(box(48, 40, 8), 34, 0, 7), tr(box(6, 62, 38, { f: 1 }), 57, 0, 24))) });
   const b6u = shc(6, 20);
   bolts({ id: 'enk.kafa.v', for: 'enk.kafa', geo: b6u.geo, fast: b6u.fast, g, node: E, dir: [0, 0, 1], src: 'FOTO', at: [-15, 13].map(y => [x0 - 42, 12 + y, 130] as V3) });
-  hat('h.enk', 'Enkoder kablo kılıfı', 'kaucuk', 13, [[x0 - 40, 1194, 468], [x0 - 38, 1260, 478], [x0 - 10, 1322, 482], [x0 + 60, 1336, 486], [x0 + 170, 1330, 505], [x0 + 250, 1390, 540], [x0 + 276, 1560, 556], [x0 + 278, 1900, 556]], 'enk.kafa', '', { sides: 12, rib: 1.1, ribPitch: 5 });
+  hat('h.enk', 'Enkoder kablo kılıfı', 'kaucuk', 13, [[x0 - 40, 1194, 468], [x0 - 38, 1260, 478], [x0 - 10, 1322, 482], [x0 + 60, 1336, 486], [x0 + 165, 1330, 520], [x0 + 246, 1352, 606], [x0 + 274, 1500, 630], [x0 + 278, 1900, 632]], 'enk.kafa', '', { sides: 12, rib: 1.1, ribPitch: 5 });
 
   // Hidrolik dondurme silindiri, yag dagiticisi, sizinti kutusu ve cekme borusu
   part({ id: 'arafl', name: 'Silindir ara flanşı', g, node: 'mil', mat: 'oksit', src: 'FOTO', pos: [x0 - 145, 0, 0], dir: Xn, dist: 420, need: ['silindir'], note: 'Döner silindiri fener milinin arka ucuna bağlar. Alın salgısı büyürse silindir titrer.', geo: geo('arafl', () => alongX(cut(cyl(206, 23, 1), tr(cyl(65, 60), 0, 0, -10)))) });

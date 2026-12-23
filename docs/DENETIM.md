@@ -346,3 +346,27 @@ MDI satırı artık seçili kanalda çalışır: `$2` seçiliyken Kule 2 yürür
 
 Pano fotoğrafındaki ekranda gerçek bir program açıktır. Müşteri bilgisi içerdiği için metni buraya alınmadı. Programdan doğrulananlar: `G4.1 P1` kanal beklemesi, `T3636` ve `T11` yazımı, `M98 P9001` alt program çağrısı, `$1` ve `$2` bölümleri.
 
+## Sol yan ve fener mili arkası fotoğraf denetimi (23.12.2026)
+
+Kaynak: sahibinin gönderdiği 7 fotoğraf (FOTO 22–28). Biçim ve dizilim fotoğraftan, milimetreler kayış, silindir ve kapı oranından çıkarıldı.
+
+| Konu | Fotoğrafta | Önceki model | Şimdi |
+|---|---|---|---|
+| Fener mili kutusu | Siyah, kaburgalı, üst köşeleri pahlı döküm | Gri, düz kutu; 470 mm | Siyah, 6 kaburga; 310 mm |
+| Kayış | Kasnağın dişleri kayış kenarında görünür | Poly-V, muhafazalı | Triger kayış ve dişli kasnak; muhafaza kaldırıldı |
+| Fener motoru | Milin altında, kayışın sol tarafında | Kutunun arkasında, kayışın sağında | Fotoğraftaki yerinde; arka ucu panjur kutusunda |
+| Fren | Diskte kırmızı kaliper, yarıklı braket | Yoktu | Eklendi |
+| Enkoder | Kasnağın önünde ince halka ve iki cıvatalı kafa | Yoktu | Eklendi |
+| Silindir | Çelik gövde, kanatlı dağıtıcı, sızıntı kutusu, iki saydam hortum | Tek küçük dağıtıcı | Dört ayrı parça ve hortumlar |
+| Çekme borusu | Sol kapıdaki açıklıktan dışarı çıkar | Kapının 32 mm dışında bitiyordu | 85 mm taşar |
+| Ön sol kapı | Tabana kadar iner, panjur kutusu üstündedir | Kısa kapı, 300 x 330 kutu | 1292 mm kapı, 390 x 420 kutu |
+| Yakalayıcı | AirTAC silindir, iki sensör, iki kılavuz mil | Siyah tek gövde | Eklendi |
+| Hava valfleri | Dışta 4V210-08; arka kapının ardında ikinci valf | Yalnız dıştaki | İkisi de var |
+| Bant geçişi | Paslanmaz flanş, büyük motor kutusu, kırmızı şalter | Flanş yok, yeşil şalter | Düzeltildi |
+| Hava tabancası | Bant ucunun yanında | Yalnız spiral hortum | Eklendi |
+
+Varsayımlar: kaliperin görevi (C ekseninde mili kilitlemek) ve basınç kaynağı, dış valfin yakalayıcıyı sürmesi, iç valfin hava memesini açması, kalın siyah hortumun meme bloğunu beslemesi, saydam hortumların alt uçları ve motor kasnağının diş sayısı. Fren için benzetime işlev ya da M kodu eklenmedi.
+
+Dıştaki regülatörün göstergesi yaklaşık 0,48 MPa okur. Bu, yalnız yanındaki valfin ayarıdır; benzetimdeki 6 bar ana hat basıncı değiştirilmedi. Fotoğrafta camın arkasında görünen turuncu delikli yüzey eldiven yansıması sayıldı, modele alınmadı. Bakım kapağı fotoğraflarda takılı değildir; modelde takılı durur, sökülebilir.
+
+Kule 1 X = 225 ve Z = 235 strok sonlarında yeni parçalarla çakışma bulunmadı (ağ kesişimi hesabı).
