@@ -177,6 +177,15 @@ Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıka
 - Kule 1 strok sonlarında ağ kesişimi hesabıyla çakışma yok. 3B hava göstergesinin ibresi sabittir (0,48 MPa), arayüzdeki hava ayarını izlemez.
 - Diğer: hava tabancası, konveyör geçiş flanşı, kırmızı rocker, büyük konveyör motor kutusu, kumandada MANUAL LED'i mavi.
 
+## Tam kontrol noktası (2026-12-23, bağlam %90)
+
+- **Biten ve yayında (`main` = `de77539`):** sol yan ve fener mili arkası (FOTO 22–28). CI başarılı, canlı site 1924 parçayla açılıyor. Ayrıntı üstteki bölümde ve `docs/DENETIM.md` son bölümünde.
+- **Bu turdaki hatalar ve çözümleri:** (1) Panjur kutusu Robust ekranına giriyordu; ekran 40 mm sola alındı (`feeder.ts` `hx`). (2) Kaliper kayışa ve silindire değiyordu; alt ayakları daraltıldı. (3) Hortumlar iskelet dikmesine giriyordu; sol dikme z 640'tan 585'e alındı. (4) `pk.flans` notsuzdu, `sokum.spec.ts:30` yakaladı.
+- **Sahibinin yeni isteği (sürüyor):** eksik kalanları tamamla ve ihtiyaç listesi PDF'ini yenile.
+  1. 3B hava göstergesinin ibresi `src/scene/labels.ts` içinde sabit çiziliyor (`A(4.8)`). Yapılacak: ibre `Snap.air` değerini izlesin, valf hattı ayarı 4,8 barla sınırlı kalsın (`min(air, 4.8)`).
+  2. `uretici-belgeleri/ihtiyac-listesi/ihtiyac.py` ve `bolum-analizi.md` (git dışı): parça sayıları, yanıtlanan maddeler ve yeni sorular (fren kaliperi, ikinci valf, kayış ve kasnak ölçüsü, sızıntı hortumları, bant süzdürmesi, iç duvar sıyırıcıları) işlenecek. PDF `pdf2.mjs` ile üretilir. Üretici firmaya gider: kişi, müşteri ve seri no yazılmaz.
+- **Sıradaki komut:** `git status`; sonra `grep -n "4.8" src/scene/labels.ts`, düzelt, `npx tsc --noEmit`, `npx vitest run`, `npm run build`, tarayıcı testleri, `main`e gönder. Ardından `ihtiyac.py`yi düzenleyip PDF'i yeniden üret.
+
 ## Sıradaki adım
 
 1. Sahibinden makinedeki `Pr3201` değerini öğren; 1 değilse `Machine.gtype` varsayılanını değiştir.
