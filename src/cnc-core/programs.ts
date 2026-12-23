@@ -361,7 +361,7 @@ M30
   },
   {
     id: 'flans', o: 'O5000', name: 'Delikli flanş', short: 'AISI 304 · Ø40 · C ve Y ekseni', level: 3, mat: 'inox304', shape: { kind: 'yuvarlak', d: 40 }, len: 14, boy: boy(14), z: z(14),
-    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme', 9: 'fr8', 10: 'm42', 11: 'k5', 13: 'punta', 14: 'm115', 15: 'dk8' }, desc: 'Eksenel canlı takımla 4×M5 delik, Y ekseni ile 36 mm karşılıklı düzlük ve Ø12 delik.',
+    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme', 12: 'fr8', 10: 'm42', 11: 'k5', 13: 'punta', 14: 'm115', 15: 'dk8' }, desc: 'Eksenel canlı takımla 4×M5 delik, Y ekseni ile 36 mm karşılıklı düzlük ve Ø12 delik.',
     learn: ['Eksenel canlı takım', 'G83 ve G84 delik çevrimleri', 'C ekseni ile bölme', 'Y ekseni ile düzlük frezeleme'],
     prog: `%
 O5000 (FLANS 4XM5  AISI 304 D40)
@@ -410,7 +410,7 @@ G40
 G00 X44.
 M05
 M01
-N6 T0909 (FREZE 8  DUZLUK 36)
+N6 T1212 (FREZE 8  DUZLUK 36)
 M19
 G97 S3000 M63
 G94

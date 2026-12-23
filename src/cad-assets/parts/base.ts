@@ -49,7 +49,7 @@ export default (): void => {
   };
   const hT = T1.railY - D;
   bed('yatak1', 'Kule 1 yatağı (Z1)', 960, hT, 520, [85, D + hT / 2, -340], 'Kule 1 Z raylarının oturduğu taşlanmış yatak.', [-440, -150, 150, 440], [-135, 135], [[-240, 0, 380, 160], [240, 0, 380, 160]], true);
-  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, 350], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], true);
+  bed('yatak2', 'Kule 2 yatağı (Z2)', 760, hT, 420, [380, D + hT / 2, T2.screwZ], 'Kule 2 Z raylarının oturduğu yatak. Talaş kanalının üstünden köprü gibi geçer.', [-340, 0, 340], [-108, 108], [[-180, 0, 300, 120], [180, 0, 300, 120]], true);
   const wH = HEAD.x1 - HEAD.x0;
   bed('yatakF', 'Fener mili kaidesi', wH + 30, 390, 400, [(HEAD.x0 + HEAD.x1) / 2, D + 195, 350], 'Fener mili kutusunu taşıyan kaide. Oturma yüzeyi eksen paralelliğini belirler.', [-210, 0, 210], [-184, 184], [[0, 0, 380, 280]]);
 
@@ -58,5 +58,4 @@ export default (): void => {
     const s = prism([[-205, 45], [-202, 45], [-120, -60], [120, -60], [202, 45], [205, 45], [205, 48], [200, 48], [118, -57], [-118, -57], [-200, 48], [-205, 48]], 1300);
     return tr(alongX(s), -650, 0, 0);
   }), need: ['yatak2'] });
-  void T2;
 };

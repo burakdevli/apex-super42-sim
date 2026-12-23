@@ -44,7 +44,7 @@ Her bilginin kaynağı etiketlidir:
 
 Föyde strok satırlarının ikinci grubu da "Kule 1" yazıyor. Y ekseni "-" olduğu ve motor tablosuyla örtüştüğü için ikinci grup **Kule 2** kabul edildi.
 
-**Sonuç:** Bu makinede döner taret (indexli disk kule) yok. "Magazin", iki lineer takım kulesindeki 17 sabit takım yuvasıdır: 4 torna + 4+4 canlı + 5 delik.
+**Sonuç:** Bu makinede döner taret (indexli disk kule) yok. "Magazin", iki lineer takım kulesindeki sabit takım yuvalarıdır. Föy 17 yuva sayar (4 torna + 4+4 canlı + 5 delik); sahibinin 23.12.2026 kabin içi fotoğraflarında torna bloğunda **5 kater** takılıdır. Simülatör 18 yuva kullanır.
 
 ## 2. Şartname notları (YAZIŞMA)
 
@@ -263,7 +263,7 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 
 ## 9. Fotoğraflarda olmayan bilgiler
 
-- Kabin içi: kulelerin yerleşimi, takım yuvası sırası, pens ve parça yakalayıcı. Fotoğraf yok.
+- Takım numarası ile yuva eşleşmesi. Gerçek programda `T3636` ($1) ve `T11` ($2) geçer; simülatörün T1–T18 sırası varsayımdır.
 - Robust ana sayfası üretici görselinden alındı; alt sayfaları bilinmiyor.
 - Makinenin `Pr3201` değeri (G kodu tipi) ve sürücü modeli. Makine ekranından okunur.
 - Makine üreticisinin M kodu ve MLC alarm listesi.
@@ -296,3 +296,16 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 | O7000 işi | Gresörlük burcu bu proje için tasarlandı; müşteri parçası değildir |
 | Toleransı yazılmamış ölçüler | ±0,10 mm |
 | Kesme verileri, bakım süreleri | Genel atölye değerleri |
+
+## Kabin içi fotoğraf denetimi (23.12.2026)
+
+Sahibinin 15 yeni fotoğrafından (kabin içi, net panel, etiketler) okunanlar ve modeldeki karşılığı:
+
+| Konu | Fotoğraf | Simülatör |
+|---|---|---|
+| Kule 1 dizilimi | Üstte bakır renkli 4+4 canlı kutu ve dik motor muhafazası, altta siyah kater bloğu | Aynı dizilim. Önceki model tersiydi |
+| Kule 1 aralıkları | Radyal 70, geçiş 113, kater 44 piksel oranı | 54, 87 ve 34 mm: 3×54 + 87 + 4×34 = 385 mm, föydeki Y stroku |
+| Kater sayısı | 5 | 5 (T1–T4 ve T18) |
+| Kule 2 | Sağ önde dik kolon, 5 takım alt alta, aynaya bakar | Aynı. X2 artık dikey; önceki modelde yataydı |
+| Kule 2 yuva aralığı | Ölçü yok, oran yaklaşık 50–53 mm | 50 mm (VARSAYIM): 4×50 = 200, strok 220 |
+| Kapaklar | Dik ve zeminde çatı biçimli teleskopik paslanmaz saclar | Kademeli kapaklar eksenle birlikte açılıp kapanır |

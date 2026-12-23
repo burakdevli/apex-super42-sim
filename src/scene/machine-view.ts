@@ -84,7 +84,7 @@ export class MachineView {
     const ag = m === 'tam' && this.s?.diag?.view === 'pens'; this.sleeveGhost = ag; // temas pensin icinde: pens de saydam
     for (const p of this.store.parts) {
       const g = p.def.g, id = this.store.owner(p).def.id; let v = 0;
-      if (m === 'kabin' || m === 'tam') { if (g === 'kabin' || g === 'konsol') v = kap; if (/^(k1koruk|k2koruk)$/.test(id)) v = m === 'tam' ? kap : 0; }
+      if (m === 'kabin' || m === 'tam') { if (g === 'kabin' || g === 'konsol') v = kap; if (/^k[12]koruk/.test(id)) v = m === 'tam' ? kap : 0; }
       if (m === 'besleyici' || m === 'tam') { if (g === 'robust' && !/^f\.(vkanal|itici|burc|fotosel|kilit|ray|hmi|kumanda|kizak|kayis)/.test(id)) v = kap; if (g === 'fener' && !/^(pens|cekmeborusu)$/.test(id)) v = 0.14; if (id === 'cekmeborusu') v = 0.3; if (ag && id === 'pens') v = 0.75; if (g === 'kabin') v = kap; }
       if (p.ghost !== v) { p.ghost = v; this.store.style(p); }
     }
@@ -93,7 +93,7 @@ export class MachineView {
   /** Kare islemi; hareket surerse true. */
   tick(dt: number, now: number): boolean {
     const s = this.s; if (!s) return false; const busy = this.particles(s, dt); if (this.live <= 0 && !busy && !this.moving(s)) return false; this.live--;
-    const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t2x', x2); this.n('t2z', z2);
+    const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
     // Gorsel mil acisi: ekran yenilemesiyle karismasin diye yuksek devirde sinirli
     if (s.rpm > 300 && !s.cax) this.ang += (s.dir || 1) * 0.62 * dt * 60; else this.ang = s.sA; this.n('mil', this.ang); this.n('fener.motor', this.ang * 1.4);
     if (s.lrpm > 300) this.lang += 0.71 * dt * 60; else this.lang = s.lA; for (let i = 5; i <= 12; i++) this.n(`ist${i}`, this.lang);
@@ -171,7 +171,7 @@ export class MachineView {
   /** Talas ve damla parcaciklari. */
   private particles(s: Snap, dt: number): boolean {
     const C = 130, D = 170, c0 = s.cut[0], c1 = s.cut[1], c = c0.on > c1.on ? c0 : c1, t1 = c === c0; let any = false;
-    if (c.on > 0) this.tip.set(FACE_X + c.x, AX.y + c.y, AX.z + (t1 ? -c.z : c.z));
+    if (c.on > 0) this.tip.set(FACE_X + c.x, AX.y + (t1 ? c.y : c.z), AX.z - (t1 ? c.z : 0)); // Kule 2'de X2 dikeydir
     if (c.on > 0 && Math.random() < dt * Math.min(46, 6 + c.on * 0.12)) { const pr = s.mat === 'pirinc', a = Math.random(); this.emit(this.cp, C, this.cn++, 11, [this.tip.x, this.tip.y, this.tip.z, 90 + a * 240, 240 - Math.random() * 520, (t1 ? -1 : 1) * (60 + Math.random() * 260), Math.random() * 6, Math.random() * 6, 0, pr ? 0.5 + a * 0.4 : 0.8 + a * 1.1, 0]); this.chips.setColorAt((this.cn - 1) % C, new Color(METAL[s.mat]).multiplyScalar(0.8 + a * 0.3)); this.chips.instanceColor!.needsUpdate = true; }
     let ch = false; for (let i = 0; i < C; i++) { const o = i * 11, p = this.cp; if (!p[o + 9]) continue; const rest = p[o + 10] > 0; if (rest && !s.tg.chip) { if (p[o + 10] < 2) p[o + 10] = 2; else continue; } ch = true;
       if (!rest) { p[o + 4] -= 9800 * dt * 0.55; p[o] += p[o + 3] * dt; p[o + 1] += p[o + 4] * dt; p[o + 2] += p[o + 5] * dt; p[o + 6] += dt * 9; p[o + 7] += dt * 7; if (p[o + 1] < 566 + (i % 9) * 3) { p[o + 1] = 566 + (i % 9) * 3; p[o + 10] = 1; } } else { p[o] += 42 * s.tg.chip * dt; if (p[o] > 1050 || p[o] < -300) p[o + 9] = 0; }

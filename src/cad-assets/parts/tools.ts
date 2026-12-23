@@ -86,7 +86,7 @@ const rotary = (t: ToolDef): Body[] => {
 
 export default (): void => {
   const g = 'takim';
-  group({ id: g, name: 'Kesici takımlar', dir: [0, 1, 0], dist: 0, note: '17 yuva: 4 kater, 8 canlı takım, 5 delik takımı.' });
+  group({ id: g, name: 'Kesici takımlar', dir: [0, 1, 0], dist: 0, note: '18 yuva: 5 kater, 8 canlı takım, 5 delik takımı.' });
   // Takim arabasi (fotograftaki celik tezgah arabasi)
   const W = 640, dp = 420, H = 860, c: V3 = [CART.x, 0, CART.z];
   part({ id: 'araba.tabla', name: 'Takım arabası tablası', g, node: 'makine', mat: 'siyah', pos: [c[0], H - 30, c[2]], src: 'FOTO', dir: [0, 1, 0], dist: 100, note: 'Takılı olmayan takımlar burada bekler.', geo: geo('arabatabla', () => cut(box(W, 40, dp, { rv: 8, f: 2 }), tr(box(W - 12, 34, dp - 12), 0, 6, 0))) });

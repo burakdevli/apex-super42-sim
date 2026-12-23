@@ -72,7 +72,7 @@ export class Machine {
     if (s.kind === 'torna') return { x: 0, y: s.o[1], z: 0 };
     if (s.kind === 'radyal') return { x: -(LIVE.boxFront + LIVE.nose + e.x), y: s.o[1], z: LIVE.radialX + e.z };
     if (s.kind === 'eksenel') return { x: -LIVE.axialZ, y: s.o[1], z: LIVE.boxX0 - LIVE.nose - L };
-    return { x: s.o[2] + (t?.type === 'delikkater' ? t.min! / 2 - 0.2 : 0), y: 0, z: T2_FRONT - L };
+    return { x: s.o[1] + (t?.type === 'delikkater' ? t.min! / 2 - 0.2 : 0), y: 0, z: T2_FRONT - L };
   }
   resetOffsets(): void { this.offsets = Array.from({ length: 32 }, () => ({ x: 0, y: 0, z: 0, r: 0, tip: 3, wx: 0, wz: 0 })); for (const s of STATIONS) this.touchOff(s.no); }
   /** Takim olcme: geometri ofsetini gercek uc konumundan yazar, asinmayi sifirlar. */
@@ -255,7 +255,7 @@ export class Machine {
         case 'wcs': c.wcs = s.i; break;
         case 'smax': this.sp.max = Math.min(5000, s.v); break;
         case 's': { c.s = s.v; c.css = s.css; if (!s.css) { if (this.lastSp === 'S2') { if (this.lv.cmd) this.lv.cmd = Math.min(5000, s.v); } else if (this.sp.cmd) this.sp.cmd = Math.min(5000, s.v); } break; }
-        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COR-125', `T${s.t} yuvası yok (1–17)`); if (this.dual && st.tower !== c.id) throw new GErr(s.line, 'MLC-107', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
+        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COR-125', `T${s.t} yuvası yok (1–18)`); if (this.dual && st.tower !== c.id) throw new GErr(s.line, 'MLC-107', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
         case 'home': { const t = c.tower, line = s.line; if (s.ax.includes('X')) c.q.push(() => this.motion({ [`x${t}`]: HOME[`x${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Z')) c.q.push(() => this.motion({ [`z${t}`]: HOME[`z${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Y') && t === 1) c.q.push(() => this.motion({ y1: HOME.y1 }, { rapid: true, line })); return this.pump(c); }
         case 'stop': if (!s.opt || this.tg.optstop) c.st = 'dur'; break;
         case 'm': this.mcode(c, s.c, s.p, s.line); break;
@@ -419,7 +419,7 @@ export class Machine {
   /** Kesen uclarin en yakin Z'si: cubuk surmede engel. */
   private blockZ(): number { let z = 1e9; for (const t of [1, 2] as const) for (const n of this.aligned(t)) { const g = this.tip(n), x = (t === 1 ? this.ax.x1 : this.ax.x2) + g.x, tl = this.toolAt(n); if (Math.abs(x) - (t === 2 ? (tl?.d ?? 0) / 2 : 0) < this.feeder.r) z = Math.min(z, (t === 1 ? this.ax.z1 : this.ax.z2) + g.z); } return z; }
   /** Eksene hizali takim. */
-  aligned(t: 1 | 2): number[] { return STATIONS.filter(s => s.tower === t && this.slots[s.no] && (t === 1 ? Math.abs(this.ax.y1 + s.o[1]) < (s.kind === 'torna' ? 12 : 29) : Math.abs(this.ax.x2 + s.o[2]) < 14)).map(s => s.no); }
+  aligned(t: 1 | 2): number[] { return STATIONS.filter(s => s.tower === t && this.slots[s.no] && (t === 1 ? Math.abs(this.ax.y1 + s.o[1]) < (s.kind === 'torna' ? 12 : 29) : Math.abs(this.ax.x2 + s.o[1]) < 14)).map(s => s.no); }
   /** Kule basina son torna ucu konumu: ayni yuva ve ayni cubuk konumunda iki adim arasi supurulur. */
   private last: ({ n: number; z0: number; t: number; x: number; s: number } | null)[] = [null, null];
   private sweep(t: 1 | 2, n: number, x: number, s: number): { x: number; s: number } | undefined { const p = this.last[t - 1]; this.last[t - 1] = { n, z0: this.z0, t: this.time, x, s }; return p && p.n === n && p.z0 === this.z0 && this.time - p.t < 0.03 && Math.hypot(p.x - x, p.s - s) < 3 ? p : undefined; }
@@ -471,10 +471,17 @@ export class Machine {
   private crash(): void {
     const a = this.ax; if (this.lastCrash && Math.abs(a.x1 - this.lastCrash[0]) + Math.abs(a.z1 - this.lastCrash[1]) + Math.abs(a.x2 - this.lastCrash[2]) + Math.abs(a.z2 - this.lastCrash[3]) < 0.02) return;
     const B1: number[][] = [], z1 = a.z1, zf = -a.x1, y = a.y1; // z ekseni: fener mili ekseni = 0
-    B1.push([z1 - 6, z1 + 62, y + 39, y + 223, zf - 190, zf - 38], [z1 + LIVE.boxX0, z1 + LIVE.boxX0 + 295, y - 230, y + 25, zf - 195, zf - 65]);
-    for (const s of STATIONS) { if (s.kind === 'radyal') { const t = this.toolAt(s.no), e = t ? t.L : 0; if (t?.type === 'aci') { const q = reach(t); B1.push([z1 + LIVE.radialX + q.z - 3, z1 + LIVE.radialX + 21, y + s.o[1] - 23, y + s.o[1] + 23, zf - 25, zf - 25 + q.x]); } B1.push([z1 + LIVE.radialX - 21, z1 + LIVE.radialX + 21, y + s.o[1] - 21, y + s.o[1] + 21, zf - 65, zf - 25]); if (e && t!.type !== 'aci') B1.push([z1 + LIVE.radialX - t!.d / 2, z1 + LIVE.radialX + t!.d / 2, y + s.o[1] - t!.d / 2, y + s.o[1] + t!.d / 2, zf - 25, zf - 25 + e]); } if (s.kind === 'torna' && this.slots[s.no]) B1.push([z1 + 0.5, z1 + 24, y + s.o[1] - 20, y + s.o[1], zf - 38, zf - 1]); }
-    const z2 = a.z2, x2 = a.x2, B2: number[][] = [[z2 + 80, z2 + 180, -40, 40, x2 - 107, x2 + 107], [z2 + 110, z2 + 200, -238, -40, x2 - 100, x2 + 100]];
-    for (const s of STATIONS) if (s.kind === 'delik') { const t = this.toolAt(s.no); if (t) B2.push([z2 + 80 - t.L, z2 + 80, -t.d / 2, t.d / 2, x2 + s.o[2] - t.d / 2, x2 + s.o[2] + t.d / 2]); }
+    // Kule 1: torna blogu (on govde ve arka flans), canli kutu
+    B1.push([z1 + 1, z1 + 47, y - 218, y - 30, zf - 190, zf - 38], [z1 + 47, z1 + 88, y - 206, y - 27, zf - 190, zf - 150], [z1 + LIVE.boxX0, z1 + LIVE.boxX0 + 147, y - 25, y + 270, zf - 195, zf - 65]);
+    for (const s of STATIONS) {
+      const t = this.toolAt(s.no), e = t ? t.L : 0, Y = y + s.o[1];
+      if (s.kind === 'radyal') { if (t?.type === 'aci') { const q = reach(t); B1.push([z1 + LIVE.radialX + q.z - 3, z1 + LIVE.radialX + 21, Y - 23, Y + 23, zf - 25, zf - 25 + q.x]); } B1.push([z1 + LIVE.radialX - 21, z1 + LIVE.radialX + 21, Y - 21, Y + 21, zf - 65, zf - 25]); if (e && t!.type !== 'aci') B1.push([z1 + LIVE.radialX - t!.d / 2, z1 + LIVE.radialX + t!.d / 2, Y - t!.d / 2, Y + t!.d / 2, zf - 25, zf - 25 + e]); }
+      if (s.kind === 'eksenel') { const x0 = z1 + LIVE.boxX0 - LIVE.nose; B1.push([x0, z1 + LIVE.boxX0, Y - 21, Y + 21, zf + LIVE.axialZ - 21, zf + LIVE.axialZ + 21]); if (e) B1.push([x0 - e, x0, Y - t!.d / 2, Y + t!.d / 2, zf + LIVE.axialZ - t!.d / 2, zf + LIVE.axialZ + t!.d / 2]); }
+      if (s.kind === 'torna' && this.slots[s.no]) B1.push([z1 + 0.5, z1 + 24, Y - 20, Y, zf - 38, zf - 1]);
+    }
+    // Kule 2: takim blogu, one uzanan plaka ve kolon (hepsi eksenin operator tarafinda)
+    const z2 = a.z2, x2 = a.x2, B2: number[][] = [[z2 + 80, z2 + 152, x2 - 130, x2 + 130, -28, 28], [z2 + 120, z2 + 180, x2 - 205, x2 + 170, 28, 298]];
+    for (const s of STATIONS) if (s.kind === 'delik') { const t = this.toolAt(s.no), Y = x2 + s.o[1]; if (t) B2.push([z2 + 80 - t.L, z2 + 80, Y - t.d / 2, Y + t.d / 2, -t.d / 2, t.d / 2]); }
     for (const p of B1) for (const q of B2) if (p[0] < q[1] && q[0] < p[1] && p[2] < q[3] && q[2] < p[3] && p[4] < q[5] && q[4] < p[5]) { this.lastCrash = [a.x1, a.z1, a.x2, a.z2]; this.stopAll(); this.alarm('MOT-023', 'Kule 1 ile Kule 2 çarpıştı', 'RESET basın, kuleleri T.H.OUT ile ayırın. Programda G04.1 P bekleme kodu kullanın.', true, 'AL-521'); return; }
     // Pens aynasi: burun R56, konik gecis, govde R75
     const hit = (b: number[]): boolean => { if (b[0] > -0.2) return false; const R = b[0] > -34 ? 57 : b[0] > -54 ? 62 + (-34 - b[0]) * 0.65 : 75, cy = Math.max(b[2], Math.min(0, b[3])), cz = Math.max(b[4], Math.min(0, b[5])); return Math.hypot(cy, cz) < R; };

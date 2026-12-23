@@ -74,6 +74,17 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
   6. Panel: fotoğraf 04 ile karşılaştır (tuş renkleri, Monitor sayfası, F tuşu yazıları). Yağlama pompası bilgileri (BE2232-210X, 30 dakikada 15–20 s, ISO VG32) derse ve parça notuna girer.
   7. `docs/DENETIM.md` güncellenir; birim, e2e ve performans testleri çalışır; gönderilir; canlı site kontrol edilir.
 
+- **Verilen kararlar (fotoğraflar büyütülerek ölçüldü):**
+  - Kule 1 ekseni değişmez: X1 derinlik, Y1 dikeydir (strok 385 yalnız dikeye uyar). Nottaki "X1 dikey" ifadesi yanlıştı. Yalnız dizilim değişir: canlı kutu üstte, torna bloğu altta, motor kutunun üstünde dik.
+  - Oran ölçümü: radyal aralık 54, alt radyal ile üst kater arası 87, kater aralığı 34 mm. Toplam 3×54 + 87 + 4×34 = 162 + 87 + 136 = 385, strokla aynı.
+  - Torna bloğunda **5 kater** var. Beşinci yuva T18 oldu; T1–T17 kaymadı. Gerçek numaralar bilinmiyor (gerçek programda `T3636` ve `T11` geçiyor), sahibine sorulacak.
+  - Kule 2: `t2x` düğümü dünya Y yönünde hareket eder, istasyonlar `o[1]` ile dizilir. Etkilenen yerler: `machine.ts` (`tip`, `aligned`, `crash`), `machine-view.ts` kesme noktası, `tools.ts`, `lab.ts` `NODE`, "1–17" ve "17 yuva" yazıları.
+  - Parça kimlikleri korunur: `kater`, `canlikutu`, `cmotor`, `k1koruk`, `k2koruk`, `delikblok`.
+  - Sıra: istasyonlar + kuleler + `machine.ts` + görünüm, `npm run assets`, tip denetimi, iş/arıza testleri, `scripts/shot.ts` ile fotoğraf karşılaştırması; sonra kabin, etiket, panel.
+
+- **Durum:** Kuleler bitti (adım 1–3): istasyonlar, `tower1.ts`, `tower2.ts`, `tip/aligned/crash`, teleskopik kapak düğümleri (`t1k1–3`, `t2k1`, `t2k3`, `t2k4`), ders ve `docs/DENETIM.md`. Birim testler 92/92. Flanş işinde freze T09 yerine T12 yuvasında (en üst yuva Y strokunun sınırında, ±22 mm kayamaz).
+- **Sıradaki:** adım 4 (kabin: `periph.ts` meme.blok ve nozzle, `yk.*` yakalayıcı, `enclosure.ts` lamba, sarkan spiral kılıflar), sonra 5–7. Kontrol görüntüsü: `npx vite --port 5173`, `node scripts/shot.ts <çıktı> "0.05,1.35,1.85,0.05,1.13,0.35"`.
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.

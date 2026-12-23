@@ -4,13 +4,13 @@ import { alongX, box, comp, cut, cyl, fuse, hexPrism, plate, poly, prism, rev, r
 import { hexBolt, panHead, shc } from './hardware.ts';
 import { bolts, geo, part } from './registry.ts';
 
-export type Axis = 'x' | 'y' | 'z';
-/** Yerel X boyunca cizilen birimi eksene cevirir. 'y' icin tasiyici yuzeyi +Z'ye bakar. */
-export const AX_ROT: Record<Axis, V3> = { x: [0, 0, 0], z: [0, -90, 0], y: [0, 90, 90] };
+export type Axis = 'x' | 'y' | 'z' | 'v';
+/** Yerel X boyunca cizilen birimi eksene cevirir. Dikey eksenlerde tasiyici yuzeyi 'y' icin +Z'ye, 'v' icin -X'e bakar. */
+export const AX_ROT: Record<Axis, V3> = { x: [0, 0, 0], z: [0, -90, 0], y: [0, 90, 90], v: [0, 0, 90] };
 /** Yerel (u, v, w) -> dugum uzayi. */
 export const mapAxis = (a: Axis, o: V3, u: number, v: number, w: number): V3 =>
-  a === 'x' ? [o[0] + u, o[1] + v, o[2] + w] : a === 'z' ? [o[0] - w, o[1] + v, o[2] + u] : [o[0] + w, o[1] + u, o[2] + v];
-const up = (a: Axis): V3 => (a === 'y' ? [0, 0, 1] : [0, 1, 0]);
+  a === 'x' ? [o[0] + u, o[1] + v, o[2] + w] : a === 'v' ? [o[0] - v, o[1] + u, o[2] + w] : a === 'z' ? [o[0] - w, o[1] + v, o[2] + u] : [o[0] + w, o[1] + u, o[2] + v];
+const up = (a: Axis): V3 => (a === 'y' ? [0, 0, 1] : a === 'v' ? [-1, 0, 0] : [0, 1, 0]);
 
 interface RailOpt { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; gap: number; car: number[]; carGap: number; src?: Src }
 
@@ -76,10 +76,10 @@ export const servoGeo = (f: number, len: number): { body: string; cap: string; c
   shaft: geo(`servomil${f}`, () => tr(alongX(cyl(f > 120 ? 24 : 19, 52, 1.5)), -52, 0, 0)),
 });
 
-export const servo = (o: { id: string; name: string; g: string; node: string; f: number; len: number; pos: V3; rot: V3; dir: V3; up?: V3; note: string; src?: Src }): void => {
+export const servo = (o: { id: string; name: string; g: string; node: string; f: number; len: number; pos: V3; rot: V3; dir: V3; need?: string[]; note: string; src?: Src }): void => {
   const m = servoGeo(o.f, o.len);
   const p = { g: o.g, node: o.node, rot: o.rot };
-  part({ ...p, id: o.id, name: o.name, mat: 'siyah', geo: m.body, pos: o.pos, dir: o.dir, dist: 260, note: o.note, src: o.src ?? 'FOY' });
+  part({ ...p, id: o.id, name: o.name, mat: 'siyah', geo: m.body, pos: o.pos, dir: o.dir, dist: 260, need: o.need, note: o.note, src: o.src ?? 'FOY' });
   part({ ...p, id: o.id + '.kapak', name: 'Enkoder kapağı', mat: 'plastik', geo: m.cap, pos: o.pos, of: o.id });
   part({ ...p, id: o.id + '.mil', name: 'Motor mili', mat: 'taslanmis', geo: m.shaft, pos: o.pos, of: o.id });
   // Konnektorler govdenin yerel +Y yuzunde
@@ -102,7 +102,7 @@ export const eul = (e: V3, v: V3): V3 => {
 };
 
 /** Vidali mil takimi: mil, somun, iki yatak, kaplin. at: mil ekseni orta noktasi. motor yonu +u veya -u. */
-export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string }; base: number; cover?: string }): void => {
+export const ballScrew = (o: { id: string; name: string; g: string; node: string; mov: string; axis: Axis; at: V3; len: number; nutU: number; side: 1 | -1; motor: { f: number; len: number; name: string; note: string; rot?: V3 }; base: number; cover?: string }): void => {
   const R = AX_ROT[o.axis], U = up(o.axis), L = o.len, d = 32;
   const gs = geo(`vidalimil${L}`, () => {
     // Bilya yuvalari halka kanal olarak modellenir (hatve 10 mm)
@@ -137,7 +137,7 @@ export const ballScrew = (o: { id: string; name: string; g: string; node: string
   const gm = geo(`motorbraket${o.motor.f}`, () => cut(fuse(box(96, o.motor.f + 6, o.motor.f + 6, { f: 3 }), tr(box(96, 18, o.motor.f + 60, { f: 2 }), 0, -o.motor.f / 2 + 6, 0)), box(100, o.motor.f - 26, o.motor.f - 26), tr(box(56, 70, o.motor.f + 20, { f: 3 }), 0, o.motor.f / 2, 0)));
   part({ ...p, id: o.id + '.braket', name: `${o.name} motor braketi`, mat: 'dokum', geo: gm, pos: mapAxis(o.axis, o.at, o.side * (L / 2 + 84), 0, 0), dir: U, dist: 120, need: [o.id + '.motor'] });
   const mu = o.side * (L / 2 + 132);
-  const rotS: V3 = o.side > 0 ? R : o.axis === 'x' ? [0, 180, 0] : o.axis === 'z' ? [0, 90, 0] : [0, -90, -90];
+  const rotS: V3 = o.motor.rot ?? (o.side > 0 ? R : o.axis === 'x' ? [0, 180, 0] : o.axis === 'z' ? [0, 90, 0] : [0, -90, -90]);
   const dir: V3 = o.axis === 'x' ? [o.side, 0, 0] : o.axis === 'z' ? [0, 0, o.side] : [0, o.side, 0];
   servo({ id: o.id + '.motor', name: o.motor.name, g: o.g, node: o.node, f: o.motor.f, len: o.motor.len, pos: mapAxis(o.axis, o.at, mu, 0, 0), rot: rotS, dir, note: o.motor.note });
   void o.base;

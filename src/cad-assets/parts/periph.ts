@@ -102,7 +102,7 @@ export default (): void => {
   part({ id: 'yag.kapak', name: 'Kırmızı dolum kapağı', g, node: n, mat: 'kirmizi', src: 'FOTO', pos: [-760, 710, -1040], of: 'yag.pompa', geo: geo('yagkapak', () => up(cyl(44, 24, 3))) });
   part({ id: 'yag.gosterge', name: 'Yağ basınç göstergesi', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-880, 726, -1040], rot: [0, 180, 0], of: 'yag.pompa', geo: geo('yaggosterge', () => fuse(cyl(44, 22, 3), tr(up(cyl(12, 40)), 0, -36, 10))) });
   line('h.yag', g, 'Yağlama hattı', 'seffaf', 8, [[-820, 700, -1010], [-820, 760, -960], [-600, 700, -700], [-300, 690, -540], [-40, 720, -440], [30, 790, -340]], { of: 'yag.pompa', sides: 8 });
-  part({ id: 'yag.dagitici', name: 'Yağ dağıtıcı bloğu', g, node: 't1z', mat: 'pirinc', src: 'VARSAYIM', pos: [150, 800, -290], dir: X, dist: 120, note: 'Dozaj nipelleri tıkanırsa bir ray kuru kalır.', geo: geo('yagdagitici', () => fuse(box(20, 24, 120, { f: 2 }), ...[-44, -22, 0, 22, 44].map(z => tr(alongX(cyl(9, 20, 1)), 8, 0, z)))) });
+  part({ id: 'yag.dagitici', name: 'Yağ dağıtıcı bloğu', g, node: 't1z', mat: 'pirinc', src: 'VARSAYIM', pos: [90, 800, -290], dir: X, dist: 120, note: 'Dozaj nipelleri tıkanırsa bir ray kuru kalır.', geo: geo('yagdagitici', () => fuse(box(20, 24, 120, { f: 2 }), ...[-44, -22, 0, 22, 44].map(z => tr(alongX(cyl(9, 20, 1)), 8, 0, z)))) });
 
   // ---- Pnomatik
   g = 'pnomatik';

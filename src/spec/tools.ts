@@ -46,7 +46,7 @@ export const TOOLS: ToolDef[] = [
 ];
 export const TOOL = new Map(TOOLS.map(t => [t.id, t]));
 /** Fabrika cikis dizilimi: yuva no -> takim. */
-export const DEFAULT_SLOTS: Record<number, string | null> = { 1: 'cnmg', 2: 'vbmt', 3: 'vkanal', 4: 'kesme', 5: 'fr10r2', 6: 'm42', 7: 'k5', 8: null, 9: 'fr8', 10: null, 11: null, 12: null, 13: 'punta', 14: 'm115', 15: 'dk8', 16: 'm85', 17: null };
+export const DEFAULT_SLOTS: Record<number, string | null> = { 1: 'cnmg', 2: 'vbmt', 3: 'vkanal', 4: 'kesme', 5: 'fr10r2', 6: 'm42', 7: 'k5', 8: null, 9: null, 10: null, 11: null, 12: 'fr8', 13: 'punta', 14: 'm115', 15: 'dk8', 16: 'm85', 17: null, 18: null };
 export const defaultEr = (): Record<number, number> => Object.fromEntries(Object.entries(DEFAULT_SLOTS).filter(([, t]) => t && needsEr(TOOL.get(t)!)).map(([n, t]) => [+n, erFor(TOOL.get(t!)!)]));
 /** Takim arabasi rafi. */
 export const RACK = { x: -1270, y: 862, z: 1560, dx: 60, dz: 92, cols: 10 } as const;

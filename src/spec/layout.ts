@@ -6,10 +6,10 @@ export const AX = { y: 1150, z: 350 } as const;
 /** Pens on yuzeyi: torna Z sifirinin makine karsiligi. */
 export const FACE_X = -170;
 export const HEAD = { x0: -760, x1: -290 } as const;
-/** Kule 1: canli takim kutusu + 4 torna kateri. Strok FOY: Y385 X225 Z235. */
+/** Kule 1: canli takim kutusu + 5 torna kateri. Strok FOY: Y385 X225 Z235. */
 export const T1 = { strokeX: 225, strokeY: 385, strokeZ: 235, railY: 700, railZ: [-150, -530], railX: [-360, 530], screwZ: -340 } as const;
-/** Kule 2: 5 delik takimi. Strok FOY: X220 Z350. */
-export const T2 = { strokeX: 220, strokeZ: 350, railY: 700, railZ: [205, 495], railX: [20, 720], screwZ: 350 } as const;
+/** Kule 2: 5 delik takimi, sag onde dik kolon (FOTO). X2 dikeydir. Strok FOY: X220 Z350. */
+export const T2 = { strokeX: 220, strokeZ: 350, railY: 700, railZ: [355, 645], railX: [20, 720], screwZ: 500 } as const;
 /** Robust besleyici govdesi, x yonunde. */
 export const FEED = { x0: -3420, x1: -1120, slide: 500 } as const;
 export const BAR_LEN = 750;
