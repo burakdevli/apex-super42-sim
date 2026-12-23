@@ -184,6 +184,13 @@ Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıka
 - PDF üretimi: `python ihtiyac.py <scratchpad>/kota/ihtiyac.html`, sonra `node pdf2.mjs`. Sayılar elle yazılıdır; model değişirse yeniden sayılmalı.
 - Önceki turun hataları: panjur kutusu Robust ekranına giriyordu (ekran 40 mm sola alındı); kaliper kayışa değiyordu (ayakları daraltıldı); hortumlar iskelet dikmesine giriyordu (dikme z 640'tan 585'e alındı); `pk.flans` notsuzdu.
 
+## Metin çelişkileri giderildi (2026-12-23)
+
+- 13 konu düzeltildi; liste `docs/DENETIM.md` son bölümünde. Sayısal tek davranış değişikliği: sistem basıncının başlangıcı 32 yerine 30 bar (`machine.ts`, `sim.ts`).
+- `academy.test.ts` içine iki test eklendi: ders kodları ve sınırları simülatörle aynı mı; `M01` duruşunda STOP, kapı ve Cycle Start sırası çalışıyor mu. Birim testleri 98/98.
+- İhtiyaç listesi PDF'inde bu konuları anlatan 5 satır yenilendi.
+- Açık: sistem basıncı pens basıncının altına indirilince pens göstergesi düşmüyor (`machine.ts`, `pt = setPress`). `M98 P9001`, `T3636` ve `$2` içinde `T11` üretici bilgisi bekliyor.
+
 ## Sıradaki adım
 
 1. Sahibinden makinedeki `Pr3201` değerini öğren; 1 değilse `Machine.gtype` varsayılanını değiştir.

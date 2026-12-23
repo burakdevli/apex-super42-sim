@@ -169,7 +169,7 @@ Fotoğraf anında yanan LED'ler: `CW`, `BFC`, `AUTO`, `CHIP CW`, `CLAMP`.
 
 ## 5. Hidrolik göstergeler (FOTO)
 
-İki adet 0–70 bar (0–7 MPa) gliserinli gösterge. Mavi bölge 0–40, sarı 40–50, kırmızı 50–70 bar. İkisi de yaklaşık 30 bar gösteriyor. Her birinin altında bir ayar kolu var. Hangi göstergenin hangi devre olduğu fotoğrafta yazmıyor.
+İki adet 0–70 bar (0–7 MPa) gliserinli gösterge. Mavi bölge 0–40, sarı 40–50, kırmızı 50–70 bar. İkisi de yaklaşık 28–29 bar gösteriyor; benzetimde ikisi de 30 bardır. Her birinin altında bir ayar kolu var. Hangi göstergenin hangi devre olduğu fotoğrafta yazmıyor.
 
 ## 6. Robust 80 çubuk sürücü
 
@@ -370,3 +370,23 @@ Varsayımlar: kaliperin görevi (C ekseninde mili kilitlemek) ve basınç kayna�
 Dıştaki regülatörün göstergesi yaklaşık 0,48 MPa okur. Bu, yalnız yanındaki valfin ayarıdır; benzetimdeki 6 bar ana hat basıncı değiştirilmedi. İbre hava ayarını izler: ana hat 4,8 barın altına inerse gösterge de düşer, üstünde 0,48 MPa'da kalır. Fotoğrafta camın arkasında görünen turuncu delikli yüzey eldiven yansıması sayıldı, modele alınmadı. Bakım kapağı fotoğraflarda takılı değildir; modelde takılı durur, sökülebilir.
 
 Kule 1 X = 225 ve Z = 235 strok sonlarında yeni parçalarla çakışma bulunmadı (ağ kesişimi hesabı).
+
+## Metin çelişkilerinin giderilmesi (23.12.2026)
+
+| Konu | Önce | Şimdi | Dayanak |
+|---|---|---|---|
+| Gövde malzemesi | Aynı kartta GG30 ve GGG40 | Dökme demir; GG30 varsayım olarak yazılı | Belge yok |
+| Sistem basıncı | 32 bar | 30 bar, pens ile aynı | Göstergelerin fotoğrafı |
+| `M19` | Bir derste C ekseni, bir derste mil konumlama | Mili C0 açısına getirir ve C eksenini bağlar; `M20` çözer | Konumlama kılavuzdan, C bağlantısı simülatör kabulü |
+| Canlı milin ters dönüşü | Eğik diş örneğinde `M14` | `M64` | Simülatör ve kılavuz |
+| Dikey eksenler | Yalnız Y1 | Y1 ve X2 | Makine fotoğrafı |
+| Pano kliması filtresi | Aylık | Haftalık | Klima etiketi |
+| Açılıştaki I düğmesi | "Beyaz I"; panoda iki beyaz I var | Sol altta, el çarkının altındaki I | Pano fotoğrafı |
+| Pano sıcaklığı | 45 °C'de alarm denip 50 °C yazılıyordu | 50 uyarı, 62 duruş, RESET için 45 altı | Simülatör kabulü |
+| `B-Stop` | Mil döner, kapı açılmaz; ama `M01` ölçü için denirdi | STOP ile mil durdurulur, kapı açılır | Simülatör davranışı |
+| Bor yağı | Bir yerde yanıcı yağ, bir yerde %8–10 karışım | Su ile karışım; kalıntı, buhar ve talaş yanabilir | Varsayım |
+| Kapı ve hava | Hava düşünce kapı yavaşlar denirdi | Cümle kaldırıldı; kapı hareketi havaya bağlı değil | Simülatör davranışı |
+| Hidrolik yağ soğutucusu | Var gibi yazılıydı | Bilinmediği yazıldı | Belge yok |
+| Acil duruş | Hidrolik pompadan söz edilmiyordu | Pompanın da durduğu yazıldı | Simülatör davranışı |
+
+Gerçek programdaki `M98 P9001`, `T3636` ve `$2` içinde `T11` hâlâ çalışmaz. Bunlar metin çelişkisi değildir; üreticinin alt programı ve takım tablosu gerekir.

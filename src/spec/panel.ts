@@ -31,7 +31,7 @@ const op = (id: string, bl: 'L' | 'R', c: number, r: number, t: string, ic: stri
 op('mpgsim', 'L', 0, 0, 'MPG SIM', 'sim', 'mavi', 'AUTO modda programı el çarkıyla adım adım yürütür'); op('sbk', 'L', 1, 0, 'SBK', 'sbk', 'mavi', 'Tek blok: her satır sonunda durur');
 op('optskip', 'L', 2, 0, 'OPT.SKIP', 'skip', 'mavi', '/ ile başlayan satırları atlar'); op('optstop', 'L', 3, 0, 'OPT.STOP', 'ostop', 'mavi', 'M01 satırında durur');
 op('spcw', 'L', 0, 1, 'CW', 'cw', 'yesil', 'Seçili mili saat yönünde döndürür (M03)'); op('spstop', 'L', 1, 1, 'STOP', 'spstop', 'beyaz', 'Seçili mili durdurur (M05)');
-op('spccw', 'L', 2, 1, 'CCW', 'ccw', 'yesil', 'Seçili mili ters döndürür (M04)'); op('spm19', 'L', 3, 1, 'SP.M19', 'm19', 'beyaz', 'Fener milini açısal konuma alır (M19), C ekseni hazırlanır');
+op('spccw', 'L', 2, 1, 'CCW', 'ccw', 'yesil', 'Seçili mili ters döndürür (M04)'); op('spm19', 'L', 3, 1, 'SP.M19', 'm19', 'beyaz', 'Fener milini C0 açısına konumlar ve C eksenini bağlar (M19); ikinci basış çözer (M20)');
 op('apf', 'L', 0, 2, 'APF', 'apf', 'beyaz', 'Elektrik kesintisinde takımı parçadan uzaklaştıran koruma'); op('bfc', 'L', 1, 2, 'BFC', 'bfc', 'beyaz', 'Çubuk sürücü bağlantısını açar veya kapatır');
 op('cont', 'L', 2, 2, 'CONT', 'cont', 'beyaz', 'Program sonunda baştan sürekli çalışma'); op('f2', 'L', 3, 2, 'F2', '', 'beyaz', 'Parça yakalayıcıyı elle açar ve kapatır');
 op('jyp', 'L', 0, 3, 'Y↑', '', 'bej', 'Y ekseni + yönü'); op('jxp', 'L', 1, 3, 'X↑', '', 'bej', 'X ekseni: takımı eksenden uzaklaştırır'); op('jcp', 'L', 2, 3, 'C⊂', '', 'bej', 'C ekseni + yönü'); op('f3', 'L', 3, 3, 'F3', '', 'beyaz', 'Hava üfleme (soğutma seçimi: hava)');

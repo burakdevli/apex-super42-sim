@@ -47,7 +47,7 @@ export const jobTask = (j: Job): Task => {
 const P = (id: string, t: string, init: Cmd[], steps: GStep[]): Task => ({ id, t, sec: 2, init, steps });
 const PANEL: Task[] = [
   P('acilis', 'Kontrolü açma ve referans', [{ k: 'job', id: 'pim' }, { k: 'key', id: 'poff', on: true }, { k: 'key', id: 'poff', on: false }], [
-    { t: 'Kontrol kapalı. Soldaki beyaz I düğmesine basın.', why: 'Önce ana şalter, sonra kontrol enerjisi açılır. Kapatırken sıra terstir.', hint: 'pon', tap: 'pon', view: 'pano', right: 'pano', ok: s => s.power },
+    { t: 'Kontrol kapalı. Sol altta, el çarkının altındaki I düğmesine basın.', why: 'Önce ana şalter, sonra kontrol enerjisi açılır. Kapatırken sıra terstir.', hint: 'pon', tap: 'pon', view: 'pano', right: 'pano', ok: s => s.power },
     { t: 'Eksen konumları bilinmiyor. HOME modunu seçin.', hint: 'home', tap: 'home', ok: s => s.mode === 'HOME' },
     { t: 'Önce X↑ ile Kule 1’i parçadan uzaklaştırın.', why: 'Önce X, sonra Z: takım parçanın veya aynanın içindeyse Z hareketi çarpma yapar.', hint: 'jxp', tap: 'jxp', ok: s => s.leds.includes('jxp') },
     { t: 'Y↑ ve Z→ ile Kule 1’in kalan eksenlerini referansa gönderin.', hint: 'jzp', tap: 'jyp,jzp', ok: s => s.leds.includes('jzp') && s.leds.includes('jyp') },

@@ -40,7 +40,7 @@ export class Sim implements Host {
   transfer(name: string): void { this.out.push({ transfer: { name, text: this.files.get(name) ?? '' } }); }
   /** Isi kurar: cubuk, takimlar, G54, program. keep: takimlari kullanici takar. */
   setJob(id: string, keep = false): void {
-    const j = JOB.get(id)!, m = this.m; m.reset(); m.sp.rpm = m.lv.rpm = 0; m.sp.cax = false; m.tg.catcher = false; m.caught = null; this.job = j; m.setupBar(j.shape, j.mat, j.boy, null); m.setSys = 32; m.nudgeHome();
+    const j = JOB.get(id)!, m = this.m; m.reset(); m.sp.rpm = m.lv.rpm = 0; m.sp.cax = false; m.tg.catcher = false; m.caught = null; this.job = j; m.setupBar(j.shape, j.mat, j.boy, null); m.setSys = 30; m.nudgeHome();
     if (!keep) { m.slots = { ...DEFAULT_SLOTS }; m.er = defaultEr(); for (const [s, t] of Object.entries(j.tools)) { m.slots[+s] = null; m.mount(+s, t); } } m.wear = {}; m.resetOffsets();
     m.wcs[0] = { x: 0, y: 0, z: j.z }; m.shift = { x: 0, z: 0 }; this.files.set(j.o, this.text(j)); this.open(j.o); m.partNo.made = 0; m.mode = 'AUTO'; this.hmi.load(j.o); this.hmi.go('monitor'); m.ver++;
   }

@@ -40,7 +40,7 @@ export class Machine {
   homed: Record<AxName, boolean> = { x1: true, y1: true, z1: true, x2: true, z2: true, c: true }; homing = new Set<AxName>();
   jog: Partial<Record<AxName, number>> = {}; jogT: Partial<Record<AxName, number>> = {}; rapidKey = false; mpgAx: AxName = 'x1';
   sp = { cmd: 0, rpm: 0, dir: 0, ang: 0, max: 5000, load: 0, cax: false }; lv = { cmd: 0, rpm: 0, dir: 0, ang: 0, load: 0 };
-  clampCmd = true; clamp = 1; press = 30; sysPress = 32; airP = 6; catcher = 0; tilt = 0; cabTemp = 27; oil = 24; coolantLvl = 78; chipFill = 0.1; lube = 82; /** Pano klimasi calisiyor. */ ac = true;
+  clampCmd = true; clamp = 1; press = 30; sysPress = 30; airP = 6; catcher = 0; tilt = 0; cabTemp = 27; oil = 24; coolantLvl = 78; chipFill = 0.1; lube = 82; /** Pano klimasi calisiyor. */ ac = true;
   slots: Record<number, string | null> = { ...DEFAULT_SLOTS }; wear: Record<string, number> = {}; broken: Record<string, boolean> = {};
   offsets: Offset[] = []; wcs: { x: number; y: number; z: number }[] = Array.from({ length: 6 }, () => ({ x: 0, y: 0, z: 33 })); shift = { x: 0, z: 0 };
   ch = [new Channel(1), new Channel(2)] as const;
@@ -400,7 +400,7 @@ export class Machine {
       if (this.coolantLvl < 15) this.alarm('MLC-054', 'Bor yağı seviyesi düşük', 'Soğutma tankını doldurun, sonra RESET basın.', false);
     }
   }
-  vol = 0; private cSync = false; private cHome = false; setPress = 30; setSys = 32; pensOk = 1; coverCmd = 0;
+  vol = 0; private cSync = false; private cHome = false; setPress = 30; setSys = 30; pensOk = 1; coverCmd = 0;
   private replay(): void { const h = this.hist[Math.min(this.hp, this.hist.length - 1)]; if (h) AXES.forEach((a, i) => { this.ax[a] = h[i]; }); }
   private runCh(c: Channel, dt: number): void {
     if (c.st !== 'calis' && !(c.st === 'dur' && c.mo)) return;

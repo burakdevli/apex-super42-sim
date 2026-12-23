@@ -13,7 +13,7 @@ export default (): void => {
   // Ana govde: talas teknesi kanali saga acik, on ve arkada dokum pencereleri
   part({
     id: 'taban', name: 'Dökme demir ana taban', g, node: n, mat: 'dokum', src: 'FOTO', pos: [-20, 325, -20], dir: [0, -1, 0], dist: 0,
-    note: 'GG30 dökme demir. Ortasındaki kanal talaşı ve soğutma sıvısını sağdaki konveyöre indirir.',
+    note: 'Dökme demir; GG30 sınıfı varsayımdır. Ortasındaki kanal talaşı ve soğutma sıvısını sağdaki konveyöre indirir.',
     geo: geo('taban', () => {
       let b = box(1900, 410, 1760, { rv: 30, f: 8 });
       b = cut(b, tr(box(1560, 330, 420, { rv: 40 }), 260, 60, 370));
