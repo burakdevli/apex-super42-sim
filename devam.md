@@ -61,6 +61,19 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Sınırları: ölçüm bir araç grubu geriden gelir. Oturum saatlerce boşta kalırsa Claude Code bağlamı %90'a varmadan da sıkıştırabilir (bir kez 207.709 tokende oldu); o durumda uyarı gelmez. Bu yüzden `devam.md` her alt adımın sonunda ve yarım iş bırakılırken de güncellenir.
 - Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
+### ŞU ANKİ İŞ: gerçek fotoğraflara göre düzeltme (2026-12-23, başladı)
+
+- İstek: sahibi 15 yeni fotoğraf verdi (kabin içi, net panel, etiketler). "Klasöre ekle, siteye eklenecekleri ekle, yanlışları düzelt."
+- Fotoğraflar kökte `FOTO_20261223_01`–`15` adıyla duruyor (repoya girmez). Bütün gözlemler ve etiket metinleri: `uretici-belgeleri/notlar/5-sahibin-fotograflari.md`. **İşe başlamadan bu notu ve fotoğraf 01–03'ü oku.**
+- Yapılacaklar, sırayla:
+  1. Kule 1 (`src/cad-assets/parts/tower1.ts`): bakır renkli 4+4 canlı takım kutusu üstte, motor muhafazası onun üstünde, torna kateri bloğu altta.
+  2. Kule 2 (`tower2.ts`): sağda dik kolon, X2 dikey, 5 delik takımı alt alta ve aynaya bakar; dik teleskopik kapaklar.
+  3. Bunlara bağlı her yer: takım ofsetleri ve takım yolu (`src/cnc-core`), çarpışma, kamera açıları, takım magazini, söküm sırası, dersler ("iki kule" dersi), testler.
+  4. Kabin: soğutma manifoldu (4 bakır boru, 2 sarı vana), LED lamba, yarıklı parça oluğu ve tampon, çatı biçimli Z2 kapakları, sarkan hortumlar.
+  5. Etiketler: kapıdaki üçlü, çubuk girişi, ana şalter, yağlama, pano kliması, Robust (metinler notta). Müşteri adı yazılmaz.
+  6. Panel: fotoğraf 04 ile karşılaştır (tuş renkleri, Monitor sayfası, F tuşu yazıları). Yağlama pompası bilgileri (BE2232-210X, 30 dakikada 15–20 s, ISO VG32) derse ve parça notuna girer.
+  7. `docs/DENETIM.md` güncellenir; birim, e2e ve performans testleri çalışır; gönderilir; canlı site kontrol edilir.
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.
