@@ -163,7 +163,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `src/ui-hud/shell.ts`: bölümler, kısayollar, 3B girdi. `section1/2/3.ts`, `dock.ts` (2B pano), `guide.ts` (rehber).
 - `src/academy-tr/lessons.ts` ve `tasks.ts`: müfredat ve görevler.
 
-## Sol yan ve fener mili arkası (FOTO 22–28, 2026-12-23, dal `sol-yan`; model bitti, testler ve birleştirme kaldı)
+## Sol yan ve fener mili arkası (FOTO 22–28, 2026-12-23, bitti)
 
 Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıkan farklar ve hedef ölçüler (mm):
 
@@ -173,6 +173,8 @@ Fotoğraflar kökte `FOTO_20261223_22`–`28` (git dışı). Fotoğraftan çıka
 - `arkayan1` z 140'a kadar uzar; `bolmearka` sacı (z 140, x -640..-302) mil bölmesini kule bölmesinden ayırır. Arka bölmenin sol yüzünde ikinci 4V210 valf var; hortumu kalın siyah bor yağı hortumuyla birlikte iç duvardaki meme bloğuna gider.
 - Yakalayıcı: AirTAC silindir, iki sensör, iki kılavuz mil. Dış yandaki 4V210-08 valfin iki çıkışı geçiş rakorlarından bu silindire gider.
 - Dış hava göstergesi yaklaşık 0,48 MPa okuyor (site 6 bar diyor).
+- Testler: birim 96/96; tarayıcı 62 testin 61'i ilk turda geçti, düşen not denetimi `pk.flans` notu eklenince geçti; hız 53,6–58 kare/s, en uzun kare 39,2 ms. Gerçek tablette denenmedi.
+- Kule 1 strok sonlarında ağ kesişimi hesabıyla çakışma yok. 3B hava göstergesinin ibresi sabittir (0,48 MPa), arayüzdeki hava ayarını izlemez.
 - Diğer: hava tabancası, konveyör geçiş flanşı, kırmızı rocker, büyük konveyör motor kutusu, kumandada MANUAL LED'i mavi.
 
 ## Sıradaki adım
