@@ -324,6 +324,24 @@ Sahibinin 15 yeni fotoğrafından (kabin içi, net panel, etiketler) okunanlar v
 | Interrupt Line / Colum NO. | 89 ve 5 | Çevrimin durduğu satır ve o satırın uzunluğu. Feed Hold da yazar (VARSAYIM) |
 | Merkezi yağlama | Liangsheng BE-3, BE2232-210X, 110–140 ml/dak, 17–20 kgf/cm², ISO VG 32, 30 dakikada bir 15–20 s; hata kodları ERO, ERP, ERS | Aralık 30 dakika, süre 18 s. Önceki değerler (VG 68, 10 dakika, 4 s) yanlıştı. Hazne tüketimi 2 litrelik hazne varsayımıyla |
 
+### Arka bölme (23.12.2026, arka sac sökülüyken çekilen 6 fotoğraf)
+
+| Konu | Fotoğraf | Simülatör |
+|---|---|---|
+| Kule 1 eksen sırası | Altta derinlik ekseni X1, üstünde boyuna Z1, kolonun önünde Y1 | Aynı. Önceki modelde Z1 altta, X1 üstteydi |
+| Kule 1 servoları | X1 arkada, eşiğin üstünden taşar; Z1 ayna tarafında; Y1 kolonun tepesinde | Aynı |
+| Kolon | Geniş tabanlı, omuzlu, raflı ve pencereli siyah döküm | Aynı biçim. Ölçüler oranla (VARSAYIM) |
+| İç duvar | Paslanmaz kademeli saclar; siyah merdiven levhalar, üçgen payandalar ve iki yatay kiriş taşır | Aynı. X1 ile derinlikte yürür, yan saclar Z1 ile kayar. Önceki modelde yoktu |
+| Tavan | Katlı paslanmaz sac, iki uçta kelepçeli tahliye hortumu | Aynı. Hortumların tavan sıvısını indirdiği yorumdur (VARSAYIM) |
+| Zemin | Kaidenin iki yanında beyaz talaş tepsisi, beyaz çerçeve ve eşik | Aynı |
+| Kılıflar | Biri kolon tepesindeki dirseğe, biri X arabasına, biri X1 motoruna giden siyah spiral kılıf; arka eşikte kahverengi telli hortum | Aynı. İlk ikisi eksenlerle bükülür. Telli hortumun görevi görünmez (VARSAYIM) |
+| Yağlama | Kolon tabanının arkasında 5 çıkışlı dağıtıcı, ince siyah hatlar | Aynı. Hangi çıkışın nereye gittiği görünmez (VARSAYIM) |
+| Arka yüz | Pano kapısı, sökülen geniş panjurlu sac, pompa gözlü dar sac | Üç bölüm; önceki modelde üç eş panjurdu |
+| Ana şalter | Pano kapısının üstünde, arkada | Kapıya taşındı. Önceden sağ yan sacdaydı |
+| Yağlama pompası | Dar sacın alt gözünde, gömme | Göze alındı. Önceden sacın dışında duruyordu |
+| Hidrolik ünite | Pano altında, yerde, kulplu koyu sandık | Oraya taşındı. Sandığın hidrolik ünite olduğu üstündeki motor ve rakorlardan çıkarıldı (VARSAYIM) |
+| Voltaj regülatörü | Arka sol köşenin arkasında | Oraya taşındı |
+
 MDI satırı artık seçili kanalda çalışır: `$2` seçiliyken Kule 2 yürür, Kule 1 takımı çağrılırsa `MLC-107` verir. Önceden kanal ne olursa olsun Kule 1 yürüyordu.
 
 Pano fotoğrafındaki ekranda gerçek bir program açıktır. Müşteri bilgisi içerdiği için metni buraya alınmadı. Programdan doğrulananlar: `G4.1 P1` kanal beklemesi, `T3636` ve `T11` yazımı, `M98 P9001` alt program çağrısı, `$1` ve `$2` bölümleri.

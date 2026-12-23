@@ -1,9 +1,8 @@
 // Arka bolme: Kule 1'in arkasindaki paslanmaz duvar, tasiyici cerceve, kapaklar, talas tepsileri ve hortumlar (FOTO 23.12.2026, 16-21).
 // Bicim ve dizilim fotograftan, milimetreler oranla: VARSAYIM.
 import type { MatId, V3 } from '../../spec/types.ts';
-import { screwRing } from '../common.ts';
 import { panHead, shc } from '../hardware.ts';
-import { alongX, box, cut, cyl, fuse, hose, poly, prism, rot, tr, type P3 } from '../kernel.ts';
+import { alongX, box, cut, cyl, fuse, hose, prism, rot, tr, type P3 } from '../kernel.ts';
 import { bolts, geo, group, part } from '../registry.ts';
 
 export default (): void => {
@@ -37,6 +36,9 @@ export default (): void => {
   sac('duvar.sol', 'İç duvar sabit sacı (ayna tarafı)', 't1x', -390, -262, 46); sac('duvar.ara', 'İç duvar ara kademesi', 't1p', -390, -258, 54);
   sac('duvar.ksol', 'Kule yan sacı (ayna tarafı)', 't1z', -388, -260, 62); sac('duvar.ksag', 'Kule yan sacı (pano tarafı)', 't1z', 40, 300, 62); sac('duvar.sag', 'İç duvar sabit sacı (pano tarafı)', 't1x', 270, 900, 52);
 
+  part({ id: 'duvar.etek', name: 'İç duvar alt sacı', g, node: 't1x', mat: 'paslanmaz', src: 'FOTO', pos: [38, 788, 36], dir: F, dist: 260, note: 'X1 arabasının ön yüzünü örter; talaşın raylara doğrudan düşmesini önler.', geo: geo('duvaretek', () => fuse(box(600, 164, 2), tr(box(600, 2, 14), 0, 82, 6))) });
+  bolts({ id: 'duvar.etek.v', for: 'duvar.etek', geo: kapak.geo, fast: kapak.fast, g, node: 't1x', dir: F, src: 'FOTO', at: [-240, -80, 80, 240].map(x => [38 + x, 840, 37] as V3) });
+
   // Siyah tasiyici cerceve: X1 arabasina civatali
   const merdiven = (id: string, x: number, nm: string, y0: number, dir: V3): void => {
     part({ id, name: nm, g, node: 't1x', mat: 'siyah', src: 'FOTO', pos: [x, (y0 + 1985) / 2, -182], dir, dist: 180, need: ['k1kiris1', 'k1kiris2'], note: 'Paslanmaz iç duvarı taşıyan pencereli levha. Kule 1 X arabasıyla birlikte derinlikte yürür.', geo: geo(id, () => { const h = 1985 - y0, k = Math.round(h / 300), p = h / k; let b = box(456, h, 10); for (let i = 0; i < k; i++) b = cut(b, tr(box(330, p - 70, 40, { rv: 34 }), 0, -h / 2 + p * (i + 0.5), 0)); return rot(b, 90, [0, 1, 0]); }) });
@@ -57,7 +59,7 @@ export default (): void => {
   boru('tahliye1', 't1x', 'Tahliye hortumu (pano tarafı)', 'kaucuk', 26, [[330, 1900, -462], [332, 1700, -466], [330, 1300, -468], [330, 900, -468], [322, 640, -462]], 'Tavan oluğundaki sıvıyı tepsiye indirir. Tıkanırsa sıvı kızakların üstüne damlar.', { sides: 12 });
   boru('tahliye2', 't1x', 'Tahliye hortumu (ayna tarafı)', 'kaucuk', 26, [[-404, 1900, -462], [-406, 1700, -466], [-404, 1300, -468], [-404, 900, -468], [-398, 640, -462]], 'Tavan oluğundaki sıvıyı tepsiye indirir. Tıkanırsa sıvı kızakların üstüne damlar.', { sides: 12 });
   for (const [h, x] of [[1, 330], [2, -404]] as const) for (const [k, y] of [1720, 1330, 960].entries()) part({ id: `tahliye${h}.k${k + 1}`, name: 'Hortum kelepçesi', g, node: 't1x', mat: 'cinko', src: 'FOTO', pos: [x, y, -467], of: `tahliye${h}`, geo: geo('pkelepce', () => fuse(rot(cut(cyl(31, 16), tr(cyl(27, 30), 0, 0, -5)), -90, [1, 0, 0]), tr(box(2.5, 16, 30), -13, 8, 22))) });
-  boru('h.emis', M, 'Telli emiş hortumu', 'seffaf', 46, [[-660, 594, -770], [-540, 612, -795], [-300, 630, -806], [0, 630, -808], [220, 622, -800], [352, 600, -780]], 'Arka eşik boyunca uzanan tel takviyeli hortum. Görevi fotoğraftan kesin anlaşılmaz; talaş teknesine bağlanan emiş hattı olduğu varsayılır.', { sides: 18, rib: 1.6, ribPitch: 11, need: ['x1v.motor'] });
+  boru('h.emis', M, 'Telli emiş hortumu', 'yagsari', 46, [[-660, 594, -770], [-540, 612, -795], [-300, 630, -806], [0, 630, -808], [220, 622, -800], [352, 600, -780]], 'Arka eşik boyunca uzanan tel takviyeli hortum. Görevi fotoğraftan kesin anlaşılmaz; talaş teknesine bağlanan emiş hattı olduğu varsayılır.', { sides: 18, rib: 1.6, ribPitch: 11, need: ['x1v.motor'] });
   boru('h.x1motor', M, 'X1 motor kablo kılıfı', 'kaucuk', 34, [[352, 640, -640], [250, 610, -690], [150, 650, -800], [90, 760, -850], [20, 806, -858], [-10, 806, -858]], 'Servo güç ve enkoder kablolarını taşır.', { sides: 14, rib: 2, ribPitch: 9 });
 
   // Kule 1'e giden kiliflarin baglanti noktalari; kilif egrileri sahnede hareketle birlikte yeniden kurulur
@@ -76,5 +78,4 @@ export default (): void => {
 
   function boru2(id: string, nd: string, pts: P3[], name: string): void { part({ id, name, g: 'yag', node: nd, mat: 'kaucuk', src: 'FOTO', pos: [0, 0, 0], of: 'yag.dagitici', geo: geo(id, () => hose(pts, 8, { sides: 8 })) }); }
   function hose3(): any { return fuse(rot(cyl(50, 40, 3), 180, [1, 0, 0]), tr(rot(cyl(50, 34, 6), 90, [1, 0, 0]), 0, 14, -40)); }
-  void poly; void screwRing;
 };

@@ -7,7 +7,7 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 | Milestone | Durum |
 |---|---|
 | M1 Denetim, repo, mimari | **bitti.** Canlı: https://burakdevli.github.io/apex-super42-sim/ (CI, GitHub Pages) |
-| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1714 parça, 761 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
+| M2 Parametrik 3D + Bölüm 1 | **çalışıyor.** 1849 parça, 851 bağlantı elemanı, 11 iş emri, serbest söküm, patlatma, kesit, röntgen, yedek raf |
 | M3 Panel + takım magazini | **çalışıyor.** 22TB, ST4022T, Robust kumandası; 2B ve 3B pano tarayıcıda tuş tuş sınandı |
 | M4 İşleme + sıkışma motoru | **çalışıyor.** 7 iş, 13 arıza, röntgende temas okları, kurtarma sırası |
 | M5 Eğitim merkezi | **çalışıyor.** 8 modül, 38 ders, sınavlar, 3B görevler (8 pano görevi, 11 söküm, 13 arıza) |
