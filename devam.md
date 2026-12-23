@@ -38,16 +38,18 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - M kodları: canlı mil M63/M64/M65 (kılavuzdaki ikinci mil), çubuk sürme M60 (simülatöre özel; M70 kılavuzda başka iş yapar).
 - Bu arada bulunan üç eski hata: `M98` alt programı makinede hiç bulamıyordu; 22TB'de yapılan program değişikliği yandaki Program sekmesine yansımıyordu; sekme açıkken iş değişince eski program görünüyordu.
 
-### Üretici araştırması (2026-12-23, sürüyor)
+### Üretici araştırması (2026-12-23, bitti)
 
 - İstek: makinenin üretici belgelerini (CAD, şemalar, M kodu ve MLC listesi, tuş görevleri, Robust 80 kılavuzu) internetten bulmak. Süre sınırı yok.
 - Üretici: APEX CNC, RED Makine'nin markası. SUPER42 = sitedeki **Super X** (https://apexcnc.com.tr/en/our-products/super-x/). Strok, ağırlık ve dış ölçüler föyle aynı. Sayfanın Türkçe tablosu yanlış (başka modelin değerleri); İngilizce tablo ve broşür doğru. Sitede devir 4500, föyde 5000 dev/dak.
 - Dosyalar `D:\APEX\uretici-belgeleri\` klasöründe: broşürler, Super X fotoğrafları (3 ve 5 kabin içi, 4 sacsız gövde), `notlar/`. Klasör `.git/info/exclude` ile repo dışıdır; hiçbir zaman commit'e girmez.
 - Fotoğraflara göre simülatörün iç yerleşimi yanlış, **henüz düzeltilmedi**: Kule 2 dik kolondur, 5 delik takımı alt alta durur, X2 dikeydir. Kule 1'de canlı takım kutusu üstte, torna katerleri alttadır.
-- Asıl fabrika: **Lichi / 力驰** (Foshan Shunde Lichi Machinery, https://www.lichicnc.com). Kanıt: Super X'in aynasında LICHI yazısı ve gövdesinde LC döküm işareti; Apex'in 2024 Super X fotoğrafı, Lichi LC-L46S sayfasındaki fotoğrafla aynı. Super X'in Lichi model kodu bulunamadı.
-- Biten aramalar: `notlar/1-fabrika.md`, `notlar/3-syntec-pano-plc.md` (ST4022T resmî çizimi ve Syntec PLC kılavuzları indi). Süren aramalar: `2-robust-apex-medya.md`, `4-bilesenler.md`. Oturum koptuysa bu ikisi yeniden başlatılır.
+- Asıl fabrika: **Lichi / 力驰** (Foshan Shunde Lichi Machinery, https://www.lichicnc.com). Kanıt: Super X'te aynanın arkasındaki halkada LICHI yazısı ve gövdesinde LC döküm işareti; Apex'in 2024 Super X fotoğrafı, Lichi LC-L46S sayfasındaki fotoğrafla aynı. Super X'in Lichi model kodu bulunamadı.
+- Dört arama da bitti. Birleşik rapor: `uretici-belgeleri/RAPOR-uretici-arastirmasi.md`; ayrıntılar `notlar/1`–`4`. Belgeler üreticilerin telif hakkındadır, repoya konmaz.
 - Makineye özel ladder, M kodu listesi ve MLC 65+ alarmları internette yok. Makinenin MB yedeğinde bulunmaları beklenir.
-- Sıradaki iş: notları kaynaklarından doğrula, sahibine Türkçe rapor ver. İç yerleşimi düzeltmek ayrı iştir; sahibi isteyince yapılır.
+- Robust 80: kılavuz ve alarm listesi yayımlanmamış. Ölçü resmi, HMI ana sayfası ve arayüz kartının sinyal adları bulundu. Kartları Dağlı Makina yapıyor.
+- Sahibinden beklenen: MB yedeği, tip plakası ve pano içi fotoğrafları. İç yerleşimi düzeltmek ayrı iştir; sahibi isteyince yapılır.
+- Ayrı iş (sürüyor): makinedeki bor yağı kaçağının nedenleri araştırılıyor. Çıktı `uretici-belgeleri/bor-yagi-kacagi/` klasörüne yazılır; sahibine Türkçe PDF olarak gönderilecek.
 
 ### Doluluk göstergesi (2026-12-23)
 
