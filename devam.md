@@ -42,10 +42,18 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 
 - İstek: makinenin üretici belgelerini (CAD, şemalar, M kodu ve MLC listesi, tuş görevleri, Robust 80 kılavuzu) internetten bulmak. Süre sınırı yok.
 - Üretici: APEX CNC, RED Makine'nin markası. SUPER42 = sitedeki **Super X** (https://apexcnc.com.tr/en/our-products/super-x/). Strok, ağırlık ve dış ölçüler föyle aynı. Sayfanın Türkçe tablosu yanlış (başka modelin değerleri); İngilizce tablo ve broşür doğru. Sitede devir 4500, föyde 5000 dev/dak.
-- Dosyalar `D:\\APEX\\uretici-belgeleri\\` klasöründe: broşürler, Super X fotoğrafları (3 ve 5 kabin içi, 4 sacsız gövde), `notlar/`. Klasör `.git/info/exclude` ile repo dışıdır; hiçbir zaman commit'e girmez.
+- Dosyalar `D:\APEX\uretici-belgeleri\` klasöründe: broşürler, Super X fotoğrafları (3 ve 5 kabin içi, 4 sacsız gövde), `notlar/`. Klasör `.git/info/exclude` ile repo dışıdır; hiçbir zaman commit'e girmez.
 - Fotoğraflara göre simülatörün iç yerleşimi yanlış, **henüz düzeltilmedi**: Kule 2 dik kolondur, 5 delik takımı alt alta durur, X2 dikeydir. Kule 1'de canlı takım kutusu üstte, torna katerleri alttadır.
 - Süren dört arama, notlarını `uretici-belgeleri/notlar/` içine yazar: `1-fabrika.md` (asıl Çinli fabrika), `2-robust-apex-medya.md`, `3-syntec-pano-plc.md`, `4-bilesenler.md`. Dosya yoksa o arama bitmemiştir; yeniden başlatılır.
 - Sıradaki iş: notları kaynaklarından doğrula, sahibine Türkçe rapor ver. İç yerleşimi düzeltmek ayrı iştir; sahibi isteyince yapılır.
+
+### Doluluk göstergesi (2026-12-23)
+
+- `.claude/hooks/doluluk.mjs`, Claude'a bağlam doluluğunu ve 5 saatlik kotayı gösterir. `.claude/settings.local.json` onu her istemde ve her araç grubundan sonra çalıştırır. İki dosya da yalnızca bu bilgisayardadır; `.claude/` repoya girmez.
+- Satır her istemde ve her yeni %10 basamağında gelir. %90'da "devam.md yaz, commit et, gönder" uyarısına döner ve `devam.md` yazılana kadar 3 dakikada bir yinelenir.
+- Bağlam, oturum kaydındaki son yanıtın token sayısıdır. Tavan 367.000 token: otomatik sıkıştırma orada çalışır. %90 = 330.300 token.
+- Kota, `claude -p "/usage"` çıktısından okunur (ücretsiz, model çağrısı yok) ve 5 dakikada bir yenilenir. Git Bash'te elle çalıştırırken başına `MSYS_NO_PATHCONV=1` yazılır.
+- Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
 ## Bulunan ve düzeltilen hatalar
 
