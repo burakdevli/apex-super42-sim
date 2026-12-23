@@ -5,7 +5,8 @@ import { Stock, type Shape } from '../machining-csg/stock.ts';
 import { FEED_POS, RAP_POS, SPIN_POS } from '../spec/panel.ts';
 import { LIM, LIVE, STATIONS, T2_FRONT, type Station } from '../spec/stations.ts';
 import { DEFAULT_SLOTS, defaultEr, erFor, needsEr, reach, sapOf, TOOL, type ToolDef } from '../spec/tools.ts';
-import { GErr, interpret, splitPaths, type P, type Step } from './gcode.ts';
+import type { GType } from './dialect.ts';
+import { dotless, GErr, interpret, splitPaths, type P, type Step } from './gcode.ts';
 
 export type AxName = 'x1' | 'y1' | 'z1' | 'x2' | 'z2' | 'c';
 export const AXES: AxName[] = ['x1', 'y1', 'z1', 'x2', 'z2', 'c'];
@@ -13,7 +14,8 @@ export type Mode = 'AUTO' | 'MDI' | 'HOME' | 'JOG' | 'INCJOG' | 'MPG';
 export type NState = 'Not Ready' | 'Ready' | 'Busy' | 'FeedHold' | 'B-Stop';
 /** Fiziksel mudahaleler: kurtarma adimlari ve cevre uniteleri. */
 export type ActId = FixId | 'kapakAc' | 'kapakKapa' | 'yanacek' | 'klima' | 'panoisi' | 'yagdoldur' | 'bordoldur';
-export interface Alarm { code: string; text: string; t: number; fix: string; hard: boolean }
+/** drv: ayni anda surucu ekraninda gorunen alarm numarasi. */
+export interface Alarm { code: string; text: string; t: number; fix: string; hard: boolean; drv?: string }
 export interface Offset { x: number; y: number; z: number; r: number; tip: number; wx: number; wz: number }
 export interface Part { id: number; stock: Stock; ok: boolean; name: string; mat: MatName }
 const RAPID = 25000 / 60, ACC = 5000, HOME: Record<AxName, number> = { x1: LIM.x1[1], y1: LIM.y1[1], z1: LIM.z1[1], x2: LIM.x2[1], z2: LIM.z2[1], c: 0 };
@@ -43,6 +45,8 @@ export class Machine {
   offsets: Offset[] = []; wcs: { x: number; y: number; z: number }[] = Array.from({ length: 6 }, () => ({ x: 0, y: 0, z: 33 })); shift = { x: 0, z: 0 };
   ch = [new Channel(1), new Channel(2)] as const;
   state: NState = 'Ready';
+  /** Pr3201: G kodu tipi. */
+  gtype: GType = 'C';
   prog = ''; progName = 'O1000'; subs = new Map<string, string>(); mdiText = ''; partNo = { made: 0, want: 0, total: 0 }; cyc = { t: 0, last: 0, sum: 0 }; use = { power: 0, cycle: 0, cut: 0, spindle: 0 };
   /** PLC parametreleri: bakim ekranindan degisir, hareketlere dogrudan etki eder. */
   plc = { pens: 0.35, kapi: 1.1, yakala: 0.6, jog: 2000, yagla: 10, yagsure: 4 }; lubeOn = 0; private lubeT = 0; rel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
@@ -94,8 +98,8 @@ export class Machine {
     this.collet = { kind: c.kind, d: Math.max(4, Math.min(42, Math.round(c.d * 2) / 2)) }; this.ver++; return null;
   }
   // ---- Alarm
-  alarm(code: string, text: string, fix: string, hard = true): void {
-    if (this.alarms.some(a => a.code === code)) return; const a = { code, text, t: this.time, fix, hard }; this.alarms.unshift(a); this.history.unshift(a); if (this.history.length > 60) this.history.pop();
+  alarm(code: string, text: string, fix: string, hard = true, drv?: string): void {
+    if (this.alarms.some(a => a.code === code)) return; const a: Alarm = { code, text, t: this.time, fix, hard, ...(drv ? { drv } : {}) }; this.alarms.unshift(a); this.history.unshift(a); if (this.history.length > 60) this.history.pop();
     if (this.state === 'Busy' || this.state === 'FeedHold') { this.state = 'FeedHold'; }
     if (hard) { this.stopAll(); this.state = 'Not Ready'; }
   }
@@ -105,17 +109,21 @@ export class Machine {
     if (!this.power) return; const f = this.feeder;
     this.alarms = []; for (const c of this.ch) { c.gen = null; c.mo = null; c.q = []; c.pend = null; c.st = 'bos'; c.dwell = 0; c.wait = 0; c.line = -1; }
     this.sp.cmd = 0; this.lv.cmd = 0; this.homing.clear(); this.jog = {}; this.tg.coolant = false; this.tg.air = false; this.hist = []; this.hp = 0; this.simBudget = 0;
-    if (f.diag) f.clear(); this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.alarm('OP-001', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.');
+    if (f.diag) f.clear(); this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.alarm('MLC-100', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.');
   }
   /** Kurtarma adimlarinin sirasi. */
   dstep = 0; boyOk = 24.8; private pressDrop = false;
-  setEstop(on: boolean): void { this.estop = on; if (on) { this.alarms = this.alarms.filter(a => a.code !== 'OP-001'); this.alarm('OP-001', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.'); this.clampCmd = true; } }
+  setEstop(on: boolean): void { this.estop = on; if (on) { this.alarms = this.alarms.filter(a => a.code !== 'MLC-100'); this.alarm('MLC-100', 'Acil duruş basılı', 'Butonu çevirerek serbest bırakın, sonra RESET basın.'); this.clampCmd = true; } }
   setPower(on: boolean): void {
     if (on === this.power) return; this.power = on;
     // Kesme sirasinda enerji kesilirse: APF aciksa kuleler 5 mm uzaklasir, kapaliysa parcaya dalan uc kirilir
-    if (!on && this.state === 'Busy') { if (this.tg.apf) { this.ax.x1 = Math.min(LIM.x1[1], this.ax.x1 + 5); this.ax.z2 = Math.min(LIM.z2[1], this.ax.z2 + 5); this.note('APF: takım parçadan uzaklaştırıldı.'); } else for (const t of [1, 2] as const) if (this.cut[t - 1].on > 0) for (const n of this.aligned(t)) this.broken[this.slots[n]!] = true; }
-    if (!on) { this.stopAll(); this.state = 'Not Ready'; for (const a of AXES) this.homed[a] = false; this.alarms = []; for (const c of this.ch) { c.gen = null; c.st = 'bos'; } this.tg.coolant = false; this.tg.chip = 0; } else { this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.setEstop(true); }
+    if (!on && this.state === 'Busy') { if (this.tg.apf) { this.ax.x1 = Math.min(LIM.x1[1], this.ax.x1 + 5); this.ax.z2 = Math.min(LIM.z2[1], this.ax.z2 + 5); this.kesinti = 2; } else { this.kesinti = 1; for (const t of [1, 2] as const) if (this.cut[t - 1].on > 0) for (const n of this.aligned(t)) this.broken[this.slots[n]!] = true; } }
+    if (!on) { this.stopAll(); this.state = 'Not Ready'; for (const a of AXES) this.homed[a] = false; this.alarms = []; for (const c of this.ch) { c.gen = null; c.st = 'bos'; } this.tg.coolant = false; this.tg.chip = 0; } else { this.state = this.estop ? 'Not Ready' : 'Ready'; if (this.estop) this.setEstop(true);
+      if (this.kesinti === 2) this.alarm('OP-072', 'Enerji kesintisinde takım geri çekildi (APF)', 'Beslemeyi kontrol edin. RESET basın, eksenleri HOME ile referansa gönderin, yarım kalan parçayı ayırın.', false);
+      else if (this.kesinti) this.alarm('OP-023', 'İşleme sırasında enerji kesildi', 'RESET basın, uçları kontrol edin, eksenleri HOME ile referansa gönderin.', false); this.kesinti = 0; }
   }
+  /** Cevrimde enerji kesildi: 1 APF kapali, 2 APF acik. */
+  private kesinti: 0 | 1 | 2 = 0;
 
   get feedOv(): number { return FEED_POS[this.knob.feed].v / 100; }
   get spinOv(): number { return SPIN_POS[this.knob.spin].v / 100; }
@@ -176,7 +184,7 @@ export class Machine {
     this.jogT[a] = d; return null;
   }
   private nudge(a: AxName, d: number, n = 1): void { const s = this.step * n * d * (a[0] === 'x' ? 0.5 : a === 'c' ? 10 : 1); this.goAx(a, this.ax[a] + s); }
-  private goAx(a: AxName, v: number): void { if (a !== 'c') { const [lo, hi] = LIM[a]; if (v < lo - 1e-9 || v > hi + 1e-9) { this.alarm('MOT-021', `${a.toUpperCase()} yazılım stroku aşıldı`, 'Ekseni ters yönde hareket ettirip RESET basın.', false); v = Math.max(lo, Math.min(hi, v)); } } this.ax[a] = v; }
+  private goAx(a: AxName, v: number): void { if (a !== 'c') { const [lo, hi] = LIM[a]; if (v < lo - 1e-9 || v > hi + 1e-9) { const art = v > hi; this.alarm(art ? 'MOT-017' : 'MOT-018', `${a.toUpperCase()} ${art ? 'artı' : 'eksi'} yazılım stroku aşıldı`, `RESET basın ve ekseni ${art ? 'eksi' : 'artı'} yönde uzaklaştırın.`, false); v = Math.max(lo, Math.min(hi, v)); } } this.ax[a] = v; }
   wheel(n: number): string | null {
     if (!this.power) return 'Kontrol kapalı.';
     if (this.mode === 'AUTO' && this.tg.mpgsim && this.state === 'Busy') { if (n > 0) this.simBudget += n * 0.02; else this.simBack += -n * 5; return null; }
@@ -203,8 +211,9 @@ export class Machine {
     this.run(text); return null;
   }
   run(text: string, from = 0): void {
+    const nd = dotless(text)[0]; if (nd) this.note(`Satır ${nd.line + 1}: ${nd.w} noktasız, 0,001 mm birimiyle okunur.`);
     const L = text.split('\n'), ps = this.mode === 'MDI' ? [L.map((_, i) => i), []] : splitPaths(text);
-    ps.forEach((idx, k) => { const c = this.ch[k]; c.mo = null; c.q = []; c.pend = null; c.dwell = 0; c.wait = 0; c.css = false; c.line = -1; if (this.mode !== 'MDI') { c.tool = 0; c.tower = (k + 1) as 1 | 2; } c.st = idx.length ? 'calis' : 'bos'; c.gen = idx.length ? interpret(L, idx, { optSkip: () => this.tg.optskip, pos: () => this.work(c), sub: o => this.subs.get(`O${o}`) ?? this.subs.get(`O${String(o).padStart(4, '0')}`) ?? null }, 0, undefined, Math.max(0, idx.findIndex(i => i >= from))) : null; });
+    ps.forEach((idx, k) => { const c = this.ch[k]; c.mo = null; c.q = []; c.pend = null; c.dwell = 0; c.wait = 0; c.css = false; c.line = -1; if (this.mode !== 'MDI') { c.tool = 0; c.tower = (k + 1) as 1 | 2; } c.st = idx.length ? 'calis' : 'bos'; c.gen = idx.length ? interpret(L, idx, { type: this.gtype, optSkip: () => this.tg.optskip, pos: () => this.work(c), sub: o => this.subs.get(`O${o}`) ?? this.subs.get(`O${String(o).padStart(4, '0')}`) ?? null }, 0, undefined, Math.max(0, idx.findIndex(i => i >= from))) : null; });
     this.state = 'Busy'; this.diag = null; this.cyc.t = 0; this.hist = []; this.hp = 0; this.simBudget = 0;
   }
   get dual(): boolean { return this.ch[1].st !== 'bos'; }
@@ -223,7 +232,7 @@ export class Machine {
   }
   private motion(to: Partial<Record<AxName, number>>, x: Partial<Motion> & { rapid: boolean; line: number }): Motion | null {
     const K = (Object.keys(to) as AxName[]).filter(k => Math.abs(to[k]! - this.ax[k]) > 1e-6); if (!K.length) return null;
-    for (const k of K) if (k !== 'c') { const [lo, hi] = LIM[k]; if (to[k]! < lo - 1e-6 || to[k]! > hi + 1e-6) throw new GErr(x.line, 'MOT-021', `${k.toUpperCase()} strok dışı: ${to[k]!.toFixed(3)} mm (sınır ${lo}…${hi})`); }
+    for (const k of K) if (k !== 'c') { const [lo, hi] = LIM[k]; if (to[k]! < lo - 1e-6 || to[k]! > hi + 1e-6) throw new GErr(x.line, 'COR-040', `${k.toUpperCase()} strok dışı: ${to[k]!.toFixed(3)} mm (sınır ${lo}…${hi})`); }
     const fr = K.map(k => this.ax[k]), d = K.map((k, i) => to[k]! - fr[i]); let L = 0;
     if (x.rapid) L = Math.max(...d.map((v, i) => Math.abs(v) / (K[i] === 'c' ? 4 : 1))); else { let s = 0; d.forEach((v, i) => { s += (K[i] === 'c' ? (v * Math.PI / 180) * Math.max(1, Math.abs(this.ax.x1 + this.offsets[0].x)) * 0.5 : v) ** 2; }); L = Math.sqrt(s); }
     return { end: to, s: 0, v: 0, L: Math.max(L, 1e-6), cap: () => (this.rapOv ? RAPID * this.rapOv : 400 / 60), at: u => K.forEach((k, i) => { this.ax[k] = u >= 1 ? to[k]! : fr[i] + d[i] * u; }), comp: false, ...x };
@@ -246,28 +255,38 @@ export class Machine {
         case 'wcs': c.wcs = s.i; break;
         case 'smax': this.sp.max = Math.min(5000, s.v); break;
         case 's': { c.s = s.v; c.css = s.css; if (!s.css) { if (this.lastSp === 'S2') { if (this.lv.cmd) this.lv.cmd = Math.min(5000, s.v); } else if (this.sp.cmd) this.sp.cmd = Math.min(5000, s.v); } break; }
-        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COM-018', `T${s.t} yuvası yok (1–17)`); if (this.dual && st.tower !== c.id) throw new GErr(s.line, 'COM-019', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
+        case 'tool': { if (!s.t) { c.off = 0; break; } const st = this.station(s.t); if (!st) throw new GErr(s.line, 'COR-125', `T${s.t} yuvası yok (1–17)`); if (this.dual && st.tower !== c.id) throw new GErr(s.line, 'MLC-107', `T${s.t}, $${c.id} kanalının kulesinde değil`); if (!this.slots[s.t]) throw new GErr(s.line, 'MLC-105', `T${s.t} yuvasında takım yok`); this.toolMacro(c, s.t); c.off = s.o || s.t; c.o = { ...this.offsets[c.off - 1] }; break; }
         case 'home': { const t = c.tower, line = s.line; if (s.ax.includes('X')) c.q.push(() => this.motion({ [`x${t}`]: HOME[`x${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Z')) c.q.push(() => this.motion({ [`z${t}`]: HOME[`z${t}` as AxName] }, { rapid: true, line })); if (s.ax.includes('Y') && t === 1) c.q.push(() => this.motion({ y1: HOME.y1 }, { rapid: true, line })); return this.pump(c); }
         case 'stop': if (!s.opt || this.tg.optstop) c.st = 'dur'; break;
         case 'm': this.mcode(c, s.c, s.p, s.line); break;
+        case 'sync': this.sync(c, s.p, s.line); break;
         case 'end': c.st = 'bitti'; return;
       }
       if (s.k === 'tool') { this.pump(c); return; }
     }
   }
+  /** G04.1 P: iki kanal ayni P sirasinda bulusunca birlikte devam eder. */
+  private sync(c: Channel, p: number, line: number): void {
+    const o = this.ch[c.id === 1 ? 1 : 0], bad = (s: string): never => { throw new GErr(line, 'COR-137', s); }; if (!this.dual) bad('G04.1 için ikinci kanal ($2) yok');
+    c.wait = p; c.passed = 0;
+    c.pend = () => {
+      if (c.passed !== p) { if (o.wait === p) o.passed = p; else if (o.wait) bad(`$${c.id} G04.1 P${p}, $${o.id} G04.1 P${o.wait} bekliyor: sıra uyuşmuyor`); else if (o.st === 'bitti') bad(`$${o.id} bitti, G04.1 P${p} karşılıksız kaldı`); else return false; }
+      c.wait = c.passed = 0; return true;
+    };
+  }
   private lastSp: 'S1' | 'S2' = 'S1';
   private pump(c: Channel): void { while (!c.mo && c.q.length) c.mo = c.q.shift()!(); }
   private setMove(c: Channel, s: Extract<Step, { k: 'move' }>): void {
-    const to = this.node(c, s.to); if (to.c !== undefined && !this.sp.cax) throw new GErr(s.line, 'MOT-030', 'C ekseni bağlı değil. Önce M19 verin');
+    const to = this.node(c, s.to); if (to.c !== undefined && !this.sp.cax) throw new GErr(s.line, 'MLC-109', 'C ekseni bağlı değil. Önce M19 verin');
     const fcap = (): number => {
       if (s.sync) { const rp = s.live && !(this.sp.rpm > 1) ? this.lv.rpm : this.sp.rpm; return (s.sync * rp) / 60; }
       const rpm = c.tower === 1 && this.station(c.tool)?.kind !== 'torna' && this.lv.rpm > 1 ? this.lv.rpm : this.sp.rpm;
       return ((s.perRev ? s.f * rpm : s.f) / 60) * this.feedOv;
     };
-    c.g = s.rapid ? 0 : s.arc ? 2 : s.thread ? 32 : 1; c.f = s.sync ?? s.f; c.perRev = s.perRev;
+    c.g = s.rapid ? 0 : s.arc ? (s.cw ? 2 : 3) : s.thread ? 33 : 1; c.f = s.sync ?? s.f; c.perRev = s.perRev;
     if (s.arc) {
       const A = s.arc, t = c.tower, xk = `x${t}` as AxName, zk = `z${t}` as AxName, L = Math.abs(A.a1 - A.a0) * A.r, end = to;
-      for (const k of [xk, zk]) if (end[k] !== undefined && k !== 'c') { const [lo, hi] = LIM[k as Exclude<AxName, 'c'>]; if (end[k]! < lo || end[k]! > hi) throw new GErr(s.line, 'MOT-021', `${k.toUpperCase()} strok dışı`); }
+      for (const k of [xk, zk]) if (end[k] !== undefined && k !== 'c') { const [lo, hi] = LIM[k as Exclude<AxName, 'c'>]; if (end[k]! < lo || end[k]! > hi) throw new GErr(s.line, 'COR-040', `${k.toUpperCase()} strok dışı`); }
       c.mo = { end: to, L, s: 0, v: 0, rapid: false, line: s.line, comp: s.comp, cap: fcap, at: u => { const a = A.a0 + (A.a1 - A.a0) * u, n = this.node(c, { x: 2 * (A.cx + A.r * Math.cos(a)), z: A.cz + A.r * Math.sin(a) }); this.ax[xk] = n[xk]!; this.ax[zk] = n[zk]!; } };
       return;
     }
@@ -277,19 +296,18 @@ export class Machine {
   }
   private mcode(c: Channel, m: number, p: number | undefined, line: number): void {
     const S = this.sp, L = this.lv, wait = (f: () => boolean): void => { c.pend = f; };
-    if (m >= 200 && m < 300) { if (!this.dual) return; c.wait = m; const o = this.ch[c.id === 1 ? 1 : 0]; c.passed = 0; wait(() => { if (o.wait === m) o.passed = m; if (o.st === 'bitti' || o.wait === m || c.passed === m) { c.wait = c.passed = 0; return true; } return false; }); return; }
     switch (m) {
-      case 3: case 4: if (this.clamp < 0.95 && !this.clampCmd) throw new GErr(line, 'SPD-011', 'Pens açıkken fener mili döndürülemez'); S.cax = false; S.dir = m === 3 ? 1 : -1; this.lastSp = 'S1'; S.cmd = c.css ? S.cmd || 500 : Math.min(5000, c.s || 500); wait(() => c.css || S.rpm >= S.cmd * this.spinOv * 0.95 - 5); break;
+      case 3: case 4: if (this.clamp < 0.95 && !this.clampCmd) throw new GErr(line, 'MLC-055', 'Pens sıkılı değil, fener mili döndürülemez'); S.cax = false; S.dir = m === 3 ? 1 : -1; this.lastSp = 'S1'; S.cmd = c.css ? S.cmd || 500 : Math.min(5000, c.s || 500); wait(() => c.css || S.rpm >= S.cmd * this.spinOv * 0.95 - 5); break;
       case 5: S.cmd = 0; wait(() => S.rpm < 3); break;
-      case 13: case 14: L.dir = m === 13 ? 1 : -1; this.lastSp = 'S2'; c.css = false; L.cmd = Math.min(5000, c.s || 500); wait(() => L.rpm >= L.cmd * this.spinOv * 0.95 - 5); break;
-      case 15: L.cmd = 0; wait(() => L.rpm < 3); break;
+      case 63: case 64: L.dir = m === 63 ? 1 : -1; this.lastSp = 'S2'; c.css = false; L.cmd = Math.min(5000, c.s || 500); wait(() => L.rpm >= L.cmd * this.spinOv * 0.95 - 5); break;
+      case 65: L.cmd = 0; wait(() => L.rpm < 3); break;
       case 7: this.tg.air = true; break; case 8: this.tg.coolant = true; break; case 9: this.tg.coolant = this.tg.air = false; break;
       // Pens kapandiktan sonra silindir stroku denetlenir: cubuk pense gore inceyse strok sona dayanir
       case 10: this.clampCmd = true; wait(() => { if (this.clamp <= 0.98) return false; const b = this.feeder.bar; if (b && !this.feeder.diag && colletBad(b.shape, this.collet) === 'gevsek') this.feeder.fault('pensolcu'); return !this.feeder.diag; }); break;
-      case 11: if (S.rpm > 250) throw new GErr(line, 'SPD-012', 'Mil dönerken pens açılamaz (M05 eksik)'); this.clampCmd = false; wait(() => this.clamp < 0.02 || this.press < 18 && this.clamp < 0.7); break;
+      case 11: if (S.rpm > 250) throw new GErr(line, 'MLC-108', 'Mil dönerken pens açılamaz (M05 eksik)'); this.clampCmd = false; wait(() => this.clamp < 0.02 || this.press < 18 && this.clamp < 0.7); break;
       case 19: S.cmd = 0; S.cax = true; wait(() => S.rpm < 1 && Math.abs(this.ax.c - 0) < 1e-3); break; case 20: S.cax = false; break;
       case 33: this.tg.catcher = true; wait(() => this.catcher > 0.98); break; case 34: this.tg.catcher = false; wait(() => this.catcher < 0.02); break;
-      case 70: this.barFeed(c, line); break;
+      case 60: this.barFeed(c, line); break;
       case 80: this.tg.chip = 1; break; case 81: this.tg.chip = 0; break;
       case 903: { const s = L.rpm > 1 ? L : S; const d = s.dir, cmd = s.cmd; s.cmd = 0.001; wait(() => { if (s.rpm < 5) { s.dir = -d; s.cmd = cmd; } return s.dir === -d && s.rpm >= cmd * this.spinOv * 0.9; }); break; }
       case 904: { const s = L.rpm > 1 ? L : S; s.dir = -s.dir; break; }
@@ -360,13 +378,15 @@ export class Machine {
     this.crash();
     for (const k of AXES) this.vel[k] = dt > 0 ? (this.vel[k] + this.ax[k]) / dt : 0;
     const kw = this.loadAcc[0] / 1000; S.load += ((S.rpm / 5000) * 9 + (kw / 7.5) * 100 - S.load) * Math.min(1, dt * 8); L.load += ((L.rpm / 5000) * 7 + (this.loadAcc[1] / 2400) * 100 - L.load) * Math.min(1, dt * 8);
-    if (S.load > 165) { this.alarm('SPD-020', `Fener mili aşırı yük: %${Math.round(S.load)}`, 'Pasoyu veya ilerlemeyi düşürün, uç durumunu kontrol edin.'); S.load = 90; }
+    if (S.load > 165) { this.alarm('SPD-009', `Fener mili sürücü alarmı: aşırı yük %${Math.round(S.load)}`, 'Pasoyu veya ilerlemeyi düşürün, uç durumunu kontrol edin. Sürücü soğuyunca RESET basın.', true, 'AL-202'); S.load = 90; }
     this.chipFill = Math.min(1, this.chipFill + this.vol * 1.2e-7); if (this.tg.chip === 1) this.chipFill = Math.max(0.05, this.chipFill - dt * 2e-4);
-    if (this.airP < 4 && live) this.alarm('MLC-120', 'Hava basıncı düşük', 'Hava hattını ve regülatörü kontrol edin.', false);
+    if (this.airP < 4 && live) this.alarm('MLC-052', 'Hava basıncı düşük', 'Hava hattını ve regülatörü kontrol edin.', false);
     if (live) {
       if (this.cabTemp > 50) this.alarm('MLC-131', `Pano sıcaklığı yüksek: ${Math.round(this.cabTemp)} °C`, 'Klimayı ve filtresini kontrol edin. Pano 45 °C altına inince RESET basın.', false);
-      if (this.lube < 10) this.alarm('MLC-132', 'Kızak yağı azaldı', 'Merkezi yağlama haznesini doldurun, sonra RESET basın.', false);
-      if (this.coolantLvl < 15) this.alarm('MLC-133', 'Bor yağı seviyesi düşük', 'Soğutma tankını doldurun, sonra RESET basın.', false);
+      // Surucu sogutucusu pano havasini kullanir: 62 C siniri simulator varsayimidir
+      if (this.cabTemp > 62) this.alarm('MOT-009', `Servo sürücü: IGBT aşırı ısındı (pano ${Math.round(this.cabTemp)} °C)`, 'Klimayı çalıştırın, sürücü fanlarını temizleyin. Pano 45 °C altına inince RESET basın.', true, 'AL-100');
+      if (this.lube < 10) this.alarm('MLC-053', 'Kızak yağı azaldı', 'Merkezi yağlama haznesini doldurun, sonra RESET basın.', false);
+      if (this.coolantLvl < 15) this.alarm('MLC-054', 'Bor yağı seviyesi düşük', 'Soğutma tankını doldurun, sonra RESET basın.', false);
     }
   }
   vol = 0; private cSync = false; private cHome = false; setPress = 30; setSys = 32; pensOk = 1; coverCmd = 0;
@@ -394,7 +414,7 @@ export class Machine {
   private crashAlarm(msg: string, tool: string | null): void {
     if (tool) this.broken[tool] = true; const long = this.stock && this.z0 - this.stock.front() > this.wcs[0].z + 3;
     if (long && this.broken.kesme && tool !== 'kesme') { this.feeder.fault('kesmedi'); } else if (long) this.feeder.fault('boy');
-    this.alarm('MOT-090', msg, 'Çarpışma. RESET basın, kuleyi JOG ile uzaklaştırın, ucu değiştirip programı kontrol edin.');
+    this.alarm('MOT-023', msg, 'Çarpışma: eksen komutu izleyemedi. RESET basın, kuleyi JOG ile uzaklaştırın, ucu değiştirip programı kontrol edin.', true, 'AL-521');
   }
   /** Kesen uclarin en yakin Z'si: cubuk surmede engel. */
   private blockZ(): number { let z = 1e9; for (const t of [1, 2] as const) for (const n of this.aligned(t)) { const g = this.tip(n), x = (t === 1 ? this.ax.x1 : this.ax.x2) + g.x, tl = this.toolAt(n); if (Math.abs(x) - (t === 2 ? (tl?.d ?? 0) / 2 : 0) < this.feeder.r) z = Math.min(z, (t === 1 ? this.ax.z1 : this.ax.z2) + g.z); } return z; }
@@ -417,7 +437,7 @@ export class Machine {
     } else {
       const th = -Math.PI / 2 - S.ang; if (s.kind === 'radyal') { if (x > R + 0.01) return; if (tl.type === 'aci') { v = k.angled(tl, x, sp, th, y); if (v < 0) return this.crashAlarm(`T${n} kılavuz için ön delik yok`, tl.id); if (tl.pitch && v > 0 && this.tapFeed(tl, L.rpm, dt)) return this.crashAlarm(`T${n} kılavuz kırıldı: ilerleme devir × hatve değil`, tl.id); } else v = k.radial(tl, x, sp, th, y); }
       else { if (sp <= 0) return; const a = S.ang, wy = y, wz = -x; if (Math.hypot(wy, wz) - tl.d / 2 > R) return; v = k.axial(tl, wy * Math.cos(a) + wz * Math.sin(a), -wy * Math.sin(a) + wz * Math.cos(a), sp); }
-      if (v > 1e-4) { if (L.rpm < 30) return this.crashAlarm(`T${n} canlı takım dönmeden parçaya girdi (M13 eksik)`, tl.id); if (S.rpm > 60) return this.crashAlarm(`T${n} fener mili dönerken daldı`, tl.id); }
+      if (v > 1e-4) { if (L.rpm < 30) return this.crashAlarm(`T${n} canlı takım dönmeden parçaya girdi (M63 eksik)`, tl.id); if (S.rpm > 60) return this.crashAlarm(`T${n} fener mili dönerken daldı`, tl.id); }
     }
     if (v <= 0) return; this.use.cut += dt;
     if (rapid && v > 0.4) return this.crashAlarm(`T${n} hızlı harekette (G00) malzemeye girdi`, tl.id);
@@ -455,7 +475,7 @@ export class Machine {
     for (const s of STATIONS) { if (s.kind === 'radyal') { const t = this.toolAt(s.no), e = t ? t.L : 0; if (t?.type === 'aci') { const q = reach(t); B1.push([z1 + LIVE.radialX + q.z - 3, z1 + LIVE.radialX + 21, y + s.o[1] - 23, y + s.o[1] + 23, zf - 25, zf - 25 + q.x]); } B1.push([z1 + LIVE.radialX - 21, z1 + LIVE.radialX + 21, y + s.o[1] - 21, y + s.o[1] + 21, zf - 65, zf - 25]); if (e && t!.type !== 'aci') B1.push([z1 + LIVE.radialX - t!.d / 2, z1 + LIVE.radialX + t!.d / 2, y + s.o[1] - t!.d / 2, y + s.o[1] + t!.d / 2, zf - 25, zf - 25 + e]); } if (s.kind === 'torna' && this.slots[s.no]) B1.push([z1 + 0.5, z1 + 24, y + s.o[1] - 20, y + s.o[1], zf - 38, zf - 1]); }
     const z2 = a.z2, x2 = a.x2, B2: number[][] = [[z2 + 80, z2 + 180, -40, 40, x2 - 107, x2 + 107], [z2 + 110, z2 + 200, -238, -40, x2 - 100, x2 + 100]];
     for (const s of STATIONS) if (s.kind === 'delik') { const t = this.toolAt(s.no); if (t) B2.push([z2 + 80 - t.L, z2 + 80, -t.d / 2, t.d / 2, x2 + s.o[2] - t.d / 2, x2 + s.o[2] + t.d / 2]); }
-    for (const p of B1) for (const q of B2) if (p[0] < q[1] && q[0] < p[1] && p[2] < q[3] && q[2] < p[3] && p[4] < q[5] && q[4] < p[5]) { this.lastCrash = [a.x1, a.z1, a.x2, a.z2]; this.stopAll(); this.alarm('MOT-091', 'Kule 1 ile Kule 2 çarpıştı', 'RESET basın, kuleleri T.H.OUT ile ayırın. Programda bekleme kodu (M2xx) kullanın.'); return; }
+    for (const p of B1) for (const q of B2) if (p[0] < q[1] && q[0] < p[1] && p[2] < q[3] && q[2] < p[3] && p[4] < q[5] && q[4] < p[5]) { this.lastCrash = [a.x1, a.z1, a.x2, a.z2]; this.stopAll(); this.alarm('MOT-023', 'Kule 1 ile Kule 2 çarpıştı', 'RESET basın, kuleleri T.H.OUT ile ayırın. Programda G04.1 P bekleme kodu kullanın.', true, 'AL-521'); return; }
     // Pens aynasi: burun R56, konik gecis, govde R75
     const hit = (b: number[]): boolean => { if (b[0] > -0.2) return false; const R = b[0] > -34 ? 57 : b[0] > -54 ? 62 + (-34 - b[0]) * 0.65 : 75, cy = Math.max(b[2], Math.min(0, b[3])), cz = Math.max(b[4], Math.min(0, b[5])); return Math.hypot(cy, cz) < R; };
     for (const [k, B] of [[1, B1], [2, B2]] as const) for (const b of B) if (hit(b)) { this.lastCrash = [a.x1, a.z1, a.x2, a.z2]; this.crashAlarm(`Kule ${k} aynaya çarptı`, null); return; }

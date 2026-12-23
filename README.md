@@ -39,7 +39,8 @@ Mühendislik verisi ve kaynakları: [docs/DENETIM.md](docs/DENETIM.md). Kullanı
 ## Sınırlar
 
 - Kabin içi yerleşim, takım yuvası sırası ve bazı pano tuşlarının PLC görevi fotoğrafta yoktur; bunlar varsayımdır ve denetim dosyasında işaretlidir.
-- G kodları Fanuc tarzı A tipi torna düzenindedir; Syntec programlama kılavuzuyla karşılaştırılmadı. Alarm numaralarının bir kısmı simülatöre özeldir.
+- G kodları Syntec torna kılavuzuna göre Tip C'dir (Pr3201 = 1); Tip A ve B seçilebilir. Gerçek makinenin tipi bilinmiyor. Bu programlar eğitim içindir, makinede doğrudan çalıştırılmaz.
+- `MLC-100` ve üstü alarm numaraları ile bazı M kodları simülatöre özeldir. Desteklenmeyen G kodları COR-100 alarmı verir; liste denetim dosyasındadır.
 - 45° delik, ağzından görünen çukur olarak işlenir; eğik kanalın alt oyuğu modellenmez.
 - Kesme verileri ve bakım süreleri genel atölye değeridir.
 

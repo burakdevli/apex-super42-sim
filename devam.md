@@ -25,6 +25,17 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Birim 42/42, işlevsel tarayıcı testi 60/60, performans 3/3.
 - Intel HD 630, 1440×900, headless Chrome: 57,4–58,0 kare/s, p95 en çok 19,7 ms, en uzun kare 24,7 ms. Hareket sırasında çözünürlük oranı 0,60–0,85, durunca 1.
 
+### Kılavuz düzeltmesi (2026-12-23, beş yeni Syntec PDF'i)
+
+- Sahip klasöre Lathe Programming, CNC Alarm, Driver Alarm, System Data ve Mill kılavuzlarını ekledi. Bulgular `docs/DENETIM.md` 3c'de. PDF'ler ve metinleri repoya girmez.
+- Eski sürümün hatası: programlar Tip A idi, alarm numaralarının bir kısmı uydurmaydı (`OP-001` acil duruş, `MOT-090`, `SPD-020` gibi). Hepsi kılavuza göre değişti.
+- `src/cnc-core/dialect.ts`: `Pr3201` tablosu. Çekirdek yalnız **Tip C** bilir; `toC` girişte, `fromC`/`emit`/`gsay` ekranda çevirir. İşler `programs.ts` içinde bir kez, Tip C ile yazılır.
+- `src/cnc-core/gcode.ts`: ondalık kuralı, G91, G04.1 bekleme, R seviyeli delik çevrimleri, M98 H/L ve M99 P, COR ve MAR alarmları. İşlenmeyen kodlar sessiz geçmez, COR-100 verir.
+- `src/spec/alarms.ts`: kullanılabilen Syntec numaraları. Yeni kod önce buraya eklenir; `gkod.test.ts` bütün `src` klasörünü tarar.
+- Tip seçimi: Program sekmesi veya 22TB Sys. Setting son satırı (Login ister). Değiştirilmemiş örnekler çevrilir, kullanıcının yazdığı program çevrilmez.
+- M kodları: canlı mil M63/M64/M65 (kılavuzdaki ikinci mil), çubuk sürme M60 (simülatöre özel; M70 kılavuzda başka iş yapar).
+- Bu arada bulunan üç eski hata: `M98` alt programı makinede hiç bulamıyordu; 22TB'de yapılan program değişikliği yandaki Program sekmesine yansımıyordu; sekme açıkken iş değişince eski program görünüyordu.
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.
@@ -86,5 +97,6 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 
 ## Sıradaki adım
 
-1. `docs/DENETIM.md` bölüm 8, 9 ve 10'daki sorulara makine sahibinden gelen yanıtları işle.
-2. Gerçek tablette ve başka bir ekran kartında kare hızını ve sürükleme başlangıcını ölç. Şimdiye kadar yalnız masaüstü tarayıcıda tablet boyutu denendi.
+1. Sahibinden makinedeki `Pr3201` değerini öğren; 1 değilse `Machine.gtype` varsayılanını değiştir.
+2. `docs/DENETIM.md` bölüm 8, 9 ve 10'daki sorulara makine sahibinden gelen yanıtları işle.
+3. Gerçek tablette ve başka bir ekran kartında kare hızını ve sürükleme başlangıcını ölç. Şimdiye kadar yalnız masaüstü tarayıcıda tablet boyutu denendi.

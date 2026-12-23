@@ -1,6 +1,6 @@
 # APEX SUPER42 — Birleşik Mühendislik Denetimi
 
-Kaynak: çalışma klasöründeki fotoğraflar, repo listesi PDF'i ve Syntec torna kullanım kılavuzu PDF'i. Fotoğraflar repoda yer almaz (ticari yazışma, seri numarası ve müşteri antedi içerir).
+Kaynak: çalışma klasöründeki fotoğraflar, repo listesi PDF'i ve Syntec kılavuzları (torna kullanım, torna programlama, CNC alarm, sürücü alarm, sistem verisi). Kılavuzlar telif nedeniyle repoya girmez; yalnız numara ve kurallar özetlenir. Fotoğraflar repoda yer almaz (ticari yazışma, seri numarası ve müşteri antedi içerir).
 
 Her bilginin kaynağı etiketlidir:
 
@@ -121,7 +121,32 @@ Alt menüler: Search/Replace (Find Next, Replace, Replace All) · CanCycle (Inse
 - Hedef parça adedine ulaşınca B-Stop durumuna geçer.
 - Çift kanal: program `$1` ve `$2` bölümlerinden oluşur. Etkin kanal sarı ile gösterilir.
 
-**Belgede olmayanlar:** G kodu listesi, alarm kodu listesi, makine üreticisinin PLC tuşları.
+**Belgede olmayanlar:** makine üreticisinin PLC tuşları. G kodu ve alarm listeleri aşağıdaki belgelerden geldi.
+
+### 3c. G kodu tipi ve program kuralları (ÜRETİCİ: Syntec Lathe Programming Manual, CNC Alarm Manual)
+
+Syntec tornada kod tablosunu `Pr3201` seçer: 0 freze, **1 Tip C**, **2 Tip A**, **3 Tip B**. Kılavuzdaki bütün örnek programlar Tip C'dir. Bu makinenin gerçek değeri fotoğraflardan okunmuyor.
+
+| İş | C | A | B |
+|---|---|---|---|
+| Basit çevrim: boyuna / diş / alın | G20 / G21 / G24 | G90 / G92 / G94 | G77 / G78 / G79 |
+| Tek paso diş | G33 | G32 | G33 |
+| İnç / metrik | G70 / G71 | G20 / G21 | G20 / G21 |
+| Finiş, kaba, alın kaba, profil | G72, G73, G74, G75 | G70, G71, G72, G73 | G70, G71, G72, G73 |
+| Z gaga, X kanal, çok pasolu diş | G76, G77, G78 | G74, G75, G76 | G74, G75, G76 |
+| Azami devir | G92 S | G50 S | G92 S |
+| mm/dak, mm/dev | G94, G95 | G98, G99 | G94, G95 |
+| Delik çevriminde dönüş | G98 başlangıç, G99 R | yok | G98, G99 |
+
+- **Ondalık:** noktalı değer mm veya saniye; noktasız değer en küçük birim (0,001 mm, ms). `X20` = 0,020 mm. `G95 F150` = 0,150 mm/dev. `G94 F150` = 150 mm/dak.
+- **Delik çevrimi:** R, başlangıç seviyesinden R seviyesine uzaklıktır. Q yoksa tek dalış. `|R|` delik boyunu aşarsa MAR-011, dip verilmezse MAR-012. G84/G88'de F hatvedir.
+- **G73 kaba:** X ve Z tek yönde ilerlemezse MAR-002, başlangıç çapı küçükse MAR-005, Q satırı yoksa COR-010.
+- **Çift kanal:** `$1` M30, `$2` M99 ile biter. Kanallar `G04.1 P` ile, aynı sayıda ve artan sırada buluşur; uyuşmazsa COR-137. İkinci mil M63/M64/M65.
+- Alt program en çok 16 kat; M99 yoksa COR-019, dosya yoksa COR-002.
+- Alarm grupları: OP, MOT, SPD, COM, COR, MAR numaraları alarm kılavuzundaki anlamlarıyla kullanılır (`src/spec/alarms.ts`; `gkod.test.ts` katalogda olmayan numarayı reddeder). MLC 049–055 standart listedir, gerisini makine üreticisi yazar.
+- Sürücü alarmları (Driver Alarm Manual, tümleşik sürücü | ilk nesil): AL-100 | AL-10 IGBT ısısı, AL-101 | AL-72 sürücü yükü, AL-200 | AL-11 motor ısısı, AL-202 | AL-16 motor yükü, AL-203 | AL-31 tork, AL-521 | AL-1F konum sapması. Makinedeki sürücü modeli bilinmiyor.
+
+**Simülatörün işlemediği Syntec kodları** (COR-100 ile açıkça bildirilir): G07.1, G10, G12.1/G13.1, G30, G31, G51.2, G52, G53, G59.1–G59.9, G65–G67, inç birim, alın kaba, profil tekrar, G85/G89, cepli (Tip II) kaba, konik basit çevrim, konik ve çok ağızlı diş, G91 ile çevrim, G92 ile koordinat atama, G17/G19 düzleminde yay.
 
 ## 4. Syntec ST4022T (FOTO)
 
@@ -240,7 +265,8 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 
 - Kabin içi: kulelerin yerleşimi, takım yuvası sırası, pens ve parça yakalayıcı. Fotoğraf yok.
 - Robust ana sayfası üretici görselinden alındı; alt sayfaları bilinmiyor.
-- Syntec'in resmi *Lathe Programing* ve *CNC Alarm Manual* belgeleri syntecamerica.com/download adresinde iletişim formu arkasında. İndirilmedi.
+- Makinenin `Pr3201` değeri (G kodu tipi) ve sürücü modeli. Makine ekranından okunur.
+- Makine üreticisinin M kodu ve MLC alarm listesi.
 - `A`, `B`, `F1–F5`, `APF`, `T.H.*` tuşlarının makineye özel PLC anlamları.
 - Uyarı etiketlerinin küçük yazıları okunmuyor. Metin uydurulmadı; yerine satır çizgisi basıldı. Tek istisna sol yan sacdaki levhadır: "Tehlike yaratmaması için iş mili yüksek devirde çalışırken iş milinden uzun çubuk bağlamayın."
 - Talaş ve parça konveyörü dışındaki çevre ünitelerinin alarm sınırları.
@@ -255,11 +281,13 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 | `T.H.IN` / `INC` / `OUT` | Seçili kuleyi içeri alma, adım, güvenli konum |
 | `APF`, `BFC` | Enerji kesilmesinde takım geri çekme, çubuk sürücü bağlantısı |
 | Magazin `CW` | Sıradaki takımı seçme |
-| M kodları | Makineye özel PLC listesi yok; liste simülatöre özeldir |
-| G kodları | Fanuc tarzı A tipi torna düzeni. Syntec programlama kılavuzuyla karşılaştırılmadı |
-| Alarmlar | `MLC-…` numaraları ve sinyal adresleri simülatöre özeldir |
+| M kodları | M03–M05, M10/M11, M19 ve M63–M65 kılavuzdan. M07, M20, M33/M34, M60 (çubuk sür) ve M80/M81 simülatöre özeldir |
+| G kodları | `Pr3201` = 1 (Tip C) varsayıldı. Tip A ve B seçilebilir |
+| Canlı takım mili | Kılavuzdaki ikinci mil (M63–M65) sayıldı |
+| Alarmlar | `MLC-100` ve üstü ile sinyal adresleri simülatöre özeldir |
+| Sürücü numarası | Çarpışma AL-521, aşırı yük AL-202, sıcak pano AL-100 ile eşlendi |
 | Çubuk | Boy 750 mm; numune için Ø18 AISI 303 |
-| Pano sıcaklığı | Klima açıkken 29–34 °C, kapalıyken 58–66 °C'ye gider; alarm 50 °C |
+| Pano sıcaklığı | Klima açıkken 29–34 °C, kapalıyken 58–66 °C'ye gider; MLC-131 50 °C, sürücü alarmı 62 °C |
 | Besleyici kayması | Ray kilidi açıkken en çok 7,5 mm |
 | Pens boşluğu | Çubuk pensten 0,35 mm'den fazla büyükse girmez, 0,5 mm'den fazla küçükse tutulmaz; pens 0,5 mm adımlı |
 | Yedek raf | Yedeklerin takım arabasında durduğu varsayıldı |

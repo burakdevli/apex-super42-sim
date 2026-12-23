@@ -1,4 +1,5 @@
 // Ogretici isler: ham malzeme, takim dizilimi, G kodu ve olcu tablosu.
+// Programlar Tip C (Pr3201 = 1) yazilir; diger tiplere dialect.emit cevirir.
 // "ornek" teknik resimdeki 1/2 IC PARCA'dir. Digerleri egitim icin tasarlandi.
 import type { MatName } from '../fault-engine/feeder.ts';
 import type { Feature } from '../machining-csg/gauge.ts';
@@ -14,27 +15,27 @@ export interface Job {
 const cut = 2.5, face = 0.3, grip = 8.5;
 const z = (len: number): number => len + cut + grip, boy = (len: number): number => Math.round((len + cut + face) * 10) / 10;
 const F = (id: string, name: string, kind: Feature['kind'], nom: number, lo: number, hi: number, s: number, s2: number, tool: string, note?: string): Feature => ({ id, name, kind, nom, lo, hi, s, s2, tool, note });
-const FEED = 'M11 (PENS AC)\nM70 (CUBUK SUR)\nM10 (PENS KAPA)';
+const FEED = 'M11 (PENS AC)\nM60 (CUBUK SUR)\nM10 (PENS KAPA)';
 
 export const JOBS: Job[] = [
   {
     id: 'pim', o: 'O2000', name: 'Kademeli pim', short: 'Pirinç · Ø20 · 4 takım', level: 1, mat: 'pirinc', shape: { kind: 'yuvarlak', d: 20 }, len: 30, boy: boy(30), z: z(30),
-    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme' }, desc: 'İlk parça. Alın, G71 kaba, G70 finiş ve kesme sırasını öğretir.',
-    learn: ['Çubuk sürme ve sıkma', 'G71 kaba tornalama', 'G70 finiş', 'Parça kesme ve yakalama'],
+    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme' }, desc: 'İlk parça. Alın, G73 kaba, G72 finiş ve kesme sırasını öğretir.',
+    learn: ['Çubuk sürme ve sıkma', 'G73 kaba tornalama', 'G72 finiş', 'Parça kesme ve yakalama'],
     prog: `%
 O2000 (KADEMELI PIM  PIRINC D20)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S4000
+G92 S4000
 N1 T0101 (KABA KATER)
 G96 S260 M03
 M08
 G00 X22. Z0.
 G01 X-1.6 F0.15
 G00 X21. Z1.
-G71 U1.5 R0.5
-G71 P10 Q20 U0.4 W0.1 F0.22
+G73 U1.5 R0.5
+G73 P10 Q20 U0.4 W0.1 F0.22
 N10 G00 X8.
 G01 Z0. F0.1
 X10. Z-1.
@@ -49,7 +50,7 @@ N2 T0202 (FINIS KATER)
 G96 S300 M03
 G00 X21. Z1.
 G42
-G70 P10 Q20
+G72 P10 Q20
 G40
 M01
 N3 T0404 (KESME 2.5)
@@ -81,10 +82,10 @@ M30
 O1000 (1/2 IC PARCA  R-01  AISI 303 D18)
 (Z0 = BITMIS SAG ALIN)
 (G54 Z38: ER25 SOMUNU PENSE DEGMESIN)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S4500
+G92 S4500
 N1 T0101 (ALIN)
 G96 S160 M03
 M08
@@ -100,8 +101,8 @@ G00 Z5.
 N3 T1414 (MATKAP 11.5)
 G97 S1600 M03
 G00 X0. Z2.
-G74 R1.
-G74 Z-27.3 Q8000 F0.12
+G76 R1.
+G76 Z-27.3 Q8.0 F0.12
 G00 Z5.
 N4 T1515 (DELIK KATERI D12)
 G97 S3000 M03
@@ -158,8 +159,8 @@ M05
 M01
 N8 T0505 (FREZE 10 R2  ANAHTAR AGZI)
 M19 (C EKSENI)
-G97 S2500 M13
-G98
+G97 S2500 M63
+G94
 G00 X24. Z-15. C0.
 G01 X13.9 F60.
 G04 P300
@@ -168,8 +169,8 @@ C180.
 G01 X13.9 F60.
 G04 P300
 G00 X24.
-G99
-M15
+G95
+M65
 M20
 N9 T0404 (PAH VE KESME)
 G97 S1900 M03
@@ -200,21 +201,21 @@ M30
   {
     id: 'saplama', o: 'O3000', name: 'M12 saplama', short: 'AISI 304 · Ø14 · diş', level: 2, mat: 'inox304', shape: { kind: 'yuvarlak', d: 14 }, len: 40, boy: boy(40), z: z(40),
     tools: { 1: 'cnmg', 2: 'vbmt', 3: 'dis60', 4: 'kesme' }, desc: '304 paslanmazda diş açma. T03 yuvasına diş kateri takmanız gerekir.',
-    learn: ['Magazinde takım değiştirme', 'Diş boşaltma kanalı', 'G76 çok pasolu diş çevrimi', '304 için talaş kontrolü'],
+    learn: ['Magazinde takım değiştirme', 'Diş boşaltma kanalı', 'G78 çok pasolu diş çevrimi', '304 için talaş kontrolü'],
     prog: `%
 O3000 (M12X1.75 SAPLAMA  AISI 304 D14)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S4000
+G92 S4000
 N1 T0101 (ALIN VE KABA)
 G96 S150 M03
 M08
 G00 X16. Z0.
 G01 X-1.6 F0.12
 G00 X15. Z1.
-G71 U1. R0.5
-G71 P10 Q20 U0.3 W0.05 F0.18
+G73 U1. R0.5
+G73 P10 Q20 U0.3 W0.05 F0.18
 N10 G00 X8.9
 G01 Z0. F0.08
 X11.9 Z-1.5
@@ -227,7 +228,7 @@ N2 T0202 (FINIS)
 G96 S170 M03
 G00 X15. Z1.
 G42
-G70 P10 Q20
+G72 P10 Q20
 G40
 N3 T0404 (DIS BOSALTMA)
 G97 S1800 M03
@@ -243,8 +244,8 @@ M01
 N4 T0303 (M12X1.75)
 G97 S1200 M03
 G00 X14. Z4.
-G76 P020060 Q60 R0.04
-G76 X9.85 Z-16.3 P1073 Q260 F1.75
+G78 P020060 Q0.06 R0.04
+G78 X9.85 Z-16.3 P1.073 Q0.26 F1.75
 G00 X16.
 N5 T0404 (KESME)
 G97 S1700 M03
@@ -269,21 +270,21 @@ M30
   {
     id: 'nipel', o: 'O4000', name: 'Altıköşe nipel', short: 'Pirinç · AA22 altıköşe', level: 2, mat: 'pirinc', shape: { kind: 'altikose', d: 22 }, len: 26, boy: boy(26), z: z(26),
     tools: { 1: 'cnmg', 2: 'vbmt', 3: 'dis60', 4: 'kesme', 13: 'punta', 16: 'm85', 15: 'dk8' }, desc: 'Altıköşe çubuktan nipel: kesintili talaş, Ø8,5 delik, Ø12 fatura ve M16×1,5 diş.',
-    learn: ['Altıköşe çubuk ve altıköşe pens', 'Kesintili talaşta ilerleme', 'Delik faturası', 'G92 ile diş'],
+    learn: ['Altıköşe çubuk ve altıköşe pens', 'Kesintili talaşta ilerleme', 'Delik faturası', 'G21 ile diş'],
     prog: `%
 O4000 (NIPEL M16X1.5  PIRINC AA22)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S3500
+G92 S3500
 N1 T0101 (ALIN VE KABA)
 G97 S2200 M03
 M08
 G00 X28. Z0.
 G01 X-1.6 F0.12
 G00 X27. Z1.
-G71 U1.5 R0.5
-G71 P10 Q20 U0.4 W0.1 F0.18
+G73 U1.5 R0.5
+G73 P10 Q20 U0.4 W0.1 F0.18
 N10 G00 X12.9
 G01 Z0. F0.1
 X15.9 Z-1.5
@@ -295,7 +296,7 @@ N2 T0202 (FINIS)
 G97 S2800 M03
 G00 X27. Z1.
 G42
-G70 P10 Q20
+G72 P10 Q20
 G40
 N3 T1313 (PUNTA)
 G97 S2200 M03
@@ -305,8 +306,8 @@ G00 Z5.
 N4 T1616 (MATKAP 8.5)
 G97 S3000 M03
 G00 X0. Z2.
-G74 R1.
-G74 Z-30.5 Q10000 F0.18
+G76 R1.
+G76 Z-30.5 Q10.0 F0.18
 G00 Z5.
 N5 T1515 (FATURA D12)
 G97 S3200 M03
@@ -331,7 +332,7 @@ M01
 N7 T0303 (M16X1.5)
 G97 S1200 M03
 G00 X18. Z4.
-G92 X15.3 Z-12.3 F1.5
+G21 X15.3 Z-12.3 F1.5
 X14.8
 X14.5
 X14.25
@@ -364,10 +365,10 @@ M30
     learn: ['Eksenel canlı takım', 'G83 ve G84 delik çevrimleri', 'C ekseni ile bölme', 'Y ekseni ile düzlük frezeleme'],
     prog: `%
 O5000 (FLANS 4XM5  AISI 304 D40)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S3000
+G92 S3000
 N1 T0101 (ALIN VE DIS)
 G96 S150 M03
 M08
@@ -384,8 +385,8 @@ G00 Z5.
 N3 T1414 (MATKAP 11.5)
 G97 S1500 M03
 G00 X0. Z2.
-G74 R1.
-G74 Z-19.3 Q8000 F0.12
+G76 R1.
+G76 Z-19.3 Q8.0 F0.12
 G00 Z5.
 N4 T1515 (DELIK D12)
 G97 S3000 M03
@@ -411,8 +412,8 @@ M05
 M01
 N6 T0909 (FREZE 8  DUZLUK 36)
 M19
-G97 S3000 M13
-G98
+G97 S3000 M63
+G94
 G00 X44. Y-22. Z5. C0.
 Z-6.
 G01 Y22. F200.
@@ -422,31 +423,31 @@ Z-6.
 G01 Y22. F200.
 G00 Z5.
 Y0.
-M15
+M65
 N7 T1010 (MATKAP 4.2)
-G97 S3200 M13
+G97 S3200 M63
 G00 X27. Y0. Z3. C45.
-G83 Z-16. R1. Q4000 F160.
+G98 G83 Z-16. R-2. Q4.0 F160.
 C135.
 C225.
 C315.
 G80
 G00 Z5.
-M15
+M65
 N8 T1111 (KILAVUZ M5)
-G97 S500 M13
+G97 S500 M63
 G00 X27. Y0. Z4. C45.
-G84 Z-15.5 F0.8
+G98 G84 Z-15.5 R-2. F0.8
 C135.
 C225.
 C315.
 G80
 G00 Z5.
-M15
+M65
 M20
-G99
+G95
 N9 T0404 (KESME)
-G50 S2200
+G92 S2200
 G96 S100 M03
 M33
 G00 X42. Z-16.5
@@ -468,22 +469,22 @@ M30
   },
   {
     id: 'burc', o: 'O6000', name: 'Burç (çift kanal)', short: 'Pirinç · Ø32 · $1 + $2', level: 3, mat: 'pirinc', shape: { kind: 'yuvarlak', d: 32 }, len: 20, boy: boy(20), z: z(20), dual: true,
-    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme', 13: 'm115' }, desc: 'İki kule aynı anda çalışır: Kule 1 dış çapı tornalarken Kule 2 deliği açar. M200 ve M201 kodları iki kanalı buluşturur. Matkap T13 yuvasına takılır; başka yuvada komşu takım kater sapına değer.',
-    learn: ['$1 ve $2 kanalları', 'M200–M299 bekleme kodları', 'Çevrim süresini kısaltma', 'Kule çarpışmasından kaçınma'],
+    tools: { 1: 'cnmg', 2: 'vbmt', 4: 'kesme', 13: 'm115' }, desc: 'İki kule aynı anda çalışır: Kule 1 dış çapı tornalarken Kule 2 deliği açar. G04.1 P1 ve P2 kodları iki kanalı buluşturur. Matkap T13 yuvasına takılır; başka yuvada komşu takım kater sapına değer.',
+    learn: ['$1 ve $2 kanalları', 'G04.1 P ile kanalları buluşturma', 'Çevrim süresini kısaltma', 'Kule çarpışmasından kaçınma'],
     prog: `%
 O6000 (BURC  PIRINC D32  CIFT KANAL)
 $1
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S3500
+G92 S3500
 N1 T0101 (ALIN VE KABA)
 G97 S2200 M03
 M08
 G00 X34. Z0.
 G01 X-1.6 F0.15
 G00 X30.4 Z1.
-M200 (MATKAP BASLASIN)
+G04.1 P1 (MATKAP BASLASIN)
 G01 Z-23. F0.22
 G00 X34.
 N2 T0202 (FINIS)
@@ -494,7 +495,7 @@ X30. Z-1.
 Z-23.
 G40
 G00 X34.
-M201 (KULE 2 GERIDE)
+G04.1 P2 (KULE 2 GERIDE)
 N3 T0404 (KESME)
 G97 S2000 M03
 M33
@@ -512,17 +513,17 @@ M05
 G28 U0 W0
 M30
 $2
-G21 G97 G99
+G71 G97 G95
 G54
 N1 T1313 (MATKAP 11.5)
 G00 X0. Z40.
-M200
+G04.1 P1
 G00 Z2.
 G01 Z-24.8 F0.12
 G00 Z40.
 G28 U0 W0
-M201
-M30
+G04.1 P2
+M99
 %`,
     feats: [F('d30', 'Dış çap Ø30', 'cap', 30, 29.95, 30.05, 2, 19, 'vbmt'), F('d115', 'Delik Ø11,5', 'delik', 11.5, 11.45, 11.6, 2, 19, 'm115'), F('L', 'Toplam boy', 'boy', 20, 19.9, 20.1, 0, 20, 'kesme')],
     out: [[0, 28], [1, 30], [19.5, 30], [20, 29]], bore: [[0, 11.5], [20, 11.5]],
@@ -533,10 +534,10 @@ M30
     learn: ['45° açılı kafa', 'X ve Z ile eğik delme', 'Eğik eksende kılavuz: F = S × hatve', 'Canlı mili ters döndürüp geri çıkma'],
     prog: `%
 O7000 (GRESORLUK BURCU  PIRINC D20)
-G21 G40 G97 G99 G80
+G71 G40 G97 G95 G80
 G54
 ${FEED}
-G50 S4000
+G92 S4000
 N1 T0101 (ALIN VE DIS)
 G96 S250 M03
 M08
@@ -553,8 +554,8 @@ G00 Z5.
 N3 T1616 (MATKAP 8.5)
 G97 S3000 M03
 G00 X0. Z2.
-G74 R1.
-G74 Z-33. Q10000 F0.18
+G76 R1.
+G76 Z-33. Q10.0 F0.18
 G00 Z5.
 M01
 N4 T0202 (DIS FINIS)
@@ -570,24 +571,24 @@ M05
 M01
 N5 T0505 (ACILI KAFA 45  MATKAP 5)
 M19 (C EKSENI)
-G97 S3000 M13
-G98
+G97 S3000 M63
+G94
 G00 X50. Z2. C0.
 G01 X22. Z-12. F1200.
 X4. Z-21. F200. (X VE Z BIRLIKTE: 45 DERECE)
 X22. Z-12. F1200.
 X50. Z2.
-M15
+M65
 N6 T0606 (ACILI KAFA 45  KILAVUZ M6X1)
-G97 S400 M13
+G97 S400 M63
 G00 X50. Z2. C0.
 G01 X22. Z-12. F1200.
 X4. Z-21. F400. (F = S X HATVE)
-M14 (TERS DON)
+M64 (TERS DON)
 X22. Z-12. F400.
 X50. Z2. F1200.
-M15
-G99
+M65
+G95
 M20
 N7 T0404 (PAH VE KESME)
 G97 S2200 M03

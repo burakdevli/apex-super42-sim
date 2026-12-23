@@ -13,6 +13,6 @@ it('pano kliması: kapalıyken pano ısınır ve MLC-131 gelir; soğumadan RESET
 });
 it('bor yağı ve kızak yağı azalınca alarm verir, doldurunca silinir', () => {
   const m = new Machine(); m.tg.coolant = true; const b = m.coolantLvl; run(m, 60); expect(m.coolantLvl).toBeLessThan(b); m.tg.coolant = false;
-  m.act('bordoldur', 10); m.act('yagdoldur', 5); run(m, 0.1); expect(kod(m).sort()).toEqual(['MLC-132', 'MLC-133']);
+  m.act('bordoldur', 10); m.act('yagdoldur', 5); run(m, 0.1); expect(kod(m).sort()).toEqual(['MLC-053', 'MLC-054']);
   m.act('bordoldur'); m.act('yagdoldur'); m.reset(); run(m, 1); expect(kod(m)).toEqual([]);
 });

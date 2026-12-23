@@ -1,6 +1,7 @@
 // Rehber karti: adimi gosterir, durumu denetler, dogru kontrolu isaretler.
 import type { Env, GStep, Task } from '../academy-tr/tasks.ts';
 import { jobTask, taskOf } from '../academy-tr/tasks.ts';
+import { gsay } from '../cnc-core/dialect.ts';
 import { JOB } from '../cnc-core/programs.ts';
 import type { Snap } from '../cnc-core/sim.ts';
 import { CTL, ctlPos } from '../spec/panel.ts';
@@ -22,7 +23,7 @@ export class Guide {
   private show(): void {
     const t = this.task!, s = this.cur(), { sh, app } = this; this.env.used.clear(); if (t.sec === 2) { if (s.slot) sh.s2.pickSlot(s.slot); if (s.tab) sh.s2.setTab(s.tab); if (s.right) sh.s2.setRight(s.right); if (s.view) sh.s2.look(s.view); if (s.tab && !s.hint) document.body.dataset.yan = 'sol'; else if (s.hint || s.right) document.body.dataset.yan = 'sag'; }
     sh.dock.hint = s.hint ?? null; sh.dock.draw(true); this.markOff?.(); this.markOff = null; if (s.hint && CTL.has(s.hint)) { const p = ctlPos(CTL.get(s.hint)!); this.markOff = app.anchor(this.mark, () => app.rcv(p)); }
-    const can = !!(s.auto || s.tap); fill(this.el, h('header', null, h('h3', null, t.t), h('i', null, `${this.i + 1} / ${t.steps.length}`), btn('', () => this.stop(), { ic: 'kapat', c: 'dar', title: 'Rehberi kapat', id: 'rehber-kapat' })), h('p', null, s.t), s.why ? h('p', { class: 'neden' }, s.why) : null, h('div', { class: 'dugme' }, !s.ok ? btn(this.i === t.steps.length - 1 ? 'Bitir' : 'Anladım', () => this.next(), { c: 'ana', ic: 'ok', id: 'rehber-tamam' }) : null, can ? btn('Benim yerime yap', () => this.doit(s), { id: 'rehber-yap' }) : null, this.i ? btn('Önceki', () => { this.i--; this.show(); }, { ic: 'sola' }) : null), h('div', { class: 'cubuk' }, h('u', { style: `width:${((this.i + 1) / t.steps.length) * 100}%` }))); this.el.hidden = false; app.stage.dirty(3);
+    const can = !!(s.auto || s.tap), tip = app.sim.s?.gtype ?? 'C'; fill(this.el, h('header', null, h('h3', null, t.t), h('i', null, `${this.i + 1} / ${t.steps.length}`), btn('', () => this.stop(), { ic: 'kapat', c: 'dar', title: 'Rehberi kapat', id: 'rehber-kapat' })), h('p', null, gsay(s.t, tip)), s.why ? h('p', { class: 'neden' }, gsay(s.why, tip)) : null, h('div', { class: 'dugme' }, !s.ok ? btn(this.i === t.steps.length - 1 ? 'Bitir' : 'Anladım', () => this.next(), { c: 'ana', ic: 'ok', id: 'rehber-tamam' }) : null, can ? btn('Benim yerime yap', () => this.doit(s), { id: 'rehber-yap' }) : null, this.i ? btn('Önceki', () => { this.i--; this.show(); }, { ic: 'sola' }) : null), h('div', { class: 'cubuk' }, h('u', { style: `width:${((this.i + 1) / t.steps.length) * 100}%` }))); this.el.hidden = false; app.stage.dirty(3);
   }
   private did = 0;
   private doit(s: GStep): void { const { sh } = this, now = performance.now(); if (this.hold || now - this.did < 500) return; this.did = now; // cift tik kontrolu geri cevirmesin

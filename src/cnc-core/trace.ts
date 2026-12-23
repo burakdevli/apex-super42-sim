@@ -1,12 +1,13 @@
 // Programin takim yolunu makineyi calistirmadan cikarir: 22TB simulasyon sayfasi ve 3B yol cizimi.
+import type { GType } from './dialect.ts';
 import { interpret, splitPaths, type P } from './gcode.ts';
 
 export interface Seg { x0: number; z0: number; x1: number; z1: number; rapid: boolean; t: number; line: number; ch: 1 | 2 }
-export const tracePath = (prog: string, sub: (o: number) => string | null): { segs: Seg[]; err: string | null } => {
+export const tracePath = (prog: string, sub: (o: number) => string | null, type: GType): { segs: Seg[]; err: string | null } => {
   const segs: Seg[] = [], L = prog.split('\n'); let err: string | null = null;
   splitPaths(prog).forEach((idx, k) => {
     if (!idx.length || err) return; let p: P = { x: 60, y: 0, z: 30, c: 0 }, t = 0, n = 0;
-    const g = interpret(L, idx, { optSkip: () => false, pos: () => p, sub });
+    const g = interpret(L, idx, { type, optSkip: () => false, pos: () => p, sub });
     try {
       for (let r = g.next(); !r.done && n++ < 20000; r = g.next()) {
         const s = r.value;
