@@ -85,6 +85,13 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - **Durum:** Kuleler bitti (adım 1–3): istasyonlar, `tower1.ts`, `tower2.ts`, `tip/aligned/crash`, teleskopik kapak düğümleri (`t1k1–3`, `t2k1`, `t2k3`, `t2k4`), ders ve `docs/DENETIM.md`. Birim testler 92/92. Flanş işinde freze T09 yerine T12 yuvasında (en üst yuva Y strokunun sınırında, ±22 mm kayamaz).
 - **Sıradaki:** adım 4 (kabin: `periph.ts` meme.blok ve nozzle, `yk.*` yakalayıcı, `enclosure.ts` lamba, sarkan spiral kılıflar), sonra 5–7. Kontrol görüntüsü: `npx vite --port 5173`, `node scripts/shot.ts <çıktı> "0.05,1.35,1.85,0.05,1.13,0.35"`.
 
+- **Kontrol noktası (2026-12-23 09:40):**
+  - Yapıldı ve kaydedildi: `71497af` kuleler. Bu yapıda uçtan uca 61/62 geçti. Kalan: `tests/e2e/sokum.spec.ts:30` (her ana parçanın notu olmalı); notu eksik yeni parçalara `note` yazılacak (`cboyun` ve benzerleri).
+  - Yazıldı, tip denetimi ve `npm run assets` geçti (1711 parça), testi ve görüntü kontrolü yapılmadı: kabin (`periph.ts` bakır borular `meme1–4`, `meme.vana1–2`, yarıklı oluk `yk.*`, `pk.uckapak`, `pk.sensor*`; `enclosure.ts` LED pencere, beyaz `icsol`; `machine-view.ts` `kilif()` sarkan kılıflar, oluk ve parça kayma hareketi).
+  - Tam durulan yer: kabin görüntüsünü fotoğraf 02 ile karşılaştırmak. Komut: `npx vite --port 5173 --strictPort --host 127.0.0.1` açıkken `WAIT=1500 node scripts/shot.ts <çıktı.jpg> "0.05,1.35,1.85,0.05,1.13,0.35" "<kapıyı ve arayüzü gizleyen js>" 1300x1000`.
+  - Sonra: eksik notlar; adım 5 etiketler (`src/scene/labels.ts` `marks()`; çoğu zaten var, eksikler: ana şalter, pano kliması dikkat, yağlama metni, Robust metinleri); adım 6 panel (fotoğraf 04) ve yağlama derse; adım 7 test, gönderme, canlı kontrol, Türkçe rapor.
+  - Rapor için: beşinci kater T18; gerçek takım numarası eşleşmesi sahibine sorulacak (takım ofseti sayfası fotoğrafı); yağlama göstergesi 50, etiket 30 dakika diyor; bor yağı birikintisi arka sağda da var (fotoğraf 14).
+
 ## Bulunan ve düzeltilen hatalar
 
 - `Stage.frame`: kare içinde `dirty()` çağrılınca döngü iki kez sıraya giriyordu ve katlanıyordu; iç bakışta 2–4 s donma yapıyordu.

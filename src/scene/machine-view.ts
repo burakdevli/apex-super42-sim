@@ -1,5 +1,5 @@
 // Benzetim goruntusunu sahneye uygular: eksenler, lambalar, cubuk, stok, talas, sogutma, temas oklari.
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RepeatWrapping, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, CatmullRomCurve3, type Material } from 'three';
 import type { StockMsg } from '../cnc-core/client.ts';
 import type { CutMsg, PartMsg, Snap } from '../cnc-core/sim.ts';
 import type { MeshData } from '../machining-csg/mesh.ts';
@@ -47,7 +47,7 @@ export class MachineView {
     const jm = new MeshStandardMaterial({ color: 0xe9eed8, roughness: 0.15, transparent: true, opacity: 0.7, depthWrite: false }); jm.onBeforeCompile = s => { s.uniforms.uT = this.jetU; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; transformed.xz *= 1. + .28*sin(position.y*26. - uT*46.) * (.3 + position.y + .5);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; uniform float uT;').replace('#include <opaque_fragment>', 'diffuseColor.a *= .55 + .35*sin(vP.y*40. - uT*60. + vP.x*3.);\n#include <opaque_fragment>'); };
     for (let i = 0; i < 2; i++) { const j = new Mesh(new CylinderGeometry(3.4, 2.6, 1, 10, 12), jm); j.matrixAutoUpdate = false; j.visible = false; j.frustumCulled = false; g.add(j); this.jets.push(j); }
     this.air = new Mesh(new ConeGeometry(16, 1, 16, 1, true), new MeshBasicMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.1, depthWrite: false, side: DoubleSide })); this.air.matrixAutoUpdate = false; this.air.visible = false; g.add(this.air);
-    this.lamp = new PointLight(0xf1f6ff, 0, 2.6, 1.6); this.lamp.position.set(-20, 1800, 700); g.add(this.lamp);
+    this.lamp = new PointLight(0xf1f6ff, 0, 2.6, 1.6); this.lamp.position.set(-190, 1665, 640); g.add(this.lamp);
     this.arrows.renderOrder = 20; g.add(this.arrows, this.gauge);
     this.burr = new Mesh(new CylinderGeometry(1, 0.86, 1.4, 24, 1, true), mat('celik')); this.nest = new Mesh(cg, new MeshStandardMaterial({ color: 0xb9bec2, metalness: 1, roughness: 0.3 })); for (const m of [this.burr, this.nest]) { m.matrixAutoUpdate = false; m.visible = false; m.frustumCulled = false; g.add(m); }
   }
@@ -93,11 +93,11 @@ export class MachineView {
   /** Kare islemi; hareket surerse true. */
   tick(dt: number, now: number): boolean {
     const s = this.s; if (!s) return false; const busy = this.particles(s, dt); if (this.live <= 0 && !busy && !this.moving(s)) return false; this.live--;
-    const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
+    this.kilif(); const [x1, y1, z1, x2, z2] = s.ax; this.n('t1x', x1); this.n('t1y', y1); this.n('t1z', z1); this.n('t2x', x2); this.n('t2z', z2); this.n('t1k1', y1 / 3); this.n('t1k2', y1 / 2); this.n('t1k3', (2 * y1) / 3); this.n('t2k1', x2 / 2); this.n('t2k3', z2 / 3); this.n('t2k4', (2 * z2) / 3); // teleskopik kapak kademeleri
     // Gorsel mil acisi: ekran yenilemesiyle karismasin diye yuksek devirde sinirli
     if (s.rpm > 300 && !s.cax) this.ang += (s.dir || 1) * 0.62 * dt * 60; else this.ang = s.sA; this.n('mil', this.ang); this.n('fener.motor', this.ang * 1.4);
     if (s.lrpm > 300) this.lang += 0.71 * dt * 60; else this.lang = s.lA; for (let i = 5; i <= 12; i++) this.n(`ist${i}`, this.lang);
-    this.n('kapi', s.door * 500); this.n('cekme', -2.4 * s.clamp); this.n('yakala', s.catcher * 236); this.n('yakalak', s.tilt * 1.05);
+    this.n('kapi', s.door * 500); this.n('cekme', -2.4 * s.clamp); this.n('yakala', s.catcher * 120);
     const F = s.feeder, ease = (a: number, b: number, k: number): number => Math.abs(a - b) < 1e-3 ? b : a + (b - a) * Math.min(1, dt * k);
     this.vy = ease(this.vy || F.set.cap, F.set.cap, 6); this.n('fv', -(this.vy / 2) * Math.SQRT2); this.n('fitici', FACE_X + F.push - 1066 - (FEED.x0 + 150)); this.lid = ease(this.lid, F.lid ? 1 : 0, 4); this.hood(this.lid * -1.1);
     this.loadT = F.st === 'yukleniyor' ? this.loadT + dt : 0; this.n('ftabla', this.loadT > 0 ? Math.sin(Math.min(1, this.loadT / 1.4) * Math.PI) * 0.1 : 0);
@@ -154,14 +154,26 @@ export class MachineView {
       for (let i = 0; i < this.mags.count; i++) { M.copy(T.world); let z = -22 - r - i * (2 * r + 0.6) - (this.loadT > 0 ? 0 : 0), y = r - 6; if (i === 0 && this.loadT > 0) { z = z + (222 + r - 22) * k * 0.98; y -= Math.max(0, k - 0.3) * (36 + r); } this.mags.setMatrixAt(i, M.multiply(new Matrix4().makeTranslation(375, y, z)).scale(S.set(750, r, r))); } this.mags.instanceMatrix.needsUpdate = true;
     }
   }
+  /** Kule 1 motor muhafazasindan sag arka duvara sarkan iki plastik ve iki metal spiral kilif (FOTO). Kule kimildadikca egri yeniden kurulur. */
+  private kl: { m: Mesh; a: Vector3; b: Vector3; r: number; sark: number }[] = []; private klKey = '';
+  private kilif(): void {
+    const p = this.store.byId.get('cmotorkap')!;
+    if (!this.kl.length) {
+      const cv = document.createElement('canvas'); cv.width = 8; cv.height = 2; const g = cv.getContext('2d')!; const tex = (a: string, b: string): CanvasTexture => { g.fillStyle = a; g.fillRect(0, 0, 8, 2); g.fillStyle = b; g.fillRect(0, 0, 3, 2); const c = document.createElement('canvas'); c.width = 8; c.height = 2; c.getContext('2d')!.drawImage(cv, 0, 0); const t = new CanvasTexture(c); t.wrapS = RepeatWrapping; t.repeat.set(150, 1); t.anisotropy = 4; return t; };
+      const kara = follow(new MeshStandardMaterial({ map: tex('#2a2c2f', '#0b0c0d'), roughness: 0.5 })), celik = follow(new MeshStandardMaterial({ map: tex('#a9a89c', '#4a4a45'), metalness: 0.8, roughness: 0.38 }));
+      ([[78, 38, 60, 13, 250, 0], [104, 36, 40, 13, 300, 0], [120, 30, 92, 8, 420, 1], [138, 28, 74, 8, 450, 1]] as const).forEach(([x, y, z, r, sark, k]) => { const m = new Mesh(new BufferGeometry(), k ? celik : kara); m.matrixAutoUpdate = false; m.castShadow = true; m.frustumCulled = false; this.group.add(m); this.kl.push({ m, a: new Vector3(x, y, z), b: new Vector3(640, 1120 - sark * 0.25, 60 + z), r, sark }); });
+    }
+    const vis = !p.hidden && p.ghost === 0 && p.world.elements.every(Number.isFinite), e = p.world.elements, key = `${vis}|${e[12].toFixed(1)}|${e[13].toFixed(1)}|${e[14].toFixed(1)}`; if (key === this.klKey) return; this.klKey = key;
+    for (const k of this.kl) { k.m.visible = vis; if (!vis) continue; const A = k.a.clone().applyMatrix4(p.world), B = k.b, P = Array.from({ length: 9 }, (_, i) => { const t = i / 8, v = A.clone().lerp(B, t * t * (3 - 2 * t) * 0.35 + t * 0.65); v.y -= Math.sin(Math.PI * Math.min(1, t * 1.05)) * k.sark; return v; }); k.m.geometry.dispose(); k.m.geometry = new TubeGeometry(new CatmullRomCurve3(P), 44, k.r, 9, false); }
+  }
   private parts(s: Snap, dt: number): void {
     const tr = this.store.nodes.get('yakalak')!;
     for (const l of [...this.loose]) {
       l.t += dt; const m = l.mesh.matrix, x0 = FACE_X + s.z0 + l.len + 3;
       if (l.st === 'dusuyor') { const f = Math.min(l.ok ? 46 : 620, 4900 * l.t * l.t); m.makeTranslation(x0, AX.y - f, AX.z).multiply(M.makeRotationX(l.t * 5)); if (f >= (l.ok ? 46 : 620)) { if (l.ok) { l.st = 'tepsi'; l.t = 0; } else { l.st = 'talas'; l.t = 0; } } }
-      else if (l.st === 'tepsi') m.copy(tr.world).multiply(M.makeTranslation(l.len / 2, 34, -40));
+      else if (l.st === 'tepsi') { const q = Math.min(1, (l.t / 0.55) ** 2), z = -165 + 300 * q; m.copy(tr.world).multiply(M.makeTranslation(0, 78 - (z + 176) * 0.439 + 10, z)).multiply(M.makeRotationX(0.41 + z / 14)); } // oluktan tampona kayar
       else if (l.st === 'talas') { if (l.t > 6) { this.drop(l); continue; } }
-      else if (l.st === 'bant') { const by = 860, spd = 95, a = Math.min(1, l.t / 0.45), run = Math.max(0, l.t - 0.45) * (s.tg.belt || l.t < 3 ? spd : 0), x = -170 - run; m.makeTranslation(Math.max(x, -1420), a < 1 ? 1046 - (1046 - by) * a * a : by, 640 + 108 * a).multiply(M.makeRotationX(0.4)); if (x < -1385) { l.st = 'tava'; l.t = 0; l.slot = this.trayN++ % 15; } }
+      else if (l.st === 'bant') { const by = 860, spd = 95, a = Math.min(1, l.t / 0.45), run = Math.max(0, l.t - 0.45) * (s.tg.belt || l.t < 3 ? spd : 0), x = -236 - run; m.makeTranslation(Math.max(x, -1420), a < 1 ? 934 - (934 - by) * a * a : by, 700 + 48 * a).multiply(M.makeRotationX(0.4)); if (x < -1385) { l.st = 'tava'; l.t = 0; l.slot = this.trayN++ % 15; } }
       else if (l.st === 'tava' && l.t < 1) { const c = l.slot % 5, r = Math.floor(l.slot / 5); m.makeTranslation(-1440 - r * 58, 724, 640 + c * 66).multiply(M.makeRotationY(0.4 + l.slot * 1.7)); }
       l.mesh.matrixWorldNeedsUpdate = true;
     }
@@ -179,11 +191,11 @@ export class MachineView {
     if (ch) { this.chips.instanceMatrix.needsUpdate = true; any = true; }
     const cool = s.tg.coolant && s.power && !s.estop; if (cool !== this.jetOn) { this.jetOn = cool; this.jets.forEach(j => { j.visible = cool; }); this.drops.visible = cool; if (!cool) this.dp.fill(0); any = true; }
     if (cool) {
-      any = true; this.jetU.value += dt; const N: P3[] = [[-150, AX.y + 74, AX.z - 34], [-120, AX.y + 84, AX.z + 18]], T = c.on > 0 ? this.tip : V.set(FACE_X + 26, AX.y + 8, AX.z).clone(); this.jets.forEach((j, i) => this.beam(j, N[i], [T.x, T.y + (c.on > 0 ? 0 : 1), T.z], 1));
+      any = true; this.jetU.value += dt; const N: P3[] = [[-142, AX.y + 58, AX.z + 14], [-134, AX.y + 56, AX.z - 4]], T = c.on > 0 ? this.tip : V.set(FACE_X + 26, AX.y + 8, AX.z).clone(); this.jets.forEach((j, i) => this.beam(j, N[i], [T.x, T.y + (c.on > 0 ? 0 : 1), T.z], 1));
       for (let k = 0; k < 3; k++) this.emit(this.dp, D, this.dn++, 7, [T.x, T.y, T.z, (Math.random() - 0.35) * 900, Math.random() * 700 - 120, (Math.random() - 0.5) * 1000, 0.22 + Math.random() * 0.2]);
       for (let i = 0; i < D; i++) { const o = i * 7, p = this.dp; if (p[o + 6] <= 0) { this.drops.setMatrixAt(i, HID); continue; } p[o + 6] -= dt; p[o + 4] -= 9800 * dt; p[o] += p[o + 3] * dt; p[o + 1] += p[o + 4] * dt; p[o + 2] += p[o + 5] * dt; const z = 0.35 + (i % 4) * 0.17; this.drops.setMatrixAt(i, M.makeScale(z, z * (1.2 + Math.abs(p[o + 4]) * 0.0012), z).setPosition(p[o], p[o + 1], p[o + 2])); } this.drops.instanceMatrix.needsUpdate = true;
     }
-    const ai = s.tg.air && s.power; if (ai !== this.airOn) { this.airOn = ai; this.air.visible = ai; any = true; if (ai) this.beam(this.air, [-140, AX.y + 70, AX.z + 62], [FACE_X + 20, AX.y + 6, AX.z], 1); } return any;
+    const ai = s.tg.air && s.power; if (ai !== this.airOn) { this.airOn = ai; this.air.visible = ai; any = true; if (ai) this.beam(this.air, [-128, AX.y + 128, AX.z + 10], [FACE_X + 20, AX.y + 6, AX.z], 1); } return any;
   }
   private beam(m: Mesh, a: P3, b: P3, r: number): void { V.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = V.length(); Q.setFromUnitVectors(UPV, V.clone().normalize().multiplyScalar(-1)); m.matrix.compose(new Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), Q, S.set(r, L, r)); m.matrixWorldNeedsUpdate = true; }
 

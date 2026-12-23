@@ -3,7 +3,7 @@ import { AX } from '../../spec/layout.ts';
 import type { MatId, V3 } from '../../spec/types.ts';
 import { screwRing } from '../common.ts';
 import { hexBolt, shc } from '../hardware.ts';
-import { alongX, box, comp, cut, cyl, fuse, helix, hose, louvers, plate, poly, prism, rev, ring, rot, tr, type P2, type P3 } from '../kernel.ts';
+import { alongX, box, comp, cut, cyl, fuse, helix, hexPrism, hose, louvers, plate, poly, prism, rev, ring, rot, tr, type P2, type P3 } from '../kernel.ts';
 import { bolts, geo, group, node, part } from '../registry.ts';
 
 const n = 'makine', U: V3 = [0, 1, 0], F: V3 = [0, 0, 1], X: V3 = [1, 0, 0], B: V3 = [0, 0, -1], XL: V3 = [-1, 0, 0];
@@ -55,12 +55,16 @@ export default (): void => {
   line('h.sog1', g, 'Bor yağı basma hortumu', 'seffaf', 34, [[tx + 190, 358, tz + 60], [tx + 290, 380, tz + 20], [tx + 210, 560, tz - 60], [tx + 40, 640, tz - 40], [980, 560, tz + 20], [820, 640, 40], [600, 940, 120]], { of: 'vana', sides: 14 });
 
   // Memeler
-  part({ id: 'meme.blok', name: 'Soğutma dağıtım bloğu', g, node: n, mat: 'aluminyum', src: 'YAZISMA', pos: [-330, AX.y + 190, AX.z + 40], dir: U, dist: 180, note: 'Bor yağı ve hava aynı bloktan gelir; seçim M08 (yağ) ve M07 (hava) ile yapılır.', geo: geo('memeblok', () => box(60, 40, 190, { f: 3 })) });
-  const nozzle = (id: string, z: number, mat: MatId, name: string, end: P3): void => {
-    const a: P3 = [-306, AX.y + 190, AX.z + 40 + z], mid: P3 = [a[0] + 80, a[1] + 40, a[2]], pts: P3[] = [a, [a[0] + 40, a[1] + 26, a[2]], mid, [(mid[0] + end[0]) / 2 + 26, (mid[1] + end[1]) / 2 + 24, (mid[2] + end[2]) / 2], end];
-    line(id, g, name, mat, 20, pts, { of: 'meme.blok', rib: 2.6, ribPitch: 13 });
+  part({ id: 'meme.blok', name: 'Soğutma dağıtım bloğu', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-264, AX.y + 236, AX.z + 236], dir: X, dist: 180, note: 'Sol iç duvarda, lambanın altındadır. Dört çıkışın ikisi doğrudan rakorlu, ikisi sarı kollu küresel vanalıdır. Seçim M08 (yağ) ve M07 (hava) ile yapılır.', geo: geo('memeblok', () => fuse(tr(box(62, 50, 78, { f: 1.5 }), 0, 0, -42), tr(box(62, 50, 78, { f: 1.5 }), 0, 0, 42))) });
+  // Bakir borular: uclari yon verilmis sekilde kalir (FOTO). Alttaki ikisi kesme bolgesine, usttekiler takim ucuna bakar.
+  const nozzle = (id: string, z: number, name: string, end: P3, ust: number, note?: string): void => {
+    const x = -262, y = AX.y + 236, a: P3 = [x, y - 24, AX.z + 236 + z], pts: P3[] = [a, [x, y - 74, a[2]], [x + 6, y - 112, a[2] - 16], [x + 24, y - 118, a[2] - 52], [x + 44, y - 70, a[2] - 92], [(x + 44 + end[0]) / 2, y + ust, (a[2] - 92 + end[2]) / 2], [end[0] - 6, (y + ust + end[1]) / 2 + 14, end[2] + 12], end];
+    line(id, g, name, 'bakir', 9, pts, { of: 'meme.blok', note, sides: 12 });
+    part({ id: `${id}.r`, name: 'Boru rakoru', g, node: n, mat: 'oksit', pos: [x, y - 25, a[2]], rot: [90, 0, 0], of: 'meme.blok', geo: geo('memerakor', () => fuse(cyl(15, 12), hexPrism(19, 14, 12), tr(cyl(16, 12, 1.5), 0, 0, 26))) });
   };
-  nozzle('meme1', -60, 'mavi', 'Bor yağı memesi 1', [-150, AX.y + 74, AX.z - 34]); nozzle('meme2', 0, 'mavi', 'Bor yağı memesi 2', [-120, AX.y + 84, AX.z + 18]); nozzle('meme3', 64, 'turuncu', 'Hava memesi', [-140, AX.y + 70, AX.z + 62]);
+  nozzle('meme1', 62, 'Bor yağı borusu 1', [-142, AX.y + 58, AX.z + 14], -26); nozzle('meme2', 24, 'Bor yağı borusu 2', [-134, AX.y + 56, AX.z - 4], -8);
+  nozzle('meme3', -24, 'Hava borusu', [-128, AX.y + 128, AX.z + 10], 34, 'Fotoğrafta dört boru da bakırdır; hangisinin hava verdiği görülmez. Bu borunun hava olması varsayımdır.'); nozzle('meme4', -62, 'Bor yağı borusu 3', [-156, AX.y + 122, AX.z - 4], 40);
+  for (const [i, z] of [-24, -62].entries()) part({ id: `meme.vana${i + 1}`, name: `Boru vanası ${i + 1}`, g, node: n, mat: 'sari', src: 'FOTO', pos: [-262, AX.y + 196, AX.z + 236 + z], of: 'meme.blok', note: 'Kol boruya dikse kapalıdır.', geo: geo('memevana', () => fuse(tr(box(8, 12, 16, { f: 2 }), 12, 0, 0), tr(rot(box(9, 74, 14, { f: 3 }), -32, [0, 0, 1]), 30, -26, 0))) });
 
   // ---- Parca yakalama
   g = 'parca';
@@ -73,12 +77,21 @@ export default (): void => {
   part({ id: 'pk.rocker', name: 'Işıklı rocker şalter', g, node: n, mat: 'led', src: 'FOTO', pos: [-1290, py + 10, pz + 176], of: 'pk.motor', note: 'Parça konveyörünü elle açar.', geo: geo('pkrocker', () => box(20, 28, 8, { rv: 2, f: 2 })) });
   part({ id: 'pk.tava', name: 'Paslanmaz parça tavası', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-1520, py - 110, pz + 40], dir: XL, dist: 260, note: 'İşlenen parçalar burada toplanır; 15 dakikada bir ölçü alınır.', geo: geo('pktava', () => cut(box(330, 70, 420, { rv: 6 }), tr(box(326, 70, 416, { rv: 4 }), 0, 3, 0))) });
   part({ id: 'pk.tavaayak', name: 'Tava desteği', g, node: n, mat: 'paslanmaz', pos: [-1360, py - 100, pz], of: 'pk.tava', geo: geo('pktavaayak', () => box(40, 40, 120)) });
-  node({ id: 'yakala', parent: n, pos: [-88, AX.y - 74, AX.z + 236], axis: [0, 0, -1], kind: 'lin' });
-  node({ id: 'yakalak', parent: 'yakala', pos: [0, -20, 40], axis: [1, 0, 0], kind: 'rot' });
-  part({ id: 'yk.tepsi', name: 'Parça yakalayıcı tepsisi', g, node: 'yakalak', mat: 'paslanmaz', src: 'YAZISMA', pos: [0, 20, -40], dir: U, dist: 170, need: [], note: 'Kesme bitmeden önce parçanın altına girer, sonra bandın üstüne boşaltır.', geo: geo('yktepsi', () => { const p: P2[] = [[-52, 30], [-38, -14], [38, -14], [60, 34], [57, 35], [36, -11], [-36, -11], [-49, 31]]; return fuse(rot(prism(p, 150), 90, [0, 1, 0]).translate([-75, 0, 0]), ...[-75, 72].map(x => rot(prism([[-50, 30], [-37, -13], [37, -13], [57, 34]], 3), 90, [0, 1, 0]).translate([x, 0, 0]))); }) });
-  part({ id: 'yk.ped', name: 'Yumuşak poliüretan ped', g, node: 'yakalak', mat: 'yesil', src: 'YAZISMA', pos: [0, 20, -40], of: 'yk.tepsi', note: 'Yüzey çiziğini önler. Aşınınca değiştirilir.', geo: geo('ykped', () => box(142, 5, 70, { f: 1.5 }).translate([0, -8, 0])) });
-  part({ id: 'yk.kol', name: 'Yakalayıcı kolu', g, node: 'yakala', mat: 'aluminyum', src: 'VARSAYIM', pos: [0, -46, 120], dir: F, dist: 200, need: ['yk.tepsi'], geo: geo('ykkol', () => fuse(box(34, 24, 240, { f: 3 }), tr(box(90, 40, 26, { f: 3 }), 0, 16, -96))) });
-  part({ id: 'yk.piston', name: 'Yakalayıcı pnömatik kızağı', g, node: n, mat: 'aluminyum', src: 'VARSAYIM', pos: [-88, AX.y - 156, AX.z + 370], dir: U, dist: 200, need: ['yk.kol'], note: 'Hava basıncı düşerse yakalayıcı geç gelir, parça talaşa düşer.', geo: geo('ykpiston', () => cut(box(70, 50, 330, { f: 3 }), tr(box(36, 30, 340), 0, 20, 0))) });
+  // Yarikli paslanmaz oluk (FOTO): aynanin altinda bekler, mil uzayinca kesilen parcanin altina girer; parca tampona kadar kayar.
+  node({ id: 'yakala', parent: n, pos: [-236, AX.y - 170, AX.z + 195], axis: [1, 0, 0], kind: 'lin' });
+  node({ id: 'yakalak', parent: 'yakala', pos: [0, 0, 0], axis: [1, 0, 0], kind: 'rot' });
+  part({ id: 'yk.tepsi', name: 'Yarıklı parça oluğu', g, node: 'yakalak', mat: 'paslanmaz', src: 'FOTO', pos: [0, 0, 0], dir: F, dist: 200, need: [], note: 'Kesme bitmeden önce parçanın altına uzanır. Yarıklardan bor yağı ve ince talaş süzülür, parça oluktan tampona kayar.', geo: geo('yktepsi', () => {
+    const yan: P2[] = [[-176, 78], [-176, 94], [-60, 48], [60, 40], [140, 30], [172, 8], [180, -20], [180, -104], [176, -104], [150, -66]], W = 112;
+    const wall = (x: number): any => tr(rot(poly(yan.map(([z, y]) => [-z, y] as P2)).sketchOnPlane('XY', 0).extrude(2), 90, [0, 1, 0]), x, 0, 0);
+    let f = box(W, 2, 386); for (const [i, z] of [-120, -60, 0, 60].entries()) for (const x of [-30, 0, 30]) f = cut(f, tr(box(5, 10, 38, { rv: 2.4 }), x + (i % 2) * 3, 0, z));
+    return fuse(tr(rot(f, 23.7, [1, 0, 0]), 0, 2, 1), wall(-W / 2), wall(W / 2 - 2), tr(box(W, 84, 2), 0, -62, 180));
+  }) });
+  part({ id: 'yk.ped', name: 'Beyaz plastik tampon', g, node: 'yakalak', mat: 'krem', src: 'FOTO', pos: [0, -26, 164], of: 'yk.tepsi', note: 'Oluktan kayan parçayı yumuşak durdurur. Ezilince değiştirilir.', geo: geo('ykped', () => rot(box(107, 16, 28, { f: 1.5 }), 14, [1, 0, 0])) });
+  part({ id: 'yk.kol', name: 'Oluk mili', g, node: 'yakala', mat: 'taslanmis', src: 'FOTO', pos: [-56, -52, 40], dir: X, dist: 200, need: ['yk.tepsi'], note: 'Oluğu sağa, parçanın altına taşıyan taşlanmış mil.', geo: geo('ykkol', () => fuse(tr(alongX(cyl(22, 170, 1.5)), -172, 0, 0), tr(box(16, 60, 54, { f: 1.5 }), -8, 10, 0))) });
+  part({ id: 'yk.piston', name: 'Oluk mili yatağı ve pnömatik silindiri', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-297, AX.y - 222, AX.z + 235], dir: X, dist: 200, need: ['yk.kol'], note: 'Hava basıncı düşerse oluk geç gelir, parça talaşa düşer.', geo: geo('ykpiston', () => cut(fuse(tr(box(12, 112, 112, { f: 1.5 }), 6, 0, 0), tr(alongX(cyl(46, 190, 2)), -190, 0, 0), tr(alongX(cyl(36, 14, 1)), 12, 0, 0)), alongX(tr(cyl(22.4, 400), 0, 0, -180)))) });
+  { const b = shc(8, 25); bolts({ id: 'yk.piston.v', for: 'yk.piston', geo: b.geo, fast: b.fast, g, node: n, dir: X, src: 'FOTO', at: [[-42, -42], [42, -42], [-42, 42], [42, 42]].map(([y, z]) => [-285, AX.y - 222 + y, AX.z + 235 + z] as V3) }); }
+  part({ id: 'pk.uckapak', name: 'Konveyör uç kapağı', g, node: n, mat: 'paslanmaz', src: 'FOTO', pos: [-130, py - 2, pz], dir: U, dist: 180, geo: geo('pkuckapak', () => cut(box(110, 104, 160, { f: 1.5 }), tr(box(130, 104, 155), -12, -3, 0))) });
+  for (const s of [-1, 1]) part({ id: `pk.sensor${s}`, name: 'Oluk konum sensörü', g, node: n, mat: 'oksit', src: 'FOTO', pos: [-130, py - 34, pz + s * 56], of: 'pk.uckapak', geo: geo('pksensor', () => tr(alongX(cyl(12, 64, 1)), 10, 0, 0)) }), part({ id: `pk.sensor${s}.u`, name: 'Sensör ucu', g, node: n, mat: 'kirmizi', pos: [-58, py - 34, pz + s * 56], of: 'pk.uckapak', geo: geo('pksensoru', () => alongX(cyl(15, 20, 1.5))) });
   // Kasalar
   for (const [i, x, y, z] of [[1, -1560, 0, 820], [2, -1560, 290, 820], [3, -2050, 0, 1180]] as const) part({ id: `kasa${i}`, name: 'Plastik parça kasası', g, node: n, mat: i === 3 ? 'siyah' : 'lacivert', src: 'FOTO', pos: [x, y, z], dir: F, dist: 300, geo: geo('kasa', () => { let b = cut(tr(box(400, 280, 300, { rv: 14 }), 0, 141, 0), tr(box(388, 280, 288, { rv: 10 }), 0, 147, 0)); b = fuse(b, tr(cut(box(416, 18, 316, { rv: 14 }), box(388, 30, 288, { rv: 10 })), 0, 268, 0)); return cut(b, ...[-150, 150].map(z2 => tr(box(110, 34, 40, { rv: 0 }), 0, 226, z2))); }) });
 

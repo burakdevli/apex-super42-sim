@@ -132,9 +132,10 @@ export default (): void => {
   sheet({ id: 'cati2', name: 'Arka çatı sacı sağ', f: 'ust', w: 994, h: 1666, pos: [498, T, -154], screws: 700, need: ['mist'] });
 
   // Ic saclar: calisma hucresi
-  sheet({ id: 'icsol', name: 'İç bölme sacı (ayna tarafı)', f: 'sag', w: 820, h: 1130, pos: [-300, 1350, 560], mat: 'paslanmaz', holes: [{ x: 210, y: AX.y - 1350, d: 270 }], group: g, src: 'VARSAYIM', dist: 260, need: ['kapi'], note: 'Çalışma hücresini fener mili bölmesinden ayırır.' });
-  part({ id: 'lamba', name: 'Kabin LED aydınlatması (LIGHT 1)', g, node: n, mat: 'aluminyum', src: 'VARSAYIM', pos: [-60, 1900, 800], dir: [0, -1, 0], dist: 160, note: 'Yağ geçirmez LED armatür.', geo: geo('lamba', () => cut(tr(rot(box(480, 70, 46, { f: 6 }), 40, [1, 0, 0]), 0, 0, 0), tr(rot(box(440, 50, 10), 40, [1, 0, 0]), 0, -14.8, -17.6))) });
-  part({ id: 'lamba.isik', name: 'LED şerit', g, node: n, mat: 'led', pos: [-60, 1885, 782], of: 'lamba', geo: geo('lambaisik', () => rot(box(438, 48, 3), 40, [1, 0, 0])) });
+  sheet({ id: 'icsol', name: 'İç bölme sacı (ayna tarafı)', f: 'sag', w: 820, h: 1130, pos: [-300, 1350, 560], mat: 'beyaz', holes: [{ x: 210, y: AX.y - 1350, d: 270 }], group: g, src: 'FOTO', dist: 260, need: ['kapi'], note: 'Çalışma hücresini fener mili bölmesinden ayırır.' });
+  part({ id: 'lamba', name: 'Kabin LED aydınlatması (LIGHT 1)', g, node: n, mat: 'beyaz', src: 'FOTO', pos: [-300, 1665, 640], dir: [1, 0, 0], dist: 160, note: 'Sol iç duvardaki yağ geçirmez camlı LED pencere. Cam talaşla matlaşınca değiştirilir.', geo: geo('lamba', () => cut(tr(box(10, 236, 440, { f: 2 }), 5, 0, 0), tr(box(30, 180, 384), 5, 0, 0))) });
+  part({ id: 'lamba.isik', name: 'LED pencere', g, node: n, mat: 'led', pos: [-296, 1665, 640], of: 'lamba', geo: geo('lambaisik', () => box(4, 178, 382)) });
+  { const b5 = shc(5, 12); bolts({ id: 'lamba.v', for: 'lamba', geo: b5.geo, fast: b5.fast, g, node: n, dir: [1, 0, 0], src: 'FOTO', at: [-206, 0, 206].flatMap(z => [-104, 104].map(y => [-290, 1665 + y, 640 + z] as V3)) }); }
   // Cekirdek iskelet
   part({ id: 'iskelet', name: 'Kabin iskeleti', g, node: n, mat: 'siyah', src: 'VARSAYIM', pos: [0, 0, 0], dir: [0, 1, 0], dist: 0, note: 'Sacların bağlandığı 50×50 profil iskelet.', geo: geo('iskelet', () => {
     const P: any[] = [], v = (x: number, z: number, y1: number): number => P.push(tr(cut(box(50, y1 - 535, 50, { f: 0 }), box(44, y1, 44)), x, (y1 + 535) / 2, z));
