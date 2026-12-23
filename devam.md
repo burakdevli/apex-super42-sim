@@ -60,6 +60,20 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - Sınırları: ölçüm bir araç grubu geriden gelir. Oturum saatlerce boşta kalırsa Claude Code bağlamı %90'a varmadan da sıkıştırabilir (bir kez 207.709 tokende oldu); o durumda uyarı gelmez. Bu yüzden `devam.md` her alt adımın sonunda ve yarım iş bırakılırken de güncellenir.
 - Elle ölçüm: `node .claude/hooks/doluluk.mjs --goster`.
 
+### Arka bölme fotoğrafları (2026-12-23, sürüyor)
+
+- Sahip, arka sac sökülüyken çekilmiş 6 fotoğraf verdi: kökte `FOTO_20261223_16`–`21` (repoya girmez). İstek: "Makinede eklemen ya da çıkarman gereken şeyler varsa yap."
+- **Okunanlar (arkadan bakış; sol taraf +X):**
+  - Kule 1 eksen sırası modeldekinin tersi: **altta X1** (derinlik; iki ray gövde kaidesinde, servo arkada, eşiği aşıp dışarı taşar), **üstte Z1** (geniş döküm araba üstünde boyuna raylar; servo **-X**, yani ayna tarafında), onun üstünde pencereli döküm kolon, Y1 motoru kolonun tepesinde.
+  - Kolon: geniş taban, yukarı doğru daralan omuz, raflı ve oval pencereli arka yüz, eğik çatı.
+  - Arabanın iki ucunda siyah sac taşıyıcı çerçeve (merdiven biçimli yan levha, üçgen payandalar, iki yatay kiriş) paslanmaz iç duvarı taşır.
+  - 5 çıkışlı yağ dağıtıcı kolon tabanının arka yüzünde, düşey. İnce siyah yağ hatları.
+  - Üç kalın siyah spiral kılıf, iki kelepçeli tahliye hortumu, arka eşik boyunca kahverengi telli emiş hortumu, iki yanda beyaz talaş tepsisi, tavanda paslanmaz katlı saclar.
+  - Arka yüz üç bölüm: siyah pano kapısı (ana şalter **bu kapıda**; menteşeler ortada, iki kilitli kulp dış kenarda), ortada sökülen geniş panjurlu sac, solda (-X) yağlama pompalı dar siyah kapak. Çerçeve beyaz.
+  - Hidrolik ünite sandığı pano altında, yerde, arkadan çekilen kulplu kutu. Modelde yanlışlıkla arka sol içerideydi.
+  - Chiller pano ile açıklığın arasında, regülatör arka sol köşenin (-X) arkasında durur.
+- Kararlar: `t1x` düğümü `makine`ye, `t1z` `t1x`e, `t1y` `t1z`ye bağlanır. Ölçüler VARSAYIM, biçim ve dizilim FOTO.
+
 ### Gerçek fotoğraflara göre düzeltme (2026-12-23, bitti)
 
 - Kaynak: sahibin 15 fotoğrafı, kökte `FOTO_20261223_01`–`15` (repoya girmez). Gözlemler ve etiket metinleri: `uretici-belgeleri/notlar/5-sahibin-fotograflari.md`. Karşılaştırma tablosu: `docs/DENETIM.md`, "Kabin içi fotoğraf denetimi".
