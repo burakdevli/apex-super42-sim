@@ -217,7 +217,7 @@ Mavi tuş = MANUAL ve yeşil tuş = AUTO kabul edildi (**VARSAYIM**: LED adları
 | Pano kliması | Dijital termostat, pano yan yüzünde |
 | Yağ soğutucu (chiller) | SET/UP/DOWN/ON-OFF; LED: MODE, COMP, PUMP, ALARM; 5#–10# mil yağı |
 | Voltaj regülatörü | 50 kVA servo, çıkış 380 V, 50 Hz, 1-0-2 şalter 100 A. Üç göstergede okunan: giriş 220 / 209 / 210 V, çıkış 226 / 226 / 225 V |
-| Yağlama ünitesi | Merkezi kızak yağlama pompası, gösterge, kırmızı dolum kapağı, yeşil başlıklı "Merkezi yağlama yağı kullanımı" etiketi (alt satırlar okunmuyor) |
+| Yağlama ünitesi | Merkezi kızak yağlama pompası, gösterge, kırmızı dolum kapağı, yeşil başlıklı "MAKİNE YAĞLAMA YAĞI KULLANIMI" etiketi (metni 23.12.2026 fotoğrafından okundu) |
 | Sinyal kulesi | Tek kolon, yeşil yandığı görüldü |
 
 **Chiller alarm kodları:** P1 sıvı sensörü kopuk · P2 sıvı sensörü kısa devre · P3 ortam sensörü kopuk · P4 ortam sensörü kısa devre · E01 yağ/alçak basınç · E02 kompresör yüksek basınç · E03 kompresör aşırı yük · E04 faz hatası · EH sıvı seviyesi düşük · EL debi yetersiz · LL sıvı çok soğuk · HH sıvı çok sıcak · E05 kompresör akımı düşük · E06 kompresör akımı yüksek · E07 pompa akımı düşük · E08 pompa akımı yüksek.
@@ -268,7 +268,7 @@ AISI 303 paslanmaz · ölçek 1:1 · revizyon R-01
 - Makinenin `Pr3201` değeri (G kodu tipi) ve sürücü modeli. Makine ekranından okunur.
 - Makine üreticisinin M kodu ve MLC alarm listesi.
 - `A`, `B`, `F1–F5`, `APF`, `T.H.*` tuşlarının makineye özel PLC anlamları.
-- Uyarı etiketlerinin küçük yazıları okunmuyor. Metin uydurulmadı; yerine satır çizgisi basıldı. Tek istisna sol yan sacdaki levhadır: "Tehlike yaratmaması için iş mili yüksek devirde çalışırken iş milinden uzun çubuk bağlamayın."
+- Uyarı etiketlerinin küçük yazıları 22.12.2026 fotoğraflarında okunmuyordu. 23.12.2026 yakın çekimleriyle okundu ve modele gerçek metinleriyle basıldı (aşağıdaki kabin içi denetimine bakın).
 - Talaş ve parça konveyörü dışındaki çevre ünitelerinin alarm sınırları.
 
 ## 10. Simülatör varsayımları
@@ -309,3 +309,19 @@ Sahibinin 15 yeni fotoğrafından (kabin içi, net panel, etiketler) okunanlar v
 | Kule 2 | Sağ önde dik kolon, 5 takım alt alta, aynaya bakar | Aynı. X2 artık dikey; önceki modelde yataydı |
 | Kule 2 yuva aralığı | Ölçü yok, oran yaklaşık 50–53 mm | 50 mm (VARSAYIM): 4×50 = 200, strok 220 |
 | Kapaklar | Dik ve zeminde çatı biçimli teleskopik paslanmaz saclar | Kademeli kapaklar eksenle birlikte açılıp kapanır |
+| Hortumlar | Tavandan Kule 1 bağlantılarına sarkan ikisi siyah, ikisi metal örgülü spiral | Dört hortum; Kule 1 ile birlikte bükülür |
+| Bor yağı | Sol duvarda pirinç bağlantı bloğu, aynanın çevresine giden bakır borular, iki küçük vana | Aynı. Hangi borunun hava taşıdığı görünmüyor (VARSAYIM) |
+| Parça oluğu | Aynanın altından öne inen, yarıklı paslanmaz oluk; ucunda beyaz tampon | Oluk öne doğru 120 mm sürülür, parça oluktan konveyöre kayar |
+| Kabin | Beyaz iç sac, sol duvarda dikdörtgen LED penceresi | Aynı |
+| Ana şalter | Kilitlenebilir kol, JDS-5: I-ON, TRIPPED, O-OFF, RESET; altında DİKKAT etiketi | Çalışır: kapalıyken kontrol açılmaz. Pano kapağındaki yeri VARSAYIM |
+| Etiketler | Kapı (üçlü DİKKAT), Robust panosu, Robust TEHLİKE (Etk-04), yağlama, ana şalter, pano kliması | Gerçek metinleriyle basıldı |
+| Monitor sayfası | İki kanal yan yana, Loading Rate çubukları (0–200 ölçeği), Accu. Time, Run Time, Interrupt Line / Colum NO., Part Count, Param. Set, SpindleStatus, iki program penceresi | Aynı yerleşim ve renkler. Tarih ve saat gerçek saattir |
+| Monitor yazılım tuşları | F1, F4, F5, F7, F8 dolu; AUTO modunda F2, F3, F6 boş | Aynı. MDI Input yalnız MDI modunda çıkar. Sim. Switch, Graph Adjust, Shift Angle ve Block Skip ▶ sayfasındadır (▶ sayfası fotoğrafta yok, kılavuzdan ve VARSAYIM) |
+| Duran eksen yükleri | X1 %0, Y1 %25, Z1 %3, C1 %0, X2 %7, Z2 %2 | Aynı değerler. Y1 yükü düşey ekseni doğrular. Hareket ve kesme payı VARSAYIM |
+| SpindleStatus | 1st–6th Spindle, hepsi 0 RPM | 1st = fener mili, 2nd = canlı takım (VARSAYIM) |
+| El çarkı | Çelik kadran, sayılar saat yönünün tersine artar, tırtıllı gövde, parmak kolu 50 hizasında | Aynı. Önceki 3B kadranın sayı yönü tersti |
+| Acil duruş | Sarı halkada kırmızı EMERGENCY STOP yazısı | 3B halkaya da basıldı |
+| Merkezi yağlama | Liangsheng BE-3, BE2232-210X, 110–140 ml/dak, 17–20 kgf/cm², ISO VG 32, 30 dakikada bir 15–20 s; hata kodları ERO, ERP, ERS | Aralık 30 dakika, süre 18 s. Önceki değerler (VG 68, 10 dakika, 4 s) yanlıştı. Hazne tüketimi 2 litrelik hazne varsayımıyla |
+
+Pano fotoğrafındaki ekranda gerçek bir program açıktır. Müşteri bilgisi içerdiği için metni buraya alınmadı. Programdan doğrulananlar: `G4.1 P1` kanal beklemesi, `T3636` ve `T11` yazımı, `M98 P9001` alt program çağrısı, `$1` ve `$2` bölümleri.
+

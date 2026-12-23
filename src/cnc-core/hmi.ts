@@ -1,16 +1,18 @@
 // Syntec 22TB ekrani: menu agaci, sayfalar, veri girisi. Cizim komutu uretir; tuval ana is parcacigindadir.
 // Menu adlari gercek ekrandaki gibi Ingilizce, ipuclari Turkcedir. Davranis: docs/DENETIM.md 3b.
-import { emit, fromC, gname, gof, GTYPES, PR3201, type GType } from './dialect.ts';
+import { emit, gof, GTYPES, PR3201, type GType } from './dialect.ts';
 import { checkProgram, dotless } from './gcode.ts';
 import { AXES, type AxName, type Channel, type Machine, type Offset } from './machine.ts';
 import { JOBS } from './programs.ts';
 import { tracePath, type Seg } from './trace.ts';
 
-/** r: dikdortgen, t: yazi (hiza 0 sol, 1 orta, 2 sag), p: cizgi. */
-export type Op = ['r', number, number, number, number, string] | ['t', number, number, string, number, string, 0 | 1 | 2] | ['p', string, number, number[]];
+/** r: dikdortgen, t: yazi (hiza 0 sol, 1 orta, 2 sag; sondaki 1: orantili yazi tipi), p: cizgi. */
+export type Op = ['r', number, number, number, number, string] | ['t', number, number, string, number, string, 0 | 1 | 2, 1?] | ['p', string, number, number[]];
 type Item = [string, () => void] | null;
 export interface Host { files: Map<string, string>; open: (name: string) => void; transfer: (name: string) => void; dnc: string | null; setType: (t: GType) => string }
 const C = { bg: '#0d1318', pan: '#161f27', line: '#2b3a46', txt: '#dfe8ee', dim: '#8499a8', hi: '#ffd34d', ok: '#4ed58a', bad: '#ff5a48', cy: '#6cc7e6', sel: '#24506b', key: '#1d2a34' };
+/** 22TB cercevesinin ve Monitor sayfasinin renkleri: panel fotografindan (23.12.2026). */
+const P = { bar: '#c3d0ea', bar2: '#a9bbdd', ink: '#22304e', sep: '#8496bf', ye: '#ffe566', gr: '#3fe03f', cy: '#35d6ea', w: '#ffffff', kod: '#46e08a', inp: '#1b3f9c', inp2: '#1f74d2', hint: '#1f6b34', hint2: '#63d454', st: '#35b7dc', sk: '#f3f5fa', skg: '#8b95ad' };
 const f3 = (v: number): string => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), clock = (s: number): string => [s / 3600, (s / 60) % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
 const LET = (a: AxName): string => a === 'c' ? 'C' : a[0].toUpperCase() + a[1];
 /** g ve pre Tip C kodudur; ekrana secili tipte yazilir. */
@@ -86,7 +88,7 @@ export class Hmi {
       }
       case 'offset': return [['Tool Wear', p('wear')], ['Tool Length', p('length')], ['Tool Nose', p('nose')], ['User Param.', p('user')], ['Working Shift', p('shift')], ['Workpiece', p('wcs')], this.page === 'length' ? ['Auto Measure', () => { if (m.state !== 'Ready') { this.hint = 'Boy ofseti çevrim sırasında değiştirilemez.'; return; } m.touchOff(this.row + 1); this.hint = `T${this.row + 1} ölçüldü, aşınma sıfırlandı.`; }] : null];
       case 'wcs': return [['Apply Machine', () => { if (this.busy()) return; const a = this.wcsAx(), c = this.ch, w = m.work(c); const g = m.wcs[this.row]; if (a === 'x') g.x += w.x; else if (a === 'z') g.z += w.z + (m.wcs[c.wcs].z - g.z); else g.y += w.y; this.hint = `Bulunulan nokta ${a.toUpperCase()}0 yapıldı.`; }], ['Apply Inc.', () => { const v = Number(this.buf); if (this.busy()) return; if (!this.buf || Number.isNaN(v)) { this.hint = 'Artım değerini yazın, sonra Apply Inc.'; return; } m.wcs[this.row][this.wcsAx()] += v; this.buf = ''; }], ['Inc. Input', () => { this.buf = 'I' + this.buf; this.hint = 'Artım değerini yazıp ENTER basın.'; }], null, null, ['Tool Length', p('length')]];
-      case 'monitor': return [['Edit', () => { this.load(m.progName); this.go('prog'); if (this.ch.line >= 0) this.crow = this.ch.line; }], ['Sim. Switch', () => { this.graph = this.page === 'monitor' ? !this.graph : true; this.page = 'monitor'; }], ['MDI Input', () => { this.page = 'monitor'; if (m.mode !== 'MDI') { this.hint = 'Önce panoda MDI modunu seçin.'; return; } this.hint = 'Satırı yazıp ENTER basın, Cycle Start ile çalıştırın.'; m.mdiText = ''; }], ['Param. Set', p('partno')], ['Tool Wear', p('wear')], ['Block Skip', () => { m.tg.optskip = !m.tg.optskip; this.hint = `OPT.SKIP ${m.tg.optskip ? 'açık' : 'kapalı'}`; }], ['Work Record', p('record')], ['Clear Time', () => { m.cyc.sum = 0; this.hint = 'Toplam çevrim süresi sıfırlandı.'; }], ['Graph Adjust', () => { this.page = 'monitor'; this.graph = true; this.zoom = this.zoom >= 4 ? 1 : this.zoom * 1.5; }], ['Shift Angle', () => { this.page = 'monitor'; this.graph = true; this.rot = this.buf ? Number(this.buf) || 0 : (this.rot + 90) % 360; this.buf = ''; }]];
+      case 'monitor': return [['Edit', () => { this.load(m.progName); this.go('prog'); if (this.ch.line >= 0) this.crow = this.ch.line; }], null, m.mode !== 'MDI' ? null : ['MDI Input', () => { this.page = 'monitor'; this.hint = 'Satırı yazıp ENTER basın, Cycle Start ile çalıştırın.'; m.mdiText = ''; }], ['Param. Set', p('partno')], ['Tool Wear Set', p('wear')], null, ['Work Record', p('record')], ['Clear Accum. Cycle Time', () => { m.cyc.sum = 0; this.hint = 'Toplam çevrim süresi sıfırlandı.'; }], ['Sim. Switch', () => { this.graph = this.page === 'monitor' ? !this.graph : true; this.page = 'monitor'; }], ['Graph Adjust', () => { this.page = 'monitor'; this.graph = true; this.zoom = this.zoom >= 4 ? 1 : this.zoom * 1.5; }], ['Shift Angle', () => { this.page = 'monitor'; this.graph = true; this.rot = this.buf ? Number(this.buf) || 0 : (this.rot + 90) % 360; this.buf = ''; }], ['Block Skip', () => { m.tg.optskip = !m.tg.optskip; this.hint = `OPT.SKIP ${m.tg.optskip ? 'açık' : 'kapalı'}`; }]];
       case 'maintain': return [['Alarm', () => { this.go('alarm'); this.menu = 'alarm'; }], ['Kernel Server', p('kernel')], ['Fast Diag.', p('diag')], ['PLC Param.', p('plc')], ['Sys. Setting', p('sys')], ['Backup Sys.', p('backup')], null, ['Use Time', p('usetime')],
         ['Login', () => { this.go('login'); this.hint = 'Şifreyi yazıp ENTER basın.'; }], ['Logout', () => { this.level = 'Operator'; this.hint = 'Oturum kapatıldı: Operator.'; }], ['Forget Passwd', () => { this.go('login'); this.hint = 'Eğitim şifreleri: User 1111, Machine 2222.'; this.codes = { User: '1111', Machine: '2222' }; }], ['Authority', p('auth')], ['Reset Passwd', () => { if (!need('User')) return; if (!/^\d{4}$/.test(this.buf)) { this.hint = '4 haneli yeni şifreyi yazıp yeniden basın.'; return; } this.codes[this.level === 'Machine' ? 'Machine' : 'User'] = this.buf; this.buf = ''; this.hint = 'Şifre değişti.'; }], null, null, ['About', p('about')]];
       case 'alarm': return [['Pending', () => { this.page = 'alarm'; this.top = 0; }], ['History', () => { this.page = 'history'; this.top = 0; }], ['Save', () => { this.h.files.set('O9999', m.history.map(a => `(${clock(a.t)} ${a.code} ${a.text})`).join('\n') || '(ALARM YOK)'); this.hint = 'Alarm geçmişi O9999 dosyasına yazıldı.'; }]];
@@ -168,7 +170,16 @@ export class Hmi {
     const o: Op[] = [], m = this.m, c = this.ch;
     const R = (x: number, y: number, w: number, h: number, k: string): void => { o.push(['r', x, y, w, h, k]); }, T = (x: number, y: number, s: string, z = 16, k = C.txt, a: 0 | 1 | 2 = 0): void => { o.push(['t', x, y, s, z, k, a]); };
     if (!m.power) return [['r', 0, 0, 800, 600, '#030507']];
-    R(0, 0, 800, 600, C.bg); R(0, 0, 800, 30, '#1b3b50'); T(10, 21, `G${54 + c.wcs}`, 16, C.hi); T(62, 21, this.page === 'prog' || this.page === 'find' ? this.edit : m.progName, 16); T(150, 21, `L${Math.max(0, c.line + 1)}`, 15, C.dim); T(400, 21, PAGES[this.page] ?? '', 17, '#fff', 1); T(700, 21, clock(m.time), 15, C.dim, 2); T(790, 21, this.level, 14, this.level === 'Operator' ? C.dim : C.ok, 2);
+    const mon = this.page === 'monitor', S = (x: number, y: number, t: string, z: number, k: string, al: 0 | 1 | 2 = 0): void => { o.push(['t', x, y, t, z, k, al, 1]); }, d = new Date(), n2 = (v: number): string => String(v).padStart(2, '0');
+    R(0, 0, 800, 600, mon ? '#000000' : C.bg); R(0, 0, 800, 58, P.bar2); R(0, 0, 468, 32, P.bar); R(470, 0, 112, 32, P.bar); R(584, 0, 86, 32, P.bar); R(672, 0, 128, 32, P.bar);
+    T(234, 22, PAGES[this.page] ?? '', 17, P.ink, 1); T(526, 22, `${d.getFullYear()}/${n2(d.getMonth() + 1)}/${n2(d.getDate())}`, 16, P.ink, 1); T(627, 22, `${n2(d.getHours())}:${n2(d.getMinutes())}:${n2(d.getSeconds())}`, 16, P.ink, 1); T(736, 22, this.level === 'Operator' ? 'DEFAULT' : this.level, 16, P.ink, 1);
+    const L0 = this.progL(), k2 = L0.findIndex(l => /^\s*\$2/.test(l));
+    const kanal = (q: Channel, x: number, w: number): void => {
+      const nm = this.page === 'prog' || this.page === 'find' ? this.edit : m.progName; let nn = 0; for (let i = q.line; i >= 0 && !nn; i--) nn = Number(/^\s*N(\d+)/.exec(L0[i] ?? '')?.[1] ?? 0);
+      R(x, 34, 78, 23, P.bar); T(x + 39, 51, `G${54 + q.wcs}`, 16, P.ink, 1); R(x + 80, 34, w - 138, 23, P.bar); T(x + w - 64, 51, `${nm}, N${nn} L${Math.max(0, q.line) + 1}`, 16, P.ink, 2); R(x + w - 56, 34, 56, 23, P.ye); T(x + w - 28, 51, `$${q.id}`, 16, q.id === m.path ? '#1c1a08' : '#a8954a', 1);
+    };
+    if (mon) { kanal(m.ch[0], 0, 400); kanal(m.ch[1], 402, 398); } else kanal(c, 0, 800);
+    const top0 = o.length;
     const u = (v: number): string => v.toFixed(this.dec);
     const table = (x: number, y: number, cw: number[], head: string[], rows: string[][], sel: number, col = -1, rh = 26): void => {
       let cx = x; const W = cw.reduce((a, b) => a + b, 0); R(x, y, W, rh, C.key); head.forEach((h, i) => { T(i ? cx + cw[i] - 10 : cx + 10, y + rh - 8, h, 14, C.cy, i ? 2 : 0); cx += cw[i]; });
@@ -220,23 +231,39 @@ export class Hmi {
       case 'about': [['Kontrol', 'Syntec 22TB + ST4022T'], ['Makine', 'APEX SUPER42'], ['Eksen', 'X1 Y1 Z1 / X2 Z2 / C'], ['Kanal', '$1 Kule 1 · $2 Kule 2'], ['G kodu', `Tip ${m.gtype} (Pr3201 = ${PR3201[m.gtype]})`], ['Not', 'Eğitim simülasyonu. Syntec yazılımı değildir.']].forEach(([a, b], i) => { T(40, 100 + i * 44, a, 18, C.dim); T(200, 100 + i * 44, b, 19); }); break;
       case 'help': { const a = m.alarms[0]; if (a) { T(30, 80, `${a.code}  ${a.drv ? `${a.drv}  ` : ''}${a.text}`.slice(0, 72), 19, C.bad); wrap(a.fix, 74).slice(0, 14).forEach((l, i) => T(30, 118 + i * 24, l, 17)); } else ['POS  Koordinatlar          PROG  Program / dosya', 'OFFSET  Boy, aşınma, G54   MONITOR  İşleme ekranı', '', '◀  Üst menü                ▶  Menünün devamı', 'SHIFT  Tuşun sağ alt karakteri', 'A12.5  Mutlak giriş        I0.05  Artımlı giriş', 'X16.  Boy sayfasında: bulunduğun çap 16 olsun', '', 'Alarm varken bu sayfa nedeni ve çözümü gösterir.'].forEach((l, i) => T(40, 90 + i * 30, l, 17, i % 9 === 8 ? C.dim : C.txt)); break; }
       case 'monitor': {
-        const A = this.axs(); R(10, 38, 384, 236, C.pan); T(22, 60, `Absolute   $${m.path}`, 15, C.hi); if (m.dual) T(384, 60, `$${3 - m.path} ${m.ch[2 - m.path].st}`, 14, C.dim, 2);
-        A.forEach((a, i) => { T(26, 104 + i * 48, LET(a), 32, m.homed[a] ? C.hi : C.bad); T(382, 104 + i * 48, u(this.work(a)), 40, C.txt, 2); });
-        if (this.graph) { const src = this.live(); plot(404, 38, 386, 296, src, src.length, true); } else if (mdi) progWin(404, 38, 386, 296, (m.mdiText || '(MDI: satır yazıp ENTER)').split('\n'), Math.max(0, c.line)); else progWin(404, 38, 386, 296, this.progL(), Math.max(0, c.line));
-        const lv = m.lv.rpm > 1, tool = c.tool ? `T${String(c.tool).padStart(2, '0')}${String(c.off).padStart(2, '0')}` : 'T----';
-        R(10, 282, 384, 190, C.pan); [[`F`, `${(c.perRev ? c.f : c.f).toFixed(c.perRev ? 3 : 0)}`, c.perRev ? 'mm/rev' : 'mm/min', `${Math.round(m.feedOv * 100)}%`], ['S1', String(Math.round(m.sp.rpm)), 'rpm', `${Math.round(m.spinOv * 100)}%`], ['S2', String(Math.round(m.lv.rpm)), 'rpm', lv ? 'live' : ''], ['G00', '', '', `${Math.round(m.rapOv * 100)}%`]].forEach(([a, b, d, e], i) => { T(24, 316 + i * 34, a, 19, C.cy); T(230, 316 + i * 34, b, 23, C.txt, 2); T(240, 316 + i * 34, d, 14, C.dim); T(382, 316 + i * 34, e, 18, C.txt, 2); });
-        T(24, 460, tool, 22, C.hi); T(130, 460, `${gname(fromC(m.gtype, c.g) ?? c.g)}  ${m.sp.dir > 0 ? 'M03' : m.sp.dir < 0 ? 'M04' : ''}`, 17, C.dim); T(382, 460, m.sp.cax ? 'C-AXIS' : c.css ? 'G96' : 'G97', 16, C.dim, 2);
-        R(404, 342, 386, 130, C.pan); ([['Spindle', m.sp.load], ['Live', m.lv.load]] as const).forEach(([n, v], i) => { T(416, 366 + i * 26, n, 15, C.dim); R(490, 354 + i * 26, 220, 14, '#0a0f13'); R(490, 354 + i * 26, Math.min(220, v * 1.6), 14, v > 100 ? C.bad : v > 80 ? C.hi : C.ok); T(780, 366 + i * 26, `${Math.round(v)}%`, 15, C.txt, 2); });
-        T(416, 424, 'Part', 15, C.dim); T(490, 424, `${m.partNo.made}${m.partNo.want ? ' / ' + m.partNo.want : ''}`, 19); T(600, 424, 'Cycle', 15, C.dim); T(780, 424, clock(m.cyc.t), 19, C.txt, 2); T(416, 456, 'Total', 15, C.dim); T(490, 456, String(m.partNo.total), 19); T(600, 456, 'Accum.', 15, C.dim); T(780, 456, clock(m.cyc.sum), 19, C.txt, 2); break;
+        // Yerlesim, yazilar ve renkler makinenin panel fotografindan.
+        R(400, 58, 2, 110, P.sep); R(0, 168, 800, 2, P.bar);
+        ([[0, 'x1', 'y1', 'z1', 'c'], [402, 'x2', 'z2']] as [number, ...AxName[]][]).forEach(([x, ...A], q) => {
+          S(x + 16, 82, 'Absolute', 19, P.gr); S(x + 208, 82, 'Loading Rate', 19, P.gr); const w = m.work(m.ch[q]);
+          A.forEach((a, i) => {
+            const y = 106 + i * 18.5, v = a === 'c' ? m.ax.c : a[0] === 'x' ? w.x : a[0] === 'y' ? w.y : w.z, ld = m.axLoad(a);
+            S(x + 18, y, a === 'c' ? 'C1' : LET(a), 19, m.homed[a] ? P.gr : C.bad); S(x + 188, y, u(v), 19, P.w, 2);
+            R(x + 210, y - 14, 118, 15, P.w); R(x + 210, y - 14, Math.min(118, ld * 0.59), 15, ld > 100 ? C.bad : '#35c435'); R(x + 269, y - 14, 2, 15, '#5a6472'); R(x + 298, y - 14, 2, 15, '#5a6472'); S(x + 366, y, String(Math.round(ld)), 18, P.w, 2); S(x + 368, y, '%', 18, P.gr);
+          });
+        });
+        const hms = (t: number, y: number): void => { [t / 3600, (t / 60) % 60, t % 60].forEach((v, i) => { S(146 + i * 36, y, String(Math.floor(v)), 15, P.w, 2); if (i) S(120 + i * 36, y, ':', 15, P.w, 1); }); };
+        S(10, 203, 'Accu. Time', 15, P.gr); hms(m.cyc.sum, 203); S(10, 228, 'Run Time', 15, P.gr); hms(m.cyc.t, 228); S(10, 253, 'Interrupt Line NO.', 15, P.gr); S(218, 253, String(m.brk[0]), 15, P.w, 2); S(10, 279, 'Interrupt Colum NO.', 15, P.gr); S(218, 279, String(m.brk[1]), 15, P.w, 2);
+        S(272, 195, 'Part Count', 13, P.cy, 1); R(312, 251, 84, 21, P.ye); ([['Part No.', m.partNo.made, 218], ['Req. Parts', m.partNo.want, 242], ['Accu. Prt.', m.partNo.total, 267]] as const).forEach(([n, v, y], i) => { S(228, y, n, 15, P.gr); S(393, y, String(v), 15, i === 2 ? '#1c1a08' : P.w, 2); });
+        S(278, 291, 'Param. Set', 13, P.cy, 1); S(230, 312, 'Feedrate', 15, P.gr); S(395, 312, c.f.toFixed(3), 15, P.w, 2); S(230, 333, 'Spindle', 15, P.gr); S(395, 333, String(Math.round(c.s)), 15, P.w, 2);
+        S(405, 194, 'SpindleStatus', 13, P.cy); S(540, 194, 'Override', 13, P.cy, 1); S(646, 194, 'Spindle', 13, P.cy, 1); S(790, 194, 'Loading Rate', 13, P.cy, 2);
+        ['1st', '2nd', '3rd', '4th', '5th', '6th'].forEach((n, i) => { const y = 217 + i * 22.2, q = i === 0 ? m.sp : i === 1 ? m.lv : null; S(405, y, `${n} Spindle`, 15, P.gr); S(558, y, String(i ? 100 : Math.round(m.spinOv * 100)), 15, P.w, 2); S(559, y, '%', 15, P.gr); S(664, y, String(Math.round(q?.rpm ?? 0)), 15, P.w, 2); S(665, y, 'RPM', 15, P.gr); S(770, y, String(Math.round(q?.load ?? 0)), 15, P.w, 2); S(771, y, '%', 15, P.gr); });
+        const pen = (x: number, w: number, L: string[], cur: number): void => { R(x, 346, w, 174, P.bar); R(x + 2, 348, w - 20, 170, '#000000'); const t = Math.max(0, Math.min(L.length - 6, cur - 1)); for (let k = 0; k < 6 && t + k < L.length; k++) { const y = 348 + k * 28.3; if (t + k === cur) R(x + 2, y, w - 20, 28.3, P.ye); T(x + 5, y + 20, L[t + k].slice(0, Math.floor((w - 26) / 10.9)), 18, t + k === cur ? '#1c1a08' : P.kod); } const bh = Math.max(14, 170 * Math.min(1, 6 / Math.max(1, L.length))); R(x + w - 16, 348 + (170 - bh) * (L.length > 6 ? t / (L.length - 6) : 0), 14, bh, P.sep); };
+        if (this.graph) { const src = this.live(); plot(0, 346, 800, 174, src, src.length, true); break; }
+        const A1 = k2 < 0 ? L0 : L0.slice(0, k2), A2 = k2 < 0 ? ['$2'] : L0.slice(k2), bas = (L: string[]): number => Math.max(0, L.findIndex(l => /^\s*\$/.test(l)));
+        const M = mdi ? (m.mdiText || '(MDI)').split('\n') : null, l1 = m.ch[0].line, l2 = m.ch[1].line;
+        pen(0, 400, M && m.path === 1 ? M : A1, M && m.path === 1 ? Math.max(0, l1) : !mdi && l1 >= 0 && l1 < A1.length ? l1 : bas(A1)); pen(402, 398, M && m.path === 2 ? M : A2, M && m.path === 2 ? Math.max(0, l2) : !mdi && k2 >= 0 && l2 >= k2 ? l2 - k2 : 0); break;
       }
     }
-    // Giris, durum, menu
-    R(0, 480, 800, 28, '#0a0f13'); T(10, 500, this.page === 'login' ? '>' : `> ${this.buf}`, 17, C.hi); if (this.shift) T(330, 500, 'SHIFT', 14, C.cy); if (this.tips && this.hint) T(790, 500, this.hint.slice(0, 74), 14, C.cy, 2);
-    R(0, 508, 800, 30, '#17232c'); const sc = { 'Not Ready': C.bad, Ready: C.ok, Busy: C.cy, FeedHold: C.hi, 'B-Stop': C.hi }[m.state]; T(10, 529, m.state, 17, sc); T(120, 529, m.mode, 17); T(210, 529, [m.tg.sbk ? 'SBK' : '', m.tg.optskip ? 'SKIP' : '', m.tg.optstop ? 'M01' : '', m.tg.mpgsim ? 'MPG' : ''].filter(Boolean).join(' '), 14, C.dim);
-    if (m.alarms.length) { R(330, 510, 470, 26, '#5c1a14'); T(340, 529, `ALARM  ${m.alarms[0].code}  ${m.alarms[0].text}`.slice(0, 50), 15, '#ffd9d3'); } else if (m.notes[0] && m.time - m.notes[0].t < 6) T(790, 529, m.notes[0].s.slice(0, 60), 14, C.dim, 2);
-    R(0, 538, 800, 62, '#0a0f13'); const I = this.items().slice(this.more ? 8 : 0, this.more ? 16 : 8);
-    for (let i = 0; i < 8; i++) { const it = I[i], x = 29 + i * 93; R(x, 543, 90, 52, it ? C.key : '#10171d'); if (!it) continue; const w = it[0].split(/ (?=\S+$)|(?<=\/)/); w.length > 1 && it[0].length > 10 ? w.forEach((s, k) => T(x + 45, 565 + k * 19, s, 14, C.txt, 1)) : T(x + 45, 575, it[0], 14, C.txt, 1); T(x + 5, 555, `F${i + 1}`, 10, C.dim); }
-    T(14, 576, '◀', 16, C.dim, 1); T(786, 576, this.items().length > 8 ? '▶' : '', 16, C.hi, 1);
+    if (!mon) for (const q of o.slice(top0)) { if (q[0] === 'p') { for (let i = 1; i < q[3].length; i += 2) q[3][i] += 22; } else q[2] += 22; }
+    // Giris, ipucu, durum, menu. Alana sigmayan ipucu ve alarm metni bir ust satirda acilir.
+    R(0, 520, 800, 80, P.w); R(0, 523, 54, 25, P.inp); T(4, 541, 'Input:', 14, P.w); R(54, 523, 144, 25, P.inp2); T(60, 541, this.page === 'login' ? '' : this.buf.slice(-(this.shift ? 9 : 14)), 15, P.w); if (this.shift) T(194, 541, 'SHIFT', 12, P.ye, 2);
+    const no = m.notes[0] && m.time - m.notes[0].t < 6 ? m.notes[0].s : '', hi = this.tips && this.hint ? this.hint : no, al = m.alarms[0], uz = al ? `${al.code}  ${al.text}` : hi.length > 28 ? hi : '';
+    R(198, 523, 44, 25, P.hint); T(201, 541, 'Hint:', 14, P.w); R(242, 523, 212, 25, P.hint2); if (hi && hi !== uz) S(248, 541, hi.slice(0, 34), 13, '#0c2410'); if (uz) { R(0, 496, 800, 25, al ? '#b3180f' : P.hint2); S(8, 514, uz.slice(0, 112), 15, al ? P.w : '#0c2410'); }
+    R(462, 523, 82, 25, m.state === 'Ready' ? P.st : m.state === 'Busy' ? '#2fae5b' : m.state === 'Not Ready' ? '#c2341f' : '#d99a12'); T(503, 541, `●${m.state}`, m.state.length > 6 ? 12 : 15, P.w, 1); R(549, 523, 86, 25, P.st); T(592, 541, m.mode === 'AUTO' ? 'Auto' : m.mode, 15, P.w, 1);
+    R(635, 523, 93, 25, P.bar2); T(681, 540, [m.tg.sbk ? 'SBK' : '', m.tg.optskip ? 'SKIP' : '', m.tg.optstop ? 'M01' : ''].filter(Boolean).join(' '), 12, P.ink, 1); if (al) R(728, 523, 72, 25, '#d3261a'); T(764, 541, 'Alarm', 16, al ? P.w : P.ink, 1);
+    const I = this.items().slice(this.more ? 8 : 0, this.more ? 16 : 8);
+    for (let i = 0; i < 8; i++) { const it = I[i], x = i * 100 + 2; if (!it) continue; R(x, 551, 97, 47, P.skg); R(x, 551, 94, 44, P.sk); const w = wrap(it[0], 13); w.slice(0, 3).forEach((t, k) => S(x + 5, (w.length > 1 ? 569 : 578) + k * 16, t, 13, P.ink)); }
+    if (this.more) T(1, 597, '◀', 11, P.ink); if (!this.more && this.items().length > 8) T(799, 597, '▶', 11, P.ink, 2);
     if (this.bright < 100) o.push(['r', 0, 0, 800, 600, `rgba(0,0,0,${(1 - this.bright / 100) * 0.8})`]);
     return o;
   }

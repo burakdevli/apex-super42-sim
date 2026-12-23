@@ -50,3 +50,16 @@ it('ana şalter enerjiyi keser; açılmadan kontrol açılmaz, açılınca kendi
   expect(m.press_('pon', true)).toMatch(/Ana şalter/); expect(m.power).toBe(false);
   m.mainSwitch(); expect(m.power).toBe(false); expect(m.press_('pon', true)).toBeNull(); expect(m.power).toBe(true);
 });
+
+it('Monitor sayfası panel fotoğrafındaki gibi iki kanalı birlikte gösterir ve kesilen satırı yazar', () => {
+  const s = new Sim(), yaz = (): string[] => s.screen().filter(o => o[0] === 't').map(o => String(o[3])); s.cmd({ k: 'job', id: 'burc' });
+  for (const t of ['X1', 'Y1', 'Z1', 'C1', 'X2', 'Z2', '$1', '$2', 'Loading Rate', 'Interrupt Line NO.', 'SpindleStatus', '6th Spindle']) expect(yaz()).toContain(t);
+  const I = s.hmi.items(); expect([0, 1, 2, 3, 4, 5, 6, 7].map(i => I[i]?.[0] ?? '')).toEqual(['Edit', '', '', 'Param. Set', 'Tool Wear Set', '', 'Work Record', 'Clear Accum. Cycle Time']);
+  expect(['x1', 'y1', 'z1', 'c', 'x2', 'z2'].map(a => s.m.axLoad(a as 'x1'))).toEqual([0, 25, 3, 0, 7, 2]);
+  tap(s, 'start'); run(s, 12); expect(s.m.state).toBe('Busy'); const satir = s.m.ch[0].line + 1; expect(satir).toBeGreaterThan(1); expect(s.m.brk[0]).toBe(0);
+  tap(s, 'reset'); run(s, 0.1); expect(s.m.brk[0]).toBeGreaterThanOrEqual(satir); expect(yaz()).toContain(String(s.m.brk[0]));
+});
+
+it('merkezi yağlama etikete uyar: 30 dakikada bir 15–20 saniye', () => {
+  const m = new Machine(); expect(m.plc.yagla).toBe(30); expect(m.plc.yagsure).toBeGreaterThanOrEqual(15); expect(m.plc.yagsure).toBeLessThanOrEqual(20);
+});

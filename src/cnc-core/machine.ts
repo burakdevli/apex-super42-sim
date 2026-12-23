@@ -49,7 +49,7 @@ export class Machine {
   gtype: GType = 'C';
   prog = ''; progName = 'O1000'; subs = new Map<string, string>(); mdiText = ''; partNo = { made: 0, want: 0, total: 0 }; cyc = { t: 0, last: 0, sum: 0 }; use = { power: 0, cycle: 0, cut: 0, spindle: 0 };
   /** PLC parametreleri: bakim ekranindan degisir, hareketlere dogrudan etki eder. */
-  plc = { pens: 0.35, kapi: 1.1, yakala: 0.6, jog: 2000, yagla: 10, yagsure: 4 }; lubeOn = 0; private lubeT = 0; rel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
+  plc = { pens: 0.35, kapi: 1.1, yakala: 0.6, jog: 2000, yagla: 30, yagsure: 18 }; lubeOn = 0; private lubeT = 0; rel: Record<AxName, number> = { x1: 0, y1: 0, z1: 0, x2: 0, z2: 0, c: 0 };
   feeder = new Feeder(); stock: Stock | null = null; z0 = -9999; private lastBar: Bar | null = null; private lastFront = 0;
   parts: Part[] = []; onPart: (p: Part) => void = () => {}; onCut: (p: Part) => void = () => {}; caught: Part | null = null;
   cut = [{ on: 0, x: 0, y: 0, z: 0 }, { on: 0, x: 0, y: 0, z: 0 }]; peak = 0;
@@ -108,6 +108,13 @@ export class Machine {
   }
   note(s: string): void { this.notes.unshift({ t: this.time, s }); if (this.notes.length > 20) this.notes.pop(); }
   private stopAll(): void { this.sp.cmd = 0; this.lv.cmd = 0; this.jog = {}; this.jogT = {}; this.homing.clear(); for (const c of this.ch) { c.mo = null; c.q = []; } }
+  /** Kesilen cevrimin satiri ve sutunu (Monitor: Interrupt Line / Colum NO.). */
+  brk: [number, number] = [0, 0]; private ln = -1;
+  /** Eksen motoru yuku, %. Duran eksen degerleri panel fotografindan: Y1 25, X2 7, Z1 3, Z2 2 (dusey eksenler agirlik tasir). Hareket ve kesme payi VARSAYIM. */
+  axLoad(a: AxName): number {
+    if (this.estop || !this.power) return 0; const t = a[1] === '2' ? 1 : 0, cut = a !== 'c' && this.cut[t].on ? (this.sp.load + this.lv.load) * (a[0] === 'z' ? 0.35 : 0.2) : 0;
+    return { x1: 0, y1: 25, z1: 3, x2: 7, z2: 2, c: 0 }[a] + Math.min(1, Math.abs(this.vel[a]) / RAPID) * 38 + cut;
+  }
   reset(): void {
     if (!this.power) return; const f = this.feeder;
     this.alarms = []; for (const c of this.ch) { c.gen = null; c.mo = null; c.q = []; c.pend = null; c.st = 'bos'; c.dwell = 0; c.wait = 0; c.line = -1; }
@@ -336,7 +343,7 @@ export class Machine {
   tick(dt: number): void {
     this.time += dt; const S = this.sp, L = this.lv, live = this.power && !this.estop;
     this.door = near(this.door, this.doorCmd, dt / this.plc.kapi);
-    if (live) { this.use.power += dt; if (this.state === 'Busy') { this.use.cycle += dt; this.cyc.sum += dt; } if (S.rpm > 5) this.use.spindle += dt; this.lubeT += dt; if (this.lubeT > this.plc.yagla * 60) this.lubeT = 0; this.lubeOn = this.lubeT < this.plc.yagsure ? 1 : 0; if (this.lubeOn) this.lube = Math.max(0, this.lube - dt * 0.01); } this.cover = near(this.cover, this.coverCmd, dt * 4);
+    if (live) { this.use.power += dt; if (this.state === 'Busy') { this.use.cycle += dt; this.cyc.sum += dt; } if (S.rpm > 5) this.use.spindle += dt; this.lubeT += dt; if (this.lubeT > this.plc.yagla * 60) this.lubeT = 0; this.lubeOn = this.lubeT < this.plc.yagsure ? 1 : 0; if (this.lubeOn) this.lube = Math.max(0, this.lube - dt * 0.1); } this.cover = near(this.cover, this.coverCmd, dt * 4);
     // Hidrolik ve pens
     const pt = live ? this.setPress : this.press; this.press += (pt - this.press) * Math.min(1, dt * 3); this.sysPress += ((live ? this.setSys : 0) - this.sysPress) * Math.min(1, dt * 1.2);
     const cl = this.clampCmd ? 1 : this.press < 18 ? 0.55 : 0; this.clamp = near(this.clamp, cl, dt / this.plc.pens); this.pensOk = this.clamp;
@@ -357,6 +364,7 @@ export class Machine {
     else if (f.front !== this.lastFront) { this.z0 += f.front - this.lastFront; this.lastFront = f.front; }
     if (this.diag) while (this.dstep < this.diag.steps.length && this.stepDone(this.diag.steps[this.dstep].id)) this.dstep++;
     for (const k of AXES) this.vel[k] = -this.ax[k];
+    if (this.state === 'Busy') this.ln = this.ch[0].line; else if (this.ln >= 0) { this.brk = [this.ln + 1, ((this.mode === 'MDI' ? this.mdiText : this.prog).split('\n')[this.ln] ?? '').length]; this.ln = -1; }
     this.cut[0].on = this.cut[1].on = 0; this.loadAcc = [0, 0];
     // Elle hareket
     if (this.power && !this.estop) {
@@ -408,7 +416,7 @@ export class Machine {
   }
   private mv: { rapid: boolean; comp: boolean; d: number; live: boolean }[] = [{ rapid: false, comp: false, d: 0, live: false }, { rapid: false, comp: false, d: 0, live: false }];
   private finish(): void {
-    this.cyc.last = this.cyc.t; if (this.mode === 'AUTO' && this.feeder.fed) { this.feeder.fed = false; this.feeder.base = this.feeder.front; } const c = this.partNo.want && this.partNo.made >= this.partNo.want;
+    this.ln = -1; this.cyc.last = this.cyc.t; if (this.mode === 'AUTO' && this.feeder.fed) { this.feeder.fed = false; this.feeder.base = this.feeder.front; } const c = this.partNo.want && this.partNo.made >= this.partNo.want;
     if (this.mode === 'AUTO' && this.tg.cont && !c) { this.run(this.prog); return; }
     this.state = this.mode === 'AUTO' && c ? 'B-Stop' : 'Ready'; for (const k of this.ch) { k.st = 'bos'; k.gen = null; } if (c) { this.note('Hedef parça adedine ulaşıldı.'); this.state = 'Ready'; }
   }

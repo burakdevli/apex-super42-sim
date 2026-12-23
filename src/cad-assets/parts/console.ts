@@ -73,9 +73,9 @@ export default (): void => {
     } else if (c.kind === 'cark') {
       node({ id: 'n.wheel', parent: n, pos: p, axis: [0, 0, -1], kind: 'rot' });
       part({ ...base, id: 'c.wheel.taban', name: 'El çarkı gövdesi', mat: 'aluminyum', geo: geo('carktaban', () => cyl(80, 5, 1)), of: 'op' });
-      part({ ...base, id: 'c.wheel', name: 'MPG el çarkı (100 bölüntü)', mat: 'aluminyum', node: 'n.wheel', pos: [0, 0, 0], geo: geo('cark', () => { let b = rev([[0, 5], [39, 5], [39, 12], [35, 16], [33.5, 26], [29, 29], [26, 27], [0, 27]]); for (const [x, y] of ring(48, 69)) b = cut(b, tr(cyl(1.6, 12), x, y, 15.5)); return b; }), of: 'op', note: c.help });
-      part({ ...base, id: 'c.wheel.yuz', name: 'Çark göbeği', mat: 'plastik', node: 'n.wheel', pos: [0, 0, 0], geo: geo('carkyuz', () => tr(cyl(50, 2, 0.6), 0, 0, 26.5)), of: 'op' });
-      part({ ...base, id: 'c.wheel.kol', name: 'Çark kolu', mat: 'krom', node: 'n.wheel', pos: [0, 0, 0], geo: geo('carkkol', () => tr(rev([[0, 0], [4, 0], [3.4, 5], [5.4, 12], [5.8, 20], [4.4, 25], [0, 26]]), 9, -27.500, 27)), of: 'op' });
+      part({ ...base, id: 'c.wheel', name: 'MPG el çarkı (100 bölüntü)', mat: 'aluminyum', node: 'n.wheel', pos: [0, 0, 0], geo: geo('cark', () => { let b = rev([[0, 5], [39, 5], [39, 12], [30.5, 12], [30.5, 26], [29.5, 27], [0, 27]]); for (const [x, y] of ring(60, 61.4)) b = cut(b, tr(cyl(1.3, 12), x, y, 13.5)); return b; }), of: 'op', note: c.help });
+      part({ ...base, id: 'c.wheel.yuz', name: 'Çark göbeği', mat: 'paslanmaz', node: 'n.wheel', pos: [0, 0, 0], geo: geo('carkyuz', () => tr(cyl(43, 1.4, 0.3), 0, 0, 26.2)), of: 'op' });
+      part({ ...base, id: 'c.wheel.kol', name: 'Çark kolu', mat: 'krom', node: 'n.wheel', pos: [0, 0, 0], geo: geo('carkkol', () => tr(rev([[0, 0], [4.6, 0], [4.6, 1.5], [4, 2], [4.3, 21], [3.6, 22], [2, 22], [2, 19], [0, 19]]), 0, -23, 27)), of: 'op' });
     } else if (c.kind === 'buton') {
       const lamp = c.id === 'start' || c.id === 'pon';
       part({ ...base, id: `c.${c.id}.h`, name: 'Buton bileziği', mat: 'krom', geo: geo('butonhalka', () => cut(rev([[0, 0], [15.5, 0], [15.5, 2], [13.5, 7], [0, 7]]), tr(cyl(22.4, 20), 0, 0, -1))), of: 'op' });

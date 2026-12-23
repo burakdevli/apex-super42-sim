@@ -109,7 +109,7 @@ export default (): void => {
   // ---- Yaglama
   g = 'yag';
   group({ id: g, name: 'Merkezi yağlama', dir: B, dist: 340, note: 'Kızak ve vidalı millere ölçülü yağ basar. Yağ bitince alarm verir, işleme bitince makine durur.' });
-  part({ id: 'yag.pompa', name: 'Yağlama pompası', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-820, 640, -1040], dir: B, dist: 160, note: 'ISO VG 68 kızak yağı.', geo: geo('yagpompa', () => fuse(box(190, 110, 96, { rv: 6, f: 4 }), tr(box(210, 16, 90, { f: 2 }), 0, 62, 6))) });
+  part({ id: 'yag.pompa', name: 'Yağlama pompası', g, node: n, mat: 'siyah', src: 'FOTO', pos: [-820, 640, -1040], dir: B, dist: 160, note: 'Liangsheng BE-3 (BE2232-210X), 110–140 ml/dak, 17–20 kgf/cm². Yağ ISO VG 32. Etikete göre 30 dakikada bir 15–20 saniye çalışır. Hata kodları: ERO yağ az, ERP basınç düşük, ERS süre aşımı.', geo: geo('yagpompa', () => fuse(box(190, 110, 96, { rv: 6, f: 4 }), tr(box(210, 16, 90, { f: 2 }), 0, 62, 6))) });
   part({ id: 'yag.depo', name: 'Yağ haznesi', g, node: n, mat: 'seffaf', src: 'FOTO', pos: [-820, 520, -1042], of: 'yag.pompa', geo: geo('yagdepo', () => box(196, 140, 104, { rv: 14, f: 5 })) });
   part({ id: 'yag.sivi', name: 'Kızak yağı', g, node: n, mat: 'yagsari', pos: [-820, 500, -1042], of: 'yag.pompa', geo: geo('yagsivi', () => box(188, 92, 96, { rv: 10 })) });
   part({ id: 'yag.kapak', name: 'Kırmızı dolum kapağı', g, node: n, mat: 'kirmizi', src: 'FOTO', pos: [-760, 710, -1040], of: 'yag.pompa', geo: geo('yagkapak', () => up(cyl(44, 24, 3))) });
