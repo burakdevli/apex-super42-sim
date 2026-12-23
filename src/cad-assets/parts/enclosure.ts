@@ -98,7 +98,12 @@ export default (): void => {
 
   // Elektrik panosu (arka sag)
   const zc = -715;
-  sheet({ id: 'panoyan', name: 'Elektrik panosu yan sacı', f: 'sag', w: 548, h: T - 122, pos: [xR, (T + 122) / 2, zc], mat: 'siyah', screws: 700, need: ['klima'], note: '24 saat çalışmada pano sıcaklığı 40 °C altında kalmalıdır.' });
+  sheet({ id: 'panoyan', name: 'Elektrik panosu yan sacı', f: 'sag', w: 548, h: T - 122, pos: [xR, (T + 122) / 2, zc], mat: 'siyah', screws: 700, need: ['klima', 'ansalter'], holes: [{ x: 0, y: 1262 - (T + 122) / 2, w: 124, h: 150, r: 2 }], note: '24 saat çalışmada pano sıcaklığı 40 °C altında kalmalıdır.' });
+  // Ana salter: egik tabanli gomme cepte, JDS-5 doner kol (FOTO). Hangi sac uzerinde oldugu fotografta gorunmez: yeri VARSAYIM.
+  part({ id: 'ansalter.cep', name: 'Ana şalter cebi', g, node: n, mat: 'siyah', src: 'FOTO', pos: [xR, 1262, zc], of: 'ansalter', geo: geo('ansaltercep', () => cut(tr(box(62, 154, 128), -33.5, 0, 0), tr(box(62, 150, 124), -31, 0, 0)).fuse(rot(prism([[-60, -75], [-3, -75], [-60, -30]], 124), 0, [0, 0, 1]).translate([0, 0, -62]))) });
+  part({ id: 'ansalter', name: 'Ana şalter (JDS-5)', g, node: n, mat: 'gri', src: 'FOTO', pos: [xR - 58, 1276, zc], dir: [1, 0, 0], dist: 160, need: ['ansalter.kol'], note: 'Makinenin bütün enerjisini keser. Üstte I-ON, solda O-OFF; attığında TRIPPED konumuna gelir, önce RESET yönüne çevrilir. Islak elle dokunulmaz.', geo: geo('ansalter', () => fuse(box(12, 92, 92, { f: 1.5 }), tr(alongX(cyl(56, 10, 1)), 5, 0, 0))) });
+  node({ id: 'n.ansalter', parent: n, pos: [xR - 58, 1276, zc], axis: [1, 0, 0], kind: 'rot' });
+  part({ id: 'ansalter.kol', name: 'Ana şalter kolu', g, node: 'n.ansalter', mat: 'siyahduz', src: 'FOTO', pos: [14, 0, 0], dir: [1, 0, 0], dist: 90, note: 'Kapalı konumda asma kilit takılır (LOTO).', geo: geo('ansalterkol', () => tr(box(30, 58, 26, { f: 3 }), 14, 6, 0)) });
   sheet({ id: 'panokapi', name: 'Elektrik panosu kapısı', f: 'arka', w: 456, h: T - 122, pos: [770, (T + 122) / 2, -990], mat: 'siyah', need: ['panokapi.m1', 'panokapi.m2', 'panokapi.m3'], note: 'Ana şalter kapalı olmadan açılmaz.' });
   ([1950, 1300, 700] as const).forEach((y, i) => hinge({ id: `panokapi.m${i + 1}`, for: 'panokapi', g, at: [544, y, -993], rot: [0, 180, 0], dir: [0, 0, -1] }));
   recessHandle('panokapi.kulp', { of: 'panokapi', g, at: [960, 1700, -993], rot: [0, 180, 0] });

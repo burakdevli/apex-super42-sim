@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Machine } from '../../src/cnc-core/machine.ts';
 import { Sim } from '../../src/cnc-core/sim.ts';
 import { CTLS } from '../../src/spec/panel.ts';
 
@@ -41,4 +42,11 @@ describe('pano: ölü buton yok', () => {
     }
     expect(seen.size).toBeGreaterThan(20); expect(dead).toEqual([]);
   });
+});
+
+it('ana şalter enerjiyi keser; açılmadan kontrol açılmaz, açılınca kendiliğinden gelmez', () => {
+  const m = new Machine(); expect(m.power).toBe(true);
+  expect(m.mainSwitch()).toBeNull(); expect(m.power).toBe(false);
+  expect(m.press_('pon', true)).toMatch(/Ana şalter/); expect(m.power).toBe(false);
+  m.mainSwitch(); expect(m.power).toBe(false); expect(m.press_('pon', true)).toBeNull(); expect(m.power).toBe(true);
 });

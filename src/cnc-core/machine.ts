@@ -63,6 +63,9 @@ export class Machine {
   }
   /** Butun eksenleri referansa alir (yeni is kurulumu). */
   nudgeHome(): void { for (const a of AXES) { this.ax[a] = HOME[a]; this.homed[a] = true; } }
+  /** Pano ana salteri (JDS-5). Kapaninca kontrol enerjisi de kesilir; acilinca kontrol kendiliginden acilmaz. */
+  main = true;
+  mainSwitch(): string | null { this.main = !this.main; if (!this.main) this.setPower(false); this.ver++; return null; }
   // ---- Takim geometrisi
   station(n: number): Station | undefined { return STATIONS.find(s => s.no === n); }
   toolAt(n: number): ToolDef | null { const id = this.slots[n]; return id ? TOOL.get(id)! : null; }
@@ -133,7 +136,7 @@ export class Machine {
 
   // ---- Pano
   press_(id: string, on: boolean): string | null {
-    if (id === 'pon') { if (on) this.setPower(true); return null; }
+    if (id === 'pon') { if (on && !this.main) return 'Ana şalter O-OFF konumunda. Önce elektrik panosundaki ana şalteri I-ON konumuna çevirin.'; if (on) this.setPower(true); return null; }
     if (id === 'poff') { if (on) this.setPower(false); return null; }
     if (id === 'estop') { if (on) this.setEstop(!this.estop); return null; }
     if (!this.power) return 'Kontrol kapalı. Önce I · KONTROL AÇ butonuna basın.';
