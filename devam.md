@@ -20,17 +20,19 @@ Yeni oturum önce bu dosyayı, sonra `docs/DENETIM.md` dosyasını okur. Fotoğr
 - `npm run e2e` önizleme sunucusunu 30 saniyede açamazsa testler hiç koşmaz. Önce `npx vite preview --port 4173 --strictPort --host 127.0.0.1` başlatıp `URL=http://127.0.0.1:4173/` ile çalıştırın.
 - `URL=http://127.0.0.1:5173/ npx playwright test <dosya> -g "<ad>"` dev sunucusunda çalıştırır. Parçalara bölerek çalıştırın.
 
-### Son ölçümler (2026-12-23, şartname maddeleri ve yüzey düzeltmesinden sonra)
+### Son ölçümler (2026-12-23, kılavuz düzeltmesinden sonra)
 
-- Birim 42/42, işlevsel tarayıcı testi 60/60, performans 3/3.
-- Intel HD 630, 1440×900, headless Chrome: 57,4–58,0 kare/s, p95 en çok 19,7 ms, en uzun kare 24,7 ms. Hareket sırasında çözünürlük oranı 0,60–0,85, durunca 1.
+- Birim 92/92, işlevsel tarayıcı testi 62/62, performans 3/3.
+- Intel HD 630, 1440×900, headless Chrome: 57,9–60,1 kare/s, p95 en çok 21,4 ms. Hareket sırasında çözünürlük oranı 0,60–0,90, durunca 1.
+- En uzun kare 53,2 ms: iç bakışta işleme sırasında. Önceki ölçümde en uzun kare 24,7 ms idi; nedeni araştırılmadı.
+- 38 dersin hepsi 820×1180 ve 1024×768 tablet boyunda yatay taşma için tek tek ölçüldü; taşma yok.
 
 ### Kılavuz düzeltmesi (2026-12-23, beş yeni Syntec PDF'i)
 
 - Sahip klasöre Lathe Programming, CNC Alarm, Driver Alarm, System Data ve Mill kılavuzlarını ekledi. Bulgular `docs/DENETIM.md` 3c'de. PDF'ler ve metinleri repoya girmez.
 - Eski sürümün hatası: programlar Tip A idi, alarm numaralarının bir kısmı uydurmaydı (`OP-001` acil duruş, `MOT-090`, `SPD-020` gibi). Hepsi kılavuza göre değişti.
 - `src/cnc-core/dialect.ts`: `Pr3201` tablosu. Çekirdek yalnız **Tip C** bilir; `toC` girişte, `fromC`/`emit`/`gsay` ekranda çevirir. İşler `programs.ts` içinde bir kez, Tip C ile yazılır.
-- `src/cnc-core/gcode.ts`: ondalık kuralı, G91, G04.1 bekleme, R seviyeli delik çevrimleri, M98 H/L ve M99 P, COR ve MAR alarmları. İşlenmeyen kodlar sessiz geçmez, COR-100 verir.
+- `src/cnc-core/gcode.ts`: ondalık kuralı (noktasız diş `F` birimi 0,0001 mm/dev), G91, G04.1 bekleme, R seviyeli delik çevrimleri, M98 H/L ve M99 P, COR ve MAR alarmları. İşlenmeyen kodlar sessiz geçmez, COR-100 verir.
 - `src/spec/alarms.ts`: kullanılabilen Syntec numaraları. Yeni kod önce buraya eklenir; `gkod.test.ts` bütün `src` klasörünü tarar.
 - Tip seçimi: Program sekmesi veya 22TB Sys. Setting son satırı (Login ister). Değiştirilmemiş örnekler çevrilir, kullanıcının yazdığı program çevrilmez.
 - M kodları: canlı mil M63/M64/M65 (kılavuzdaki ikinci mil), çubuk sürme M60 (simülatöre özel; M70 kılavuzda başka iş yapar).
